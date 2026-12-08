@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Baseline · {{ tenant.name }}{% endblock %}
+{% block content %}
+{% include "_tenant_nav.html" %}
+<div class="pagehead">
+  <div><h1>Baseline</h1>
+    <p class="muted small">{{ score.pass }} of {{ score.total }} settings match your standard{% if score.unknown %}, {{ score.unknown }} couldn't be read{% endif %}.
+      Checked <time data-ago datetime="{{ c.checked }}">{{ c.checked[:16]|replace("T"," ") }}</time>.</p></div>
+  <form method="post" action="/tenants/{{ tenant.id }}/baseline/refresh"><button class="secondary">Re-check now</button></form>
+</div>
+
+<section class="card flush">
+  <table class="baseline">
+    <tbody>
+    {% for k in std %}{% set ch = checks[k] %}{% set v = c.results.get(k) %}
+      <tr id="{{ k }}" class="{{ 'excepted' if k in ex }}">
+        <td class="st">{% if k in ex %}<span class="mk mk-ex">–</span>{% elif v %}<span class="mk mk-{{ v.status }}">{{ "✓" if v.status == "pass" else "✗" if v.status == "fail" else "?" }}</span>{% endif %}</td>
+        <td><strong>{{ ch[0] }}</strong> <span class="muted small">{{ v.detail if v }}</span>
+          <div class="advice">{{ ch[1] }}</div>
+          {% if k in ex %}<div class="advice"><strong>Exception:</strong> {{ ex[k] }}</div>
+          {% elif v and v.status == "fail" %}<div class="advice"><strong>Fix:</strong> {{ ch[2] }}</div>{% endif %}
+        </td>
+        <td class="actions right">
+          {% if user.is_admin %}
+            {% if v and v.status == "fail" and ch[3] and k not in ex %}
+            <form method="post" action="/tenants/{{ tenant.id }}/baseline/fix"><input type="hidden" name="item" value="{{ k }}">
+              <button onclick="return confirm({{ ('Change this in ' ~ tenant.name ~ ': ' ~ ch[0] ~ '?' ~ ('\n\n' ~ ch[4] if ch[4] else ''))|tojson|forceescape }})">Fix it</button></form>
+            {% endif %}
+            {% if k in ex %}
+            <form method="post" action="/tenants/{{ tenant.id }}/baseline/exception"><input type="hidden" name="item" value="{{ k }}"><input type="hidden" name="remove" value="1">
+              <button class="link">Remove exception</button></form>
+            {% elif v and v.status != "pass" %}
+            <details class="except"><summary>Exception…</summary>
+              <form method="post" action="/tenants/{{ tenant.id }}/baseline/exception"><input type="hidden" name="item" value="{{ k }}">
+                <input name="note" placeholder="Why (e.g. scanner uses SMTP AUTH)"><button class="btn-sm secondary">Save</button></form>
+            </details>
+            {% endif %}
+          {% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

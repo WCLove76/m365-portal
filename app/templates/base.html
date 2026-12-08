@@ -15,6 +15,7 @@
     <nav class="mainnav">
       <a href="/" class="{{ 'active' if path == '/' }}">Dashboard</a>
       <a href="/alerts" class="{{ 'active' if path.startswith('/alerts') }}">Alerts</a>
+      <a href="/baseline" class="{{ 'active' if path == '/baseline' }}">Baseline</a>
       {% if nav_tenants %}
       <select class="switcher" data-tenant-switcher aria-label="Jump to tenant">
         <option value="">{{ "Jump to tenant…" if not current_tenant_id }}</option>

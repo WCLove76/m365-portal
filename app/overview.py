@@ -64,6 +64,11 @@ async def refresh_tenant(tenant) -> None:
         except Exception:
             log.exception("domain check failed for %s", tenant["domain"])
             out["domains"] = None
+        try:
+            from . import baseline
+            await baseline.refresh(tenant)
+        except Exception:
+            log.exception("baseline check failed for %s", tenant["domain"])
         db.kv_set(f"overview:{tenant['id']}", json.dumps(out, default=str))
     except Exception as e:  # keep the last good result, note the failure
         log.exception("overview refresh failed for %s", tenant["domain"])
@@ -106,7 +111,9 @@ def rows_for(user) -> list[dict]:
         score = 0
         if c and c.get("sev"):
             score = c["sev"]["critical"] * 1000 + c["sev"]["high"] * 100 + c["sev"]["medium"] * 10 + c["sev"]["cleanup"]
-        rows.append({"t": t, "c": c, "running": t["id"] in _running, "score": score})
+        from . import baseline
+        bl = baseline.score(t["id"], baseline.cached(t["id"])) if t["tenant_id"] else None
+        rows.append({"t": t, "c": c, "running": t["id"] in _running, "score": score, "bl": bl})
     rows.sort(key=lambda r: (not r["t"]["tenant_id"], -r["score"], r["t"]["name"].lower()))
     return rows
 

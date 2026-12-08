@@ -24,6 +24,10 @@ try {
         'forwarding'         { @('Get-Mailbox', 'Get-AcceptedDomain') }
         'inboxRules'         { @('Get-InboxRule') }
         'dkim'               { @('Get-DkimSigningConfig') }
+        'baseline'           { @('Get-AdminAuditLogConfig', 'Get-HostedOutboundSpamFilterPolicy', 'Get-OrganizationConfig',
+                                 'Get-TransportConfig', 'Get-ExternalInOutlook') }
+        'baselineFix'        { @('Set-AdminAuditLogConfig', 'Set-HostedOutboundSpamFilterPolicy', 'Set-OrganizationConfig',
+                                 'Set-TransportConfig', 'Set-ExternalInOutlook') }
         'enableDkim'         { @('Get-DkimSigningConfig', 'Set-DkimSigningConfig', 'New-DkimSigningConfig') }
         'disableInboxRule'   { @('Disable-InboxRule', 'Remove-InboxRule') }
         'removeForwarding'   { @('Set-Mailbox') }
@@ -97,6 +101,30 @@ try {
                    selector1 = "$($_.Selector1CNAME)"; selector2 = "$($_.Selector2CNAME)" }
             })
             Out-Result @{ ok = $true; data = $rows }
+        }
+        'baseline' {
+            $out = @{}
+            # each read is independent: one failure shouldn't hide the rest
+            try { $out.auditLog = [bool](Get-AdminAuditLogConfig).UnifiedAuditLogIngestionEnabled } catch { $out.auditLogError = "$_" }
+            try { $out.autoForward = "$((Get-HostedOutboundSpamFilterPolicy -Identity Default).AutoForwardingMode)" } catch { $out.autoForwardError = "$_" }
+            try { $org = Get-OrganizationConfig
+                  $out.mailboxAudit = -not [bool]$org.AuditDisabled
+                  $out.modernAuth = [bool]$org.OAuth2ClientProfileEnabled } catch { $out.orgError = "$_" }
+            try { $out.smtpAuthDisabled = [bool](Get-TransportConfig).SmtpClientAuthenticationDisabled } catch { $out.smtpError = "$_" }
+            try { $out.externalTag = [bool](@(Get-ExternalInOutlook)[0].Enabled) } catch { $out.externalTagError = "$_" }
+            Out-Result @{ ok = $true; data = $out }
+        }
+        'baselineFix' {
+            switch ($a.item) {
+                'auditLog'     { Set-AdminAuditLogConfig -UnifiedAuditLogIngestionEnabled $true }
+                'autoForward'  { Set-HostedOutboundSpamFilterPolicy -Identity Default -AutoForwardingMode Off }
+                'mailboxAudit' { Set-OrganizationConfig -AuditDisabled $false }
+                'modernAuth'   { Set-OrganizationConfig -OAuth2ClientProfileEnabled $true }
+                'smtpAuth'     { Set-TransportConfig -SmtpClientAuthenticationDisabled $true }
+                'externalTag'  { Set-ExternalInOutlook -Enabled $true }
+                default        { throw "Unknown baseline item $($a.item)" }
+            }
+            Out-Result @{ ok = $true; data = $null }
         }
         'enableDkim' {
             $existing = Get-DkimSigningConfig -Identity $a.domain -ErrorAction SilentlyContinue

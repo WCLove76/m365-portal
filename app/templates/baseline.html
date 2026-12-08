@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Baseline{% endblock %}
+{% block content %}
+<h1>Baseline</h1>
+<p class="muted small">Your standard settings, and which tenants match. Re-checked with the dashboard every 4 hours. Grey = excepted for that tenant.</p>
+
+<section class="card flush scroll-x">
+  <table class="matrix">
+    <thead><tr><th class="sticky">Setting</th>
+      {% for r in rows %}<th class="tcol"><a href="/tenants/{{ r.t.id }}/baseline">{{ r.t.name }}</a>
+        <div class="small {{ 'ok' if r.score.fail == 0 and r.score.total else 'warn' }}">{% if r.c %}{{ r.score.pass }}/{{ r.score.total }}{% else %}not checked{% endif %}</div></th>{% endfor %}
+    </tr></thead>
+    <tbody>
+    {% for k in std %}{% set ch = checks[k] %}
+      <tr><td class="sticky"><strong>{{ ch[0] }}</strong></td>
+      {% for r in rows %}
+        {% set v = r.c.results.get(k) if r.c else none %}
+        <td class="cell">{% if k in r.ex %}<span class="mk mk-ex" title="Exception: {{ r.ex[k] }}">–</span>
+          {% elif not v %}<span class="mk mk-unknown">·</span>
+          {% else %}<a href="/tenants/{{ r.t.id }}/baseline#{{ k }}" class="mk mk-{{ v.status }}" title="{{ v.detail }}">{{ "✓" if v.status == "pass" else "✗" if v.status == "fail" else "?" }}</a>{% endif %}</td>
+      {% endfor %}</tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+{% if user.is_admin %}
+<section class="card">
+  <h2>Your standard</h2>
+  <p class="muted small">Untick anything you don't want to hold every tenant to. For a single tenant, add an exception on its Baseline tab instead.</p>
+  <form method="post" action="/baseline/standard">
+    <div class="kinds">
+    {% for k, ch in checks.items() %}
+      <label class="pick {{ 'on' if k in std }}"><input type="checkbox" name="items" value="{{ k }}" {% if k in std %}checked{% endif %}>
+        <span><strong>{{ ch[0] }}</strong><br><span class="muted small">{{ ch[1] }}</span></span></label>
+    {% endfor %}
+    </div>
+    <p><button>Save baseline</button></p>
+  </form>
+</section>
+{% endif %}
+{% endblock %}

@@ -9,7 +9,7 @@ from starlette.middleware.sessions import SessionMiddleware
 
 import asyncio
 
-from . import alerts, auth, db, digest, domains, exchange, investigate, offboard, overview, pax8, security, users
+from . import alerts, auth, baseline, db, digest, domains, exchange, investigate, offboard, overview, pax8, security, users
 from .hardening import HardeningMiddleware
 from .config import get_settings
 from .credentials import certificate_expiry
@@ -39,6 +39,7 @@ app.include_router(pax8.router)
 app.include_router(overview.router)
 app.include_router(domains.router)
 app.include_router(alerts.router)
+app.include_router(baseline.router)
 
 
 @app.on_event("startup")

@@ -2,6 +2,14 @@
 
 The version shows next to "M365 Portal" in the header and at `/healthz`.
 
+## 0.16.0 — Tenant baseline
+- **Baseline** page: your standard (15 settings: MFA, legacy auth, Global Admin count, user consent, app registration,
+  tenant creation, guest invites/access, admin consent workflow, audit log, mailbox auditing, auto-forwarding,
+  SMTP AUTH, external tag, modern auth) as a tenants × settings grid. Pick which settings make up your standard.
+- Per-tenant **Baseline** tab with why/how-to-fix, per-tenant exceptions with a note, and **Fix it** for the
+  Exchange settings (audit log, mailbox auditing, auto-forwarding, SMTP AUTH, external tag, modern auth).
+- Re-checked with the dashboard every 4 hours; dashboard shows a Baseline score column. No new permissions needed.
+
 ## 0.15.0 — Alerts
 - New **Alerts** page and background check every 5 minutes for: admin sign-ins (every one, success or failure),
   new admin roles, app consents, risky users, and new external mail forwarding (hourly).
