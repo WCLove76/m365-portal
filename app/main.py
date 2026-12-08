@@ -12,7 +12,7 @@ import re
 
 from . import alerts, auth, baseline, bulk, cache, db, onedrive, digest, domains, exchange, investigate, offboard, overview, pax8, security, sharing, users
 from . import help as helpdocs
-from . import backup, reports
+from . import backup, client_report, reports
 from .hardening import HardeningMiddleware
 from .config import get_settings
 from .credentials import certificate_expiry, key_file_warning
@@ -49,6 +49,7 @@ app.include_router(sharing.router)
 app.include_router(helpdocs.router)
 app.include_router(reports.router)
 app.include_router(backup.router)
+app.include_router(client_report.router)
 
 
 @app.on_event("startup")

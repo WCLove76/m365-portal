@@ -78,6 +78,8 @@ async def refresh_tenant(tenant) -> None:
             from . import baseline
             snap = {k: out.get(k) for k in ("sev", "mfa_gaps", "risky", "blocked_licensed", "unused_total", "forwarding", "score")}
             snap["baseline"] = baseline.score(tenant["id"], baseline.cached(tenant["id"]))
+            snap["findings"] = [{"title": f["title"], "severity": f["severity"], "n": len(f.get("items") or [])}
+                                for f in s["findings"]]
             db.save_snapshot(tenant["id"], out["checked"][:10], snap)
         except Exception:
             log.exception("snapshot failed for %s", tenant["domain"])

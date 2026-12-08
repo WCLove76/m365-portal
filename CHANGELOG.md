@@ -2,6 +2,14 @@
 
 The version shows next to "M365 Portal" in the header and at `/healthz`.
 
+## 0.27.0 — Client report
+- New **Report** tab per tenant: a printable summary for the client (last 30 days or a calendar month). It has headline
+  numbers (Secure Score, MFA coverage, standards met, open items), Secure Score and MFA trend charts, what was fixed during
+  the period, open items in plain priority, users and licenses, email domain protection, external sharing, and the work done
+  for them (from the audit log, with names optional). **Print / Save as PDF** prints only the report.
+- `MSP_NAME` / `MSP_CONTACT` put your company in the report header and footer.
+- Daily snapshots now also keep the list of findings (for "Fixed this period").
+
 ## 0.26.4
 - Header logo now matches the favicon (cloud 365).
 

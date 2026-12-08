@@ -9,6 +9,7 @@
   ("Sharing", base ~ "/sharing", p.startswith(base ~ "/sharing")),
   ("Baseline", base ~ "/baseline", p.startswith(base ~ "/baseline")),
   ("Licenses", base, p == base or p.startswith(base ~ "/licenses")),
+  ("Report", base ~ "/report", p.startswith(base ~ "/report")),
 ] %}
 {% if data_check_on(tenant.id) %}{% set tabs = tabs + [("Data check", base ~ "/data-check", p.startswith(base ~ "/data-check"))] %}{% endif %}
 {% if user and user.is_admin %}{% set tabs = tabs + [("Settings", base ~ "/settings", p.startswith(base ~ "/settings"))] %}{% endif %}

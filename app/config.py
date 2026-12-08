@@ -32,6 +32,9 @@ class Settings(BaseSettings):
     pax8_client_id: str = ""
     pax8_client_secret: str = ""
     uriports_api_key: str = ""
+    # Client reports: your company name and contact line in the report header/footer
+    msp_name: str = ""
+    msp_contact: str = ""
 
     @property
     def allowed_user_set(self) -> set[str]:

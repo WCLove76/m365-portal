@@ -3,7 +3,7 @@ document.querySelectorAll("[data-tenant-switcher]").forEach(sel => {
   sel.addEventListener("change", () => {
     if (!sel.value) return;
     const m = location.pathname.match(/^\/tenants\/\d+\/([a-z-]+)/);
-    const keep = ["users", "message-trace", "security", "domains", "sharing", "baseline", "settings", "data-check"];
+    const keep = ["users", "message-trace", "security", "domains", "sharing", "baseline", "report", "settings", "data-check"];
     const section = m && keep.includes(m[1]) ? m[1] : "users";
     location.href = "/tenants/" + sel.value + "/" + section;
   });

@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block title %}{{ tenant.name }} report · {{ label }}{% endblock %}
+{% block content %}
+<div class="noprint">
+  {% include "_tenant_nav.html" %}
+  <form method="get" class="toolbar wrap rp-tools">
+    <label>Period <select name="month">
+      <option value="" {{ "selected" if not month }}>Last 30 days</option>
+      {% for v, l in months %}<option value="{{ v }}" {{ "selected" if v == month }}>{{ l }}</option>{% endfor %}
+    </select></label>
+    <input type="hidden" name="names" value="0">
+    <label class="check"><input type="checkbox" name="names" value="1" {{ "checked" if show_names }}> Show names in "Work we did"</label>
+    <button class="secondary">Update</button>
+    <button type="button" data-print>Print / Save as PDF</button>
+  </form>
+  {% if notes %}<p class="flash error small">{% for n in notes %}{{ n }}{% if not loop.last %} · {% endif %}{% endfor %}</p>{% endif %}
+</div>
+
+<article class="report-sheet">
+  <header class="rp-head">
+    <div>
+      <div class="rp-kicker">Microsoft 365 report</div>
+      <h1>{{ tenant.name }}</h1>
+      <div class="muted">{{ label }}</div>
+    </div>
+    {% if msp_name %}<div class="rp-msp"><strong>{{ msp_name }}</strong>{% if msp_contact %}<br><span class="muted small">{{ msp_contact }}</span>{% endif %}</div>{% endif %}
+  </header>
+
+  <div class="tiles rp-tiles">
+    <div class="tile"><span class="n">{% if score %}{{ score.current }}<small>/{{ score.max }}</small>{% else %}—{% endif %}</span><span>Microsoft Secure Score</span></div>
+    <div class="tile {{ 'warn' if users.mfa_pct is not none and users.mfa_pct < 100 }}"><span class="n">{% if users.mfa_pct is not none %}{{ users.mfa_pct }}%{% else %}—{% endif %}</span><span>of licensed staff protected by MFA</span></div>
+    <div class="tile"><span class="n">{% if bl.total %}{{ bl.pass }}<small>/{{ bl.total }}</small>{% else %}—{% endif %}</span><span>security standards met</span></div>
+    <div class="tile {{ 'bad' if open_issues|selectattr('severity','equalto','critical')|list }}"><span class="n">{{ open_issues|length }}</span><span>open items to address</span></div>
+  </div>
+
+  <section class="rp-sec">
+    <h2>Security</h2>
+    {% if score_line or mfa_line %}
+    <div class="cols2">
+      {% for title, line, pct in [("Secure Score (%)", score_line, true), ("Staff without MFA", mfa_line, false)] if line %}
+      <figure class="rp-chart">
+        <figcaption>{{ title }}</figcaption>
+        <svg viewBox="0 0 {{ line.w }} {{ line.h }}" width="100%" role="img" aria-label="{{ title }} from {{ line.first[1] }} to {{ line.last[1] }}">
+          <line x1="6" x2="{{ line.w - 6 }}" y1="{{ line.h - 6 }}" y2="{{ line.h - 6 }}" stroke="#e3e7ee"/>
+          <path d="{{ line.path }}" fill="none" stroke="#0078d4" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+          {% for p in line.pts %}<circle cx="{{ p.x }}" cy="{{ p.y }}" r="6" fill="transparent"><title>{{ p.day }}: {{ p.v }}{{ "%" if pct }}</title></circle>{% endfor %}
+          <circle cx="{{ line.end[0] }}" cy="{{ line.end[1] }}" r="4" fill="#0078d4" stroke="#fff" stroke-width="2"/>
+        </svg>
+        <div class="rp-range small muted"><span>{{ line.first[0] }}: {{ line.first[1] }}{{ "%" if pct }}</span><span>{{ line.last[0] }}: <strong>{{ line.last[1] }}{{ "%" if pct }}</strong></span></div>
+      </figure>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="muted small">Trend charts appear once the portal has a few days of history for this tenant.</p>
+    {% endif %}
+
+    {% if fixed %}
+    <h3>Fixed this period</h3>
+    <ul class="rp-list">{% for f in fixed %}<li><span class="pill p-ok">✓ Fixed</span> {{ f.title }}</li>{% endfor %}</ul>
+    {% endif %}
+
+    <h3>Open items</h3>
+    {% if open_issues %}
+    <ul class="rp-list">
+      {% for f in open_issues %}
+      <li><span class="pill p-{{ f.severity }}">{{ {"critical": "Urgent", "high": "Important", "medium": "Recommended"}[f.severity] }}</span>
+        <strong>{{ f.title }}</strong>{% if f["items"] %} <span class="muted">({{ f["items"]|length }})</span>{% endif %}
+        <div class="small muted">{{ f.detail }}</div></li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="ok">No open security items.</p>{% endif %}
+    {% if passed %}<p class="small muted">Also checked and in good shape: {% for f in passed %}{{ f.title }}{% if not loop.last %}, {% endif %}{% endfor %}.</p>{% endif %}
+  </section>
+
+  {% if users %}
+  <section class="rp-sec">
+    <h2>Users and licenses</h2>
+    <p>{{ users.active }} active staff accounts ({{ users.licensed }} licensed), {{ users.guests }} guest{{ "s" if users.guests != 1 }},
+      {{ users.admins }} admin account{{ "s" if users.admins != 1 }}.{% if users.new %} {{ users.new }} new this period.{% endif %}
+      {% if users.mfa_missing %} {{ users.mfa_missing }} licensed staff still need to set up MFA.{% endif %}</p>
+    {% if users.licenses %}
+    <table class="report">
+      <thead><tr><th>License</th><th>In use</th><th>Owned</th><th>Spare</th></tr></thead>
+      <tbody>{% for l in users.licenses %}<tr><td>{{ l.name }}</td><td>{{ l.used }}</td><td>{{ l.total }}</td><td>{{ l.total - l.used }}</td></tr>{% endfor %}</tbody>
+    </table>
+    {% endif %}
+  </section>
+  {% endif %}
+
+  {% if domains %}
+  <section class="rp-sec">
+    <h2>Email domains</h2>
+    <p class="small muted">Settings that stop others sending email pretending to be you (SPF, DKIM, DMARC).</p>
+    <ul class="rp-list">{% for d in domains %}
+      <li><span class="pill {{ 'p-ok' if d.worst == 'ok' else ('p-critical' if d.worst == 'bad' else 'p-medium') }}">{{ "Protected" if d.worst == "ok" else ("Needs fixing" if d.worst == "bad" else "Could be better") }}</span> {{ d.domain }}</li>
+    {% endfor %}</ul>
+  </section>
+  {% endif %}
+
+  {% if sharing %}
+  <section class="rp-sec">
+    <h2>File sharing outside the company</h2>
+    <p>In the last {{ sharing_days }} days: {{ sharing.anyone_created }} "anyone with the link" share{{ "s" if sharing.anyone_created != 1 }} created
+      and {{ sharing.guest_shares }} share{{ "s" if sharing.guest_shares != 1 }} with named guests{% if sharing.domains %}, mostly with
+      {% for d, n in sharing.domains[:3] %}{{ d }}{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}.</p>
+  </section>
+  {% endif %}
+
+  <section class="rp-sec">
+    <h2>Work we did for you</h2>
+    {% if work %}
+    <table class="report">
+      <tbody>{% for w in work %}<tr><td><strong>{{ w.label }}</strong>{% if show_names and w.names %}<div class="small muted">{{ w.names|join(", ") }}{% if w.more %} and {{ w.more }} more{% endif %}</div>{% endif %}</td><td class="num">{{ w.n }}</td></tr>{% endfor %}</tbody>
+    </table>
+    {% else %}<p class="muted">No changes were needed through the portal this period.</p>{% endif %}
+  </section>
+
+  <footer class="rp-foot small muted">Prepared {{ generated.strftime("%b %-d, %Y") }}{% if msp_name %} by {{ msp_name }}{% endif %}.
+    Figures come directly from Microsoft 365.</footer>
+</article>
+{% endblock %}
