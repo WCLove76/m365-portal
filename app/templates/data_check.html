@@ -6,18 +6,8 @@
 <p class="muted">Active members{% if settings.licensed_only %} with a license{% endif %} who are missing any required field. Fill gaps in place and save each row.</p>
 {% if error %}<p class="error">{{ error }}</p>{% endif %}
 
-<details class="card">
-  <summary><strong>Required fields for {{ tenant.name }}</strong>: {% for f in settings.required_fields %}{{ labels[f] }}{% if not loop.last %}, {% endif %}{% else %}none{% endfor %}</summary>
-  <form method="post" action="data-check/settings">
-    <div class="checks">
-    {% for f, label in fields %}
-      <label class="check"><input type="checkbox" name="required" value="{{ f }}" {% if f in settings.required_fields %}checked{% endif %}> {{ label }}</label>
-    {% endfor %}
-    </div>
-    <label class="check"><input type="checkbox" name="licensed_only" {% if settings.licensed_only %}checked{% endif %}> Only check licensed users (skips shared mailboxes and service accounts)</label>
-    <button>Save</button>
-  </form>
-</details>
+<p class="muted">Checking: {% for f in settings.required_fields %}{{ labels[f] }}{% if not loop.last %}, {% endif %}{% else %}no fields{% endfor %} ·
+  <a href="/tenants/{{ tenant.id }}/settings">Change in Settings</a></p>
 
 <section class="card">
   {% if not rows %}

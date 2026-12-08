@@ -14,7 +14,8 @@
   <p class="toolbar">
     <a class="button" href="/tenants/{{ tenant.id }}/users">Users</a>
     <a class="button secondary" href="/tenants/{{ tenant.id }}/users/new">New user</a>
-    <a class="button secondary" href="/tenants/{{ tenant.id }}/data-check">User data check</a>
+    {% if data_check_on(tenant.id) %}<a class="button secondary" href="/tenants/{{ tenant.id }}/data-check">User data check</a>{% endif %}
+    <a class="button secondary" href="/tenants/{{ tenant.id }}/settings">Settings</a>
   </p>
   <section class="card">
     <h2>Licenses</h2>

@@ -193,7 +193,7 @@ async def user_page(request: Request, pk: int, uid: str, user=Depends(auth.curre
         request, "user.html", tenant=tenant, target=target, skus=skus,
         assigned_direct=direct, assigned_group=by_group,
         fields=PROFILE_FIELDS, value=field_value,
-        missing=missing_fields(target, settings["required_fields"]),
+        missing=missing_fields(target, settings["required_fields"]) if settings["enabled"] else [],
         labels=FIELD_LABELS,
     )
 
@@ -322,6 +322,9 @@ async def user_licenses(request: Request, pk: int, uid: str, user=Depends(auth.c
 async def data_check(request: Request, pk: int, user=Depends(auth.current_user)):
     tenant = connected_tenant(pk)
     settings = db.get_data_check_settings(pk, DEFAULT_REQUIRED)
+    if not settings["enabled"]:
+        flash(request, "User data check is turned off for this tenant. Turn it on in Settings.")
+        return RedirectResponse(f"/tenants/{pk}/settings", status_code=303)
     g = GraphClient(tenant["tenant_id"])
     try:
         users = await list_users(g)
@@ -341,12 +344,25 @@ async def data_check(request: Request, pk: int, user=Depends(auth.current_user))
                   fields=PROFILE_FIELDS, labels=FIELD_LABELS, checked=len(users), value=field_value)
 
 
-@router.post("/data-check/settings")
-async def data_check_settings(request: Request, pk: int, user=Depends(auth.current_user)):
-    tenant = connected_tenant(pk)
+# ---------- tenant settings ----------
+
+@router.get("/settings")
+async def tenant_settings(request: Request, pk: int, user=Depends(auth.current_user)):
+    tenant = db.get_tenant(pk)
+    return render(request, "tenant_settings.html", tenant=tenant,
+                  settings=db.get_data_check_settings(pk, DEFAULT_REQUIRED),
+                  fields=PROFILE_FIELDS)
+
+
+@router.post("/settings")
+async def tenant_settings_save(request: Request, pk: int, user=Depends(auth.current_user)):
+    tenant = db.get_tenant(pk)
     form = await request.form()
+    enabled = form.get("data_check_enabled") == "on"
     required = [f for f, _ in PROFILE_FIELDS if f in form.getlist("required")]
-    db.set_data_check_settings(pk, required, form.get("licensed_only") == "on")
-    db.audit(user["upn"], "datacheck.settings", "ok", tenant=tenant["domain"], detail=",".join(required))
-    flash(request, "Required fields saved.", "ok")
-    return RedirectResponse(f"/tenants/{pk}/data-check", status_code=303)
+    db.set_data_check_settings(pk, enabled, required, form.get("licensed_only") == "on")
+    db.audit(user["upn"], "tenant.settings", "ok", tenant=tenant["domain"],
+             detail=f"data check {'on' if enabled else 'off'}: {','.join(required)}")
+    flash(request, "Settings saved.", "ok")
+    return RedirectResponse(f"/tenants/{pk}/data-check" if enabled else f"/tenants/{pk}/settings",
+                            status_code=303)

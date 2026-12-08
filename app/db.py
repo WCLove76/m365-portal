@@ -18,7 +18,8 @@ CREATE TABLE IF NOT EXISTS tenants (
 CREATE TABLE IF NOT EXISTS tenant_settings (
     tenant_pk INTEGER PRIMARY KEY REFERENCES tenants(id) ON DELETE CASCADE,
     required_fields TEXT NOT NULL,
-    licensed_only INTEGER NOT NULL DEFAULT 1
+    licensed_only INTEGER NOT NULL DEFAULT 1,
+    data_check_enabled INTEGER NOT NULL DEFAULT 0
 );
 CREATE TABLE IF NOT EXISTS audit_log (
     id INTEGER PRIMARY KEY,
@@ -53,6 +54,9 @@ def connect():
 def init():
     with connect() as c:
         c.executescript(SCHEMA)
+        cols = {r["name"] for r in c.execute("PRAGMA table_info(tenant_settings)")}
+        if "data_check_enabled" not in cols:  # upgrade from the first step 2 release
+            c.execute("ALTER TABLE tenant_settings ADD COLUMN data_check_enabled INTEGER NOT NULL DEFAULT 0")
 
 
 def list_tenants():
@@ -92,17 +96,22 @@ def get_data_check_settings(pk: int, default_fields: list[str]) -> dict:
     with connect() as c:
         row = c.execute("SELECT * FROM tenant_settings WHERE tenant_pk = ?", (pk,)).fetchone()
     if not row:
-        return {"required_fields": list(default_fields), "licensed_only": True}
-    return {"required_fields": json.loads(row["required_fields"]), "licensed_only": bool(row["licensed_only"])}
+        return {"enabled": False, "required_fields": list(default_fields), "licensed_only": True}
+    return {
+        "enabled": bool(row["data_check_enabled"]),
+        "required_fields": json.loads(row["required_fields"]),
+        "licensed_only": bool(row["licensed_only"]),
+    }
 
 
-def set_data_check_settings(pk: int, required_fields: list[str], licensed_only: bool):
+def set_data_check_settings(pk: int, enabled: bool, required_fields: list[str], licensed_only: bool):
     with connect() as c:
         c.execute(
-            "INSERT INTO tenant_settings (tenant_pk, required_fields, licensed_only) VALUES (?, ?, ?)"
-            " ON CONFLICT(tenant_pk) DO UPDATE SET required_fields = excluded.required_fields,"
-            " licensed_only = excluded.licensed_only",
-            (pk, json.dumps(required_fields), int(licensed_only)),
+            "INSERT INTO tenant_settings (tenant_pk, data_check_enabled, required_fields, licensed_only)"
+            " VALUES (?, ?, ?, ?)"
+            " ON CONFLICT(tenant_pk) DO UPDATE SET data_check_enabled = excluded.data_check_enabled,"
+            " required_fields = excluded.required_fields, licensed_only = excluded.licensed_only",
+            (pk, int(enabled), json.dumps(required_fields), int(licensed_only)),
         )
 
 

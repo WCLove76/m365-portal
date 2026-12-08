@@ -7,6 +7,7 @@ from fastapi.templating import Jinja2Templates
 from . import db
 
 templates = Jinja2Templates(directory=Path(__file__).parent / "templates")
+templates.env.globals["data_check_on"] = lambda pk: db.get_data_check_settings(pk, [])["enabled"]
 
 
 def flash(request: Request, message: str, kind: str = "notice"):

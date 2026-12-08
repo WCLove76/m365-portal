@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Settings · {{ tenant.name }}{% endblock %}
+{% block content %}
+{% include "_tenant_nav.html" %}
+<h1>Settings for {{ tenant.name }}</h1>
+<form method="post" class="card">
+  <h2>User data check</h2>
+  <p class="muted">Flags users who are missing profile fields, for example the ones an email signature tool like CodeTwo pulls in.
+  When it's off, this tenant has no data check page and user pages don't show missing-field warnings.</p>
+  <label class="check"><input type="checkbox" name="data_check_enabled" id="dc-on" {% if settings.enabled %}checked{% endif %}
+    onchange="document.getElementById('dc-opts').hidden = !this.checked"> <strong>Check user data for this tenant</strong></label>
+  <div id="dc-opts" {% if not settings.enabled %}hidden{% endif %}>
+    <p>Required fields:</p>
+    <div class="checks">
+    {% for f, label in fields %}
+      <label class="check"><input type="checkbox" name="required" value="{{ f }}" {% if f in settings.required_fields %}checked{% endif %}> {{ label }}</label>
+    {% endfor %}
+    </div>
+    <label class="check"><input type="checkbox" name="licensed_only" {% if settings.licensed_only %}checked{% endif %}> Only check licensed users (skips shared mailboxes and service accounts)</label>
+  </div>
+  <p><button>Save settings</button></p>
+</form>
+{% endblock %}
