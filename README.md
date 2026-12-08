@@ -2,11 +2,11 @@
 
 A small self-hosted portal for managing client Microsoft 365 tenants from one place.
 
-**Status:** step 1 (foundations) — portal sign-in, client tenant onboarding with admin consent, connection test, audit log.
+**Status:** steps 1 and 2 done — sign-in, tenant onboarding, user management, and the user data check.
 
 ## Roadmap
 1. **Foundations** — sign-in, tenant connections, Docker deployment. ✅
-2. **User management** — create, disable, delete, reset password, revoke sessions, licenses, and a user data check for CodeTwo signature fields.
+2. **User management** — create, edit, block, delete, reset password, sign out everywhere, licenses, and a user data check for CodeTwo signature fields. ✅
 3. **Exchange tasks** — message trace, convert to shared mailbox, and similar.
 4. **Safety and polish** — confirmations, roles, richer audit log.
 

@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}User data check · {{ tenant.name }}{% endblock %}
+{% block content %}
+{% include "_tenant_nav.html" %}
+<h1>User data check</h1>
+<p class="muted">Active members{% if settings.licensed_only %} with a license{% endif %} who are missing any required field. Fill gaps in place and save each row.</p>
+{% if error %}<p class="error">{{ error }}</p>{% endif %}
+
+<details class="card">
+  <summary><strong>Required fields for {{ tenant.name }}</strong>: {% for f in settings.required_fields %}{{ labels[f] }}{% if not loop.last %}, {% endif %}{% else %}none{% endfor %}</summary>
+  <form method="post" action="data-check/settings">
+    <div class="checks">
+    {% for f, label in fields %}
+      <label class="check"><input type="checkbox" name="required" value="{{ f }}" {% if f in settings.required_fields %}checked{% endif %}> {{ label }}</label>
+    {% endfor %}
+    </div>
+    <label class="check"><input type="checkbox" name="licensed_only" {% if settings.licensed_only %}checked{% endif %}> Only check licensed users (skips shared mailboxes and service accounts)</label>
+    <button>Save</button>
+  </form>
+</details>
+
+<section class="card">
+  {% if not rows %}
+    <p class="ok">All {{ checked }} users have every required field.</p>
+  {% else %}
+  <p><strong>{{ rows|length }}</strong> of {{ checked }} users are missing data.</p>
+  <table>
+    <thead><tr><th>User</th><th>Missing</th><th></th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr>
+        <td><a href="/tenants/{{ tenant.id }}/users/{{ r.user.id }}">{{ r.user.displayName }}</a><br><span class="muted">{{ r.user.userPrincipalName }}</span></td>
+        <td>
+          <form method="post" action="/tenants/{{ tenant.id }}/users/{{ r.user.id }}/profile" class="fix" id="fix-{{ loop.index }}">
+            <input type="hidden" name="next" value="/tenants/{{ tenant.id }}/data-check">
+            {% for f in r.missing %}<input name="{{ f }}" placeholder="{{ labels[f] }}">{% endfor %}
+          </form>
+        </td>
+        <td><button form="fix-{{ loop.index }}">Save</button></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+</section>
+{% endblock %}

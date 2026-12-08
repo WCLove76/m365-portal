@@ -25,3 +25,30 @@ button.link { background:none; color:var(--accent); padding:0; }
 button.danger { color:var(--err); }
 td.actions { display:flex; gap:12px; align-items:center; }
 td.actions form { margin:0; }
+.flash { padding:8px 12px; border-radius:6px; border:1px solid var(--line); background:#fff; }
+.flash.ok { border-color:#b7e2c5; background:#effaf3; }
+.flash.error { border-color:#f3c3bf; background:#fdf1f0; color:var(--err); }
+.crumbs { color:var(--muted); margin:0 0 4px; }
+.toolbar { display:flex; gap:8px; }
+.button.secondary { background:#fff; color:var(--accent); border:1px solid var(--accent); }
+.tag { font-size:12px; background:#eef0f3; padding:1px 6px; border-radius:4px; color:var(--muted); }
+select { padding:8px 10px; border:1px solid var(--line); border-radius:6px; font:inherit; }
+form.grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(280px, 1fr)); gap:12px 20px; }
+form.grid label { display:flex; flex-direction:column; gap:4px; font-size:13px; color:var(--muted); }
+form.grid input { min-width:0; color:var(--fg); }
+form.grid .full, fieldset.full { grid-column:1 / -1; }
+fieldset { border:1px solid var(--line); border-radius:6px; }
+label.check { display:flex !important; flex-direction:row !important; gap:8px; align-items:center; color:var(--fg) !important; font-size:15px !important; margin:4px 0; }
+label.check input { min-width:0; }
+label.missing input { border-color:var(--warn); background:#fff8ec; }
+.upn { display:flex; gap:6px; } .upn input { flex:1; }
+.actions-row { display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:16px; }
+.inline-box { border:1px solid var(--line); border-radius:6px; padding:12px; display:flex; flex-direction:column; gap:6px; align-items:flex-start; }
+.inline-box p { margin:0; }
+.danger-bg { background:var(--err); }
+.danger-zone { border-color:#f3c3bf; }
+code.password { font-size:20px; background:#f2f4f7; padding:6px 10px; border-radius:6px; user-select:all; }
+.checks { display:grid; grid-template-columns:repeat(auto-fill, minmax(200px, 1fr)); margin:12px 0; }
+details summary { cursor:pointer; }
+form.fix { display:flex; flex-wrap:wrap; gap:6px; }
+form.fix input { min-width:160px; padding:6px 8px; }

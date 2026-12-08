@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}{{ target.displayName }} · {{ tenant.name }}{% endblock %}
+{% block content %}
+{% include "_tenant_nav.html" %}
+<h1>{{ target.displayName }}</h1>
+<p class="muted">{{ target.userPrincipalName }}
+  · {% if target.accountEnabled %}<span class="ok">Sign-in allowed</span>{% else %}<span class="warn">Sign-in blocked</span>{% endif %}
+  {% if target.signInActivity and target.signInActivity.lastSignInDateTime %} · Last sign-in {{ target.signInActivity.lastSignInDateTime[:10] }}{% endif %}
+  · Created {{ (target.createdDateTime or "")[:10] }}</p>
+{% if missing %}<p class="warn">Missing for signatures: {% for f in missing %}{{ labels[f] }}{% if not loop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+
+<section class="card">
+  <h2>Actions</h2>
+  <div class="actions-row">
+    <form method="post" action="{{ target.id }}/reset-password" class="inline-box">
+      <strong>Reset password</strong>
+      <label class="check"><input type="checkbox" name="force_change" checked> Require change at next sign-in</label>
+      <label class="check"><input type="checkbox" name="revoke" checked> Also sign out of all sessions</label>
+      <button onclick="return confirm('Reset the password for {{ target.userPrincipalName }}?')">Reset password</button>
+    </form>
+    <form method="post" action="{{ target.id }}/revoke" class="inline-box">
+      <input type="hidden" name="upn" value="{{ target.userPrincipalName }}">
+      <strong>Sign out everywhere</strong>
+      <p class="muted">Revokes refresh tokens and sessions on all devices.</p>
+      <button onclick="return confirm('Sign {{ target.userPrincipalName }} out of all sessions?')">Sign out</button>
+    </form>
+    <form method="post" action="{{ target.id }}/enabled" class="inline-box">
+      <input type="hidden" name="upn" value="{{ target.userPrincipalName }}">
+      {% if target.accountEnabled %}
+        <input type="hidden" name="enable" value="0">
+        <strong>Block sign-in</strong>
+        <p class="muted">Also signs the user out everywhere.</p>
+        <button class="danger-bg" onclick="return confirm('Block sign-in for {{ target.userPrincipalName }}?')">Block sign-in</button>
+      {% else %}
+        <input type="hidden" name="enable" value="1">
+        <strong>Allow sign-in</strong>
+        <p class="muted">&nbsp;</p>
+        <button>Allow sign-in</button>
+      {% endif %}
+    </form>
+  </div>
+</section>
+
+<section class="card">
+  <h2>Licenses</h2>
+  <form method="post" action="{{ target.id }}/licenses">
+    {% for id, s in skus.items() %}
+      {% if id in assigned_group %}
+      <label class="check"><input type="checkbox" checked disabled> {{ s.name }} <span class="muted">(assigned by group)</span></label>
+      {% else %}
+      <label class="check"><input type="checkbox" name="licenses" value="{{ id }}" {% if id in assigned_direct %}checked{% endif %}
+        {% if id not in assigned_direct and s.used >= s.total %}disabled{% endif %}>
+        {{ s.name }} <span class="muted">({{ s.total - s.used }} of {{ s.total }} available)</span></label>
+      {% endif %}
+    {% endfor %}
+    {% if not target.usageLocation %}
+    <label>Usage location (required before licensing) <input name="usageLocation" value="US" maxlength="2"></label>
+    {% endif %}
+    <button>Save licenses</button>
+  </form>
+</section>
+
+<section class="card">
+  <h2>Profile</h2>
+  <form method="post" action="{{ target.id }}/profile" class="grid">
+    <label>Display name <input name="displayName" value="{{ target.displayName or '' }}"></label>
+    <label>Usage location <input name="usageLocation" value="{{ target.usageLocation or '' }}" maxlength="2"></label>
+    {% for f, label in fields %}
+    <label class="{% if f in missing %}missing{% endif %}">{{ label }} <input name="{{ f }}" value="{{ value(target, f) }}"></label>
+    {% endfor %}
+    <div class="full"><button>Save profile</button></div>
+  </form>
+  <p class="muted">Changes sync to Exchange and CodeTwo within a few minutes. Users synced from on-premises AD must be edited there instead.</p>
+</section>
+
+<section class="card danger-zone">
+  <h2>Delete user</h2>
+  <p class="muted">Soft delete: restorable from Deleted users in Entra for 30 days. Type the sign-in name to confirm.</p>
+  <form method="post" action="{{ target.id }}/delete" class="inline">
+    <input type="hidden" name="upn" value="{{ target.userPrincipalName }}">
+    <input name="confirm" placeholder="{{ target.userPrincipalName }}" autocomplete="off">
+    <button class="danger-bg">Delete user</button>
+  </form>
+</section>
+{% endblock %}

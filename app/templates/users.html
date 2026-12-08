@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Users · {{ tenant.name }}{% endblock %}
+{% block content %}
+{% include "_tenant_nav.html" %}
+<h1>Users</h1>
+{% if error %}<p class="error">{{ error }}</p>{% endif %}
+<form method="get" class="inline">
+  <input name="q" value="{{ q }}" placeholder="Search name or sign-in">
+  <select name="show">
+    {% for v, label in [("members","Members"),("all","Everyone incl. guests"),("disabled","Blocked sign-in"),("unlicensed","Unlicensed members")] %}
+    <option value="{{ v }}" {% if show == v %}selected{% endif %}>{{ label }}</option>
+    {% endfor %}
+  </select>
+  <button>Filter</button>
+</form>
+<section class="card">
+  <p class="muted">{{ users|length }} users</p>
+  <table>
+    <thead><tr><th>Name</th><th>Sign-in</th><th>Licenses</th><th>Status</th></tr></thead>
+    <tbody>
+    {% for u in users %}
+      <tr>
+        <td><a href="/tenants/{{ tenant.id }}/users/{{ u.id }}">{{ u.displayName }}</a>{% if u.userType == "Guest" %} <span class="tag">Guest</span>{% endif %}</td>
+        <td>{{ u.userPrincipalName }}</td>
+        <td>{{ u.license_names|join(", ") or "—" }}</td>
+        <td>{% if u.accountEnabled %}<span class="ok">Active</span>{% else %}<span class="warn">Blocked</span>{% endif %}</td>
+      </tr>
+    {% else %}
+      <tr><td colspan="4" class="muted">No users match.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

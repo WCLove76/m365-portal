@@ -1,0 +1,352 @@
+"""Step 2: user management and the user data check."""
+import secrets
+import string
+
+from fastapi import APIRouter, Depends, Form, Request
+from fastapi.responses import RedirectResponse
+
+from . import auth, db
+from .fields import (
+    DEFAULT_REQUIRED, FIELD_LABELS, PROFILE_FIELDS, USER_SELECT,
+    field_value, missing_fields, to_graph_patch,
+)
+from .graph import GraphClient, GraphError
+from .skus import friendly
+from .web import connected_tenant, flash, render
+
+router = APIRouter(prefix="/tenants/{pk}")
+
+ACTION_LABELS = {
+    "user.update": "Update",
+    "user.revoke_sessions": "Sign-out",
+    "user.enable": "Enable",
+    "user.disable": "Block sign-in",
+    "user.delete": "Delete",
+    "user.license": "License change",
+}
+
+
+# ---------- helpers ----------
+
+def generate_password(length: int = 16) -> str:
+    """Random password with upper, lower, digit and symbol; no look-alike characters."""
+    upper = "ABCDEFGHJKLMNPQRSTUVWXYZ"
+    lower = "abcdefghijkmnopqrstuvwxyz"
+    digits = "23456789"
+    symbols = "!@#$%*-_=+?"
+    pool = upper + lower + digits + symbols
+    while True:
+        pw = "".join(secrets.choice(pool) for _ in range(length))
+        if (any(c in upper for c in pw) and any(c in lower for c in pw)
+                and any(c in digits for c in pw) and any(c in symbols for c in pw)):
+            return pw
+
+
+async def sku_map(g: GraphClient) -> dict:
+    """skuId -> {part, name, used, total}, enabled subscriptions only."""
+    skus = await g.get_all("/subscribedSkus")
+    return {
+        s["skuId"]: {
+            "part": s["skuPartNumber"],
+            "name": friendly(s["skuPartNumber"]),
+            "used": s["consumedUnits"],
+            "total": s["prepaidUnits"]["enabled"],
+        }
+        for s in skus
+        if s.get("capabilityStatus") in ("Enabled", "Warning")
+    }
+
+
+async def list_users(g: GraphClient) -> list[dict]:
+    return await g.get_all("/users", params={"$select": USER_SELECT, "$top": "999"})
+
+
+async def get_user(g: GraphClient, uid: str) -> dict:
+    select = USER_SELECT + ",licenseAssignmentStates"
+    try:
+        return await g.get(f"/users/{uid}", params={"$select": select + ",signInActivity"})
+    except GraphError as e:
+        if e.status in (400, 403):  # signInActivity needs Entra ID P1; fall back without it
+            return await g.get(f"/users/{uid}", params={"$select": select})
+        raise
+
+
+def back_to_user(pk: int, uid: str):
+    return RedirectResponse(f"/tenants/{pk}/users/{uid}", status_code=303)
+
+
+async def run_action(request, tenant, actor, action, target, coro, ok_message):
+    """Run a Graph call, audit it, and flash the outcome. Returns True on success."""
+    try:
+        await coro
+    except GraphError as e:
+        db.audit(actor, action, "failed", tenant=tenant["domain"], target=target, detail=e.message)
+        flash(request, f"{ACTION_LABELS.get(action, action)} failed: {e.message}", "error")
+        return False
+    db.audit(actor, action, "ok", tenant=tenant["domain"], target=target)
+    flash(request, ok_message, "ok")
+    return True
+
+
+# ---------- list ----------
+
+@router.get("/users")
+async def users_page(request: Request, pk: int, q: str = "", show: str = "members",
+                     user=Depends(auth.current_user)):
+    tenant = connected_tenant(pk)
+    g = GraphClient(tenant["tenant_id"])
+    try:
+        users, skus = await list_users(g), await sku_map(g)
+    except GraphError as e:
+        return render(request, "users.html", tenant=tenant, users=[], error=e.message, q=q, show=show)
+    if show == "members":
+        users = [u for u in users if u.get("userType") == "Member"]
+    elif show == "disabled":
+        users = [u for u in users if not u.get("accountEnabled")]
+    elif show == "unlicensed":
+        users = [u for u in users if not u.get("assignedLicenses") and u.get("userType") == "Member"]
+    if q:
+        ql = q.lower()
+        users = [u for u in users if ql in (u.get("displayName") or "").lower()
+                 or ql in (u.get("userPrincipalName") or "").lower()]
+    users.sort(key=lambda u: (u.get("displayName") or "").lower())
+    for u in users:
+        u["license_names"] = [skus[l["skuId"]]["name"] for l in u.get("assignedLicenses", []) if l["skuId"] in skus]
+    return render(request, "users.html", tenant=tenant, users=users, q=q, show=show)
+
+
+# ---------- create ----------
+
+@router.get("/users/new")
+async def user_new_page(request: Request, pk: int, user=Depends(auth.current_user)):
+    tenant = connected_tenant(pk)
+    g = GraphClient(tenant["tenant_id"])
+    org = (await g.get("/organization"))["value"][0]
+    domains = sorted(
+        (d["name"] for d in org.get("verifiedDomains", [])),
+        key=lambda d: (d.endswith(".onmicrosoft.com"), d),
+    )
+    return render(request, "user_new.html", tenant=tenant, domains=domains,
+                  skus=await sku_map(g), fields=PROFILE_FIELDS,
+                  usage_location=org.get("countryLetterCode") or "US")
+
+
+@router.post("/users/new")
+async def user_create(request: Request, pk: int, user=Depends(auth.current_user)):
+    tenant = connected_tenant(pk)
+    form = await request.form()
+    g = GraphClient(tenant["tenant_id"])
+    alias = form["alias"].strip().lower()
+    upn = f"{alias}@{form['domain']}"
+    password = generate_password()
+    body = {
+        "accountEnabled": True,
+        "displayName": form["displayName"].strip(),
+        "mailNickname": alias,
+        "userPrincipalName": upn,
+        "usageLocation": form.get("usageLocation", "US").strip().upper(),
+        "passwordProfile": {"password": password, "forceChangePasswordNextSignIn": True},
+    }
+    body.update({k: v for k, v in to_graph_patch(dict(form), {}).items() if v not in (None, [])})
+    try:
+        created = await g.request("POST", "/users", json=body)
+    except GraphError as e:
+        db.audit(user["upn"], "user.create", "failed", tenant=tenant["domain"], target=upn, detail=e.message)
+        flash(request, f"Could not create {upn}: {e.message}", "error")
+        return RedirectResponse(f"/tenants/{pk}/users/new", status_code=303)
+    db.audit(user["upn"], "user.create", "ok", tenant=tenant["domain"], target=upn)
+
+    license_ids = form.getlist("licenses")
+    license_error = None
+    if license_ids:
+        try:
+            await g.request("POST", f"/users/{created['id']}/assignLicense", json={
+                "addLicenses": [{"skuId": s, "disabledPlans": []} for s in license_ids],
+                "removeLicenses": [],
+            })
+            db.audit(user["upn"], "user.license", "ok", tenant=tenant["domain"], target=upn,
+                     detail=f"added {len(license_ids)}")
+        except GraphError as e:
+            license_error = e.message
+            db.audit(user["upn"], "user.license", "failed", tenant=tenant["domain"], target=upn, detail=e.message)
+
+    return render(request, "user_password.html", tenant=tenant, target=created, password=password,
+                  heading="User created", license_error=license_error)
+
+
+# ---------- detail ----------
+
+@router.get("/users/{uid}")
+async def user_page(request: Request, pk: int, uid: str, user=Depends(auth.current_user)):
+    tenant = connected_tenant(pk)
+    g = GraphClient(tenant["tenant_id"])
+    try:
+        target = await get_user(g, uid)
+    except GraphError as e:
+        flash(request, f"Could not load user: {e.message}", "error")
+        return RedirectResponse(f"/tenants/{pk}/users", status_code=303)
+    skus = await sku_map(g)
+    by_group = {s["skuId"] for s in target.get("licenseAssignmentStates", []) if s.get("assignedByGroup")}
+    direct = {s["skuId"] for s in target.get("licenseAssignmentStates", []) if not s.get("assignedByGroup")}
+    settings = db.get_data_check_settings(pk, DEFAULT_REQUIRED)
+    return render(
+        request, "user.html", tenant=tenant, target=target, skus=skus,
+        assigned_direct=direct, assigned_group=by_group,
+        fields=PROFILE_FIELDS, value=field_value,
+        missing=missing_fields(target, settings["required_fields"]),
+        labels=FIELD_LABELS,
+    )
+
+
+@router.post("/users/{uid}/profile")
+async def user_profile(request: Request, pk: int, uid: str, user=Depends(auth.current_user)):
+    tenant = connected_tenant(pk)
+    g = GraphClient(tenant["tenant_id"])
+    current = await get_user(g, uid)
+    form = dict(await request.form())
+    patch = to_graph_patch(form, current)
+    if form.get("displayName", "").strip() and form["displayName"].strip() != current.get("displayName"):
+        patch["displayName"] = form["displayName"].strip()
+    if form.get("usageLocation", "").strip().upper() not in ("", current.get("usageLocation") or ""):
+        patch["usageLocation"] = form["usageLocation"].strip().upper()
+    if not patch:
+        flash(request, "Nothing changed.")
+        return back_to_user(pk, uid)
+    await run_action(request, tenant, user["upn"], "user.update", current["userPrincipalName"],
+                     g.request("PATCH", f"/users/{uid}", json=patch),
+                     f"Updated {', '.join(FIELD_LABELS.get(k, k) for k in patch)}.")
+    return RedirectResponse(form.get("next") or f"/tenants/{pk}/users/{uid}", status_code=303)
+
+
+# ---------- actions ----------
+
+@router.post("/users/{uid}/reset-password")
+async def user_reset_password(request: Request, pk: int, uid: str, user=Depends(auth.current_user)):
+    tenant = connected_tenant(pk)
+    g = GraphClient(tenant["tenant_id"])
+    target = await g.get(f"/users/{uid}", params={"$select": "id,displayName,userPrincipalName"})
+    form = await request.form()
+    password = generate_password()
+    try:
+        await g.request("PATCH", f"/users/{uid}", json={"passwordProfile": {
+            "password": password,
+            "forceChangePasswordNextSignIn": form.get("force_change") == "on",
+        }})
+    except GraphError as e:
+        db.audit(user["upn"], "user.reset_password", "failed", tenant=tenant["domain"],
+                 target=target["userPrincipalName"], detail=e.message)
+        hint = (" Make sure the M365 Portal app has the User Administrator role in this tenant."
+                if e.status == 403 else "")
+        flash(request, f"Password reset failed: {e.message}{hint}", "error")
+        return back_to_user(pk, uid)
+    db.audit(user["upn"], "user.reset_password", "ok", tenant=tenant["domain"], target=target["userPrincipalName"])
+    if form.get("revoke") == "on":
+        await run_action(request, tenant, user["upn"], "user.revoke_sessions", target["userPrincipalName"],
+                         g.request("POST", f"/users/{uid}/revokeSignInSessions"),
+                         "Signed the user out of all sessions.")
+    return render(request, "user_password.html", tenant=tenant, target=target, password=password,
+                  heading="Password reset", license_error=None)
+
+
+@router.post("/users/{uid}/revoke")
+async def user_revoke(request: Request, pk: int, uid: str, upn: str = Form(...),
+                      user=Depends(auth.current_user)):
+    tenant = connected_tenant(pk)
+    g = GraphClient(tenant["tenant_id"])
+    await run_action(request, tenant, user["upn"], "user.revoke_sessions", upn,
+                     g.request("POST", f"/users/{uid}/revokeSignInSessions"),
+                     "Signed the user out of all sessions. It can take a few minutes to take effect everywhere.")
+    return back_to_user(pk, uid)
+
+
+@router.post("/users/{uid}/enabled")
+async def user_enabled(request: Request, pk: int, uid: str, upn: str = Form(...), enable: str = Form(...),
+                       user=Depends(auth.current_user)):
+    tenant = connected_tenant(pk)
+    g = GraphClient(tenant["tenant_id"])
+    on = enable == "1"
+    ok = await run_action(request, tenant, user["upn"], "user.enable" if on else "user.disable", upn,
+                          g.request("PATCH", f"/users/{uid}", json={"accountEnabled": on}),
+                          "Sign-in enabled." if on else "Sign-in blocked.")
+    if ok and not on:  # blocking sign-in should also kick existing sessions
+        await run_action(request, tenant, user["upn"], "user.revoke_sessions", upn,
+                         g.request("POST", f"/users/{uid}/revokeSignInSessions"),
+                         "Signed the user out of all sessions.")
+    return back_to_user(pk, uid)
+
+
+@router.post("/users/{uid}/delete")
+async def user_delete(request: Request, pk: int, uid: str, upn: str = Form(...), confirm: str = Form(""),
+                      user=Depends(auth.current_user)):
+    tenant = connected_tenant(pk)
+    if confirm.strip().lower() != upn.lower():
+        flash(request, "Type the user's sign-in name exactly to confirm deletion.", "error")
+        return back_to_user(pk, uid)
+    g = GraphClient(tenant["tenant_id"])
+    ok = await run_action(request, tenant, user["upn"], "user.delete", upn,
+                          g.request("DELETE", f"/users/{uid}"),
+                          f"Deleted {upn}. It can be restored from Deleted users in Entra for 30 days.")
+    return RedirectResponse(f"/tenants/{pk}/users" if ok else f"/tenants/{pk}/users/{uid}", status_code=303)
+
+
+@router.post("/users/{uid}/licenses")
+async def user_licenses(request: Request, pk: int, uid: str, user=Depends(auth.current_user)):
+    tenant = connected_tenant(pk)
+    g = GraphClient(tenant["tenant_id"])
+    target = await get_user(g, uid)
+    form = await request.form()
+    wanted = set(form.getlist("licenses"))
+    direct = {s["skuId"] for s in target.get("licenseAssignmentStates", []) if not s.get("assignedByGroup")}
+    add, remove = wanted - direct, direct - wanted
+    if not add and not remove:
+        flash(request, "No license changes.")
+        return back_to_user(pk, uid)
+    if add and not target.get("usageLocation"):
+        loc = (form.get("usageLocation") or "US").upper()
+        await g.request("PATCH", f"/users/{uid}", json={"usageLocation": loc})
+    skus = await sku_map(g)
+    names = lambda ids: ", ".join(skus.get(i, {}).get("name", i) for i in ids)
+    summary = "; ".join(filter(None, [add and f"added {names(add)}", remove and f"removed {names(remove)}"]))
+    await run_action(request, tenant, user["upn"], "user.license", target["userPrincipalName"],
+                     g.request("POST", f"/users/{uid}/assignLicense", json={
+                         "addLicenses": [{"skuId": s, "disabledPlans": []} for s in add],
+                         "removeLicenses": list(remove),
+                     }),
+                     f"Licenses updated: {summary}.")
+    return back_to_user(pk, uid)
+
+
+# ---------- data check (CodeTwo) ----------
+
+@router.get("/data-check")
+async def data_check(request: Request, pk: int, user=Depends(auth.current_user)):
+    tenant = connected_tenant(pk)
+    settings = db.get_data_check_settings(pk, DEFAULT_REQUIRED)
+    g = GraphClient(tenant["tenant_id"])
+    try:
+        users = await list_users(g)
+    except GraphError as e:
+        return render(request, "data_check.html", tenant=tenant, rows=[], error=e.message,
+                      settings=settings, fields=PROFILE_FIELDS, labels=FIELD_LABELS, checked=0)
+    users = [u for u in users if u.get("userType") == "Member" and u.get("accountEnabled")]
+    if settings["licensed_only"]:
+        users = [u for u in users if u.get("assignedLicenses")]
+    rows = []
+    for u in users:
+        miss = missing_fields(u, settings["required_fields"])
+        if miss:
+            rows.append({"user": u, "missing": miss})
+    rows.sort(key=lambda r: (-len(r["missing"]), (r["user"].get("displayName") or "").lower()))
+    return render(request, "data_check.html", tenant=tenant, rows=rows, settings=settings,
+                  fields=PROFILE_FIELDS, labels=FIELD_LABELS, checked=len(users), value=field_value)
+
+
+@router.post("/data-check/settings")
+async def data_check_settings(request: Request, pk: int, user=Depends(auth.current_user)):
+    tenant = connected_tenant(pk)
+    form = await request.form()
+    required = [f for f, _ in PROFILE_FIELDS if f in form.getlist("required")]
+    db.set_data_check_settings(pk, required, form.get("licensed_only") == "on")
+    db.audit(user["upn"], "datacheck.settings", "ok", tenant=tenant["domain"], detail=",".join(required))
+    flash(request, "Required fields saved.", "ok")
+    return RedirectResponse(f"/tenants/{pk}/data-check", status_code=303)

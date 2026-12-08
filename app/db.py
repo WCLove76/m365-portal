@@ -1,4 +1,5 @@
 """Small SQLite store: client tenants and an audit log."""
+import json
 import sqlite3
 from contextlib import contextmanager
 from datetime import datetime, timezone
@@ -13,6 +14,11 @@ CREATE TABLE IF NOT EXISTS tenants (
     tenant_id TEXT UNIQUE,
     consented_at TEXT,
     created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS tenant_settings (
+    tenant_pk INTEGER PRIMARY KEY REFERENCES tenants(id) ON DELETE CASCADE,
+    required_fields TEXT NOT NULL,
+    licensed_only INTEGER NOT NULL DEFAULT 1
 );
 CREATE TABLE IF NOT EXISTS audit_log (
     id INTEGER PRIMARY KEY,
@@ -78,7 +84,26 @@ def mark_consented(pk: int, tenant_id: str):
 
 def delete_tenant(pk: int):
     with connect() as c:
+        c.execute("DELETE FROM tenant_settings WHERE tenant_pk = ?", (pk,))
         c.execute("DELETE FROM tenants WHERE id = ?", (pk,))
+
+
+def get_data_check_settings(pk: int, default_fields: list[str]) -> dict:
+    with connect() as c:
+        row = c.execute("SELECT * FROM tenant_settings WHERE tenant_pk = ?", (pk,)).fetchone()
+    if not row:
+        return {"required_fields": list(default_fields), "licensed_only": True}
+    return {"required_fields": json.loads(row["required_fields"]), "licensed_only": bool(row["licensed_only"])}
+
+
+def set_data_check_settings(pk: int, required_fields: list[str], licensed_only: bool):
+    with connect() as c:
+        c.execute(
+            "INSERT INTO tenant_settings (tenant_pk, required_fields, licensed_only) VALUES (?, ?, ?)"
+            " ON CONFLICT(tenant_pk) DO UPDATE SET required_fields = excluded.required_fields,"
+            " licensed_only = excluded.licensed_only",
+            (pk, json.dumps(required_fields), int(licensed_only)),
+        )
 
 
 def audit(actor: str, action: str, result: str, tenant: str | None = None,

@@ -5,13 +5,13 @@ from urllib.parse import urlencode
 from fastapi import Depends, FastAPI, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
-from fastapi.templating import Jinja2Templates
 from starlette.middleware.sessions import SessionMiddleware
 
-from . import auth, db
+from . import auth, db, users
 from .config import get_settings
 from .credentials import certificate_expiry
 from .graph import GraphError, tenant_summary
+from .web import render
 
 BASE = Path(__file__).parent
 settings = get_settings()
@@ -25,7 +25,7 @@ app.add_middleware(
     max_age=8 * 3600,
 )
 app.mount("/static", StaticFiles(directory=BASE / "static"), name="static")
-templates = Jinja2Templates(directory=BASE / "templates")
+app.include_router(users.router)
 
 
 @app.on_event("startup")
@@ -36,11 +36,6 @@ def _startup():
 @app.exception_handler(auth.LoginRequired)
 async def _login_required(request: Request, exc):
     return RedirectResponse("/login")
-
-
-def render(request: Request, name: str, **ctx):
-    ctx.setdefault("user", request.session.get("user"))
-    return templates.TemplateResponse(request, name, ctx)
 
 
 # ---------- Sign-in ----------

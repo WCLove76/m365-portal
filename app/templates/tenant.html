@@ -11,10 +11,15 @@
   <p class="error">Connection test failed: {{ error }}</p>
 {% elif summary %}
   <p class="ok">Connected to {{ summary.display_name }} · {{ summary.user_count }} users</p>
+  <p class="toolbar">
+    <a class="button" href="/tenants/{{ tenant.id }}/users">Users</a>
+    <a class="button secondary" href="/tenants/{{ tenant.id }}/users/new">New user</a>
+    <a class="button secondary" href="/tenants/{{ tenant.id }}/data-check">User data check</a>
+  </p>
   <section class="card">
     <h2>Licenses</h2>
     <table>
-      <thead><tr><th>SKU</th><th>Assigned</th><th>Total</th></tr></thead>
+      <thead><tr><th>License</th><th>Assigned</th><th>Total</th></tr></thead>
       <tbody>
       {% for l in summary.licenses %}
         <tr><td>{{ l.sku }}</td><td>{{ l.used }}</td><td>{{ l.total }}</td></tr>

@@ -7,6 +7,7 @@ from starlette.concurrency import run_in_threadpool
 
 from .config import get_settings
 from .credentials import client_credential
+from .skus import friendly
 
 GRAPH = "https://graph.microsoft.com/v1.0"
 
@@ -82,7 +83,7 @@ async def tenant_summary(tenant_id: str) -> dict:
     licenses = sorted(
         (
             {
-                "sku": s["skuPartNumber"],
+                "sku": friendly(s["skuPartNumber"]),
                 "used": s["consumedUnits"],
                 "total": s["prepaidUnits"]["enabled"],
             }
