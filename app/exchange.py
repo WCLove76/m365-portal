@@ -117,3 +117,33 @@ async def mailbox_type(request: Request, pk: int, uid: str, type: str = Form(...
             except GraphError as e:
                 flash(request, f"License removal failed: {e.message}", "error")
     return RedirectResponse(f"/tenants/{pk}/users/{uid}", status_code=303)
+
+
+RIGHT_LABELS = {"FullAccess": "Full Access", "SendAs": "Send As", "SendOnBehalf": "Send on Behalf"}
+
+
+@router.post("/users/{uid}/mailbox-permission")
+async def mailbox_permission(request: Request, pk: int, uid: str, right: str = Form(...), op: str = Form(...),
+                             who: str = Form(...), automap: str = Form(""), user=Depends(auth.current_user)):
+    tenant = connected_tenant(pk, user)
+    g = GraphClient(tenant["tenant_id"])
+    if (denied := await guard(request, tenant, user, g, uid, "exchange.permission")):
+        return denied
+    if right not in RIGHT_LABELS or op not in ("add", "remove") or not who.strip():
+        flash(request, "Pick a permission and a person.", "error")
+        return RedirectResponse(f"/tenants/{pk}/users/{uid}", status_code=303)
+    target = await g.get(f"/users/{uid}", params={"$select": "userPrincipalName"})
+    upn, who = target["userPrincipalName"], who.strip()
+    label = RIGHT_LABELS[right]
+    try:
+        await exo.run(tenant["tenant_id"], "setPermission", identity=upn, user=who, right=right, op=op,
+                      automap=automap == "on")
+    except exo.ExoError as e:
+        db.audit(user["upn"], "exchange.permission", "failed", tenant=tenant["domain"], target=upn,
+                 detail=f"{op} {label} for {who}: {e}")
+        flash(request, f"Couldn't {op} {label} for {who}: {e}", "error")
+        return RedirectResponse(f"/tenants/{pk}/users/{uid}#mailbox", status_code=303)
+    db.audit(user["upn"], "exchange.permission", "ok", tenant=tenant["domain"], target=upn, detail=f"{op} {label} for {who}")
+    flash(request, f"{label} {'granted to' if op == 'add' else 'removed from'} {who}. "
+                   "Outlook can take up to an hour to show the change.", "ok")
+    return RedirectResponse(f"/tenants/{pk}/users/{uid}#mailbox", status_code=303)

@@ -8,6 +8,27 @@
      · {{ mailbox.primarySmtp }}{% if mailbox.sizeText %} · {{ mailbox.sizeText }}{% endif %}
      {% if mailbox.archive == "Active" %} · Archive on{% endif %}
      {% if mailbox.litigationHold %} · <span class="warn">Litigation hold</span>{% endif %}</p>
+  {% set perms = [("FullAccess", "Full Access", mailbox.fullAccess or []), ("SendAs", "Send As", mailbox.sendAs or []), ("SendOnBehalf", "Send on Behalf", mailbox.sendOnBehalf or [])] %}
+  <table class="perms"><thead><tr><th>Who can use this mailbox</th><th></th></tr></thead><tbody>
+  {% for right, label, people in perms %}
+    {% for p in people %}
+    <tr><td>{{ p }} <span class="tag">{{ label }}</span></td>
+      <td>{% if can_edit %}<form method="post" action="/tenants/{{ tenant.id }}/users/{{ target.id }}/mailbox-permission">
+        <input type="hidden" name="right" value="{{ right }}"><input type="hidden" name="op" value="remove"><input type="hidden" name="who" value="{{ p }}">
+        <button class="link danger" onclick="return confirm('Remove {{ label }} for {{ p }}?')">Remove</button></form>{% endif %}</td></tr>
+    {% endfor %}
+  {% endfor %}
+  {% if not (mailbox.fullAccess or mailbox.sendAs or mailbox.sendOnBehalf) %}<tr><td class="muted" colspan="2">Only the owner.</td></tr>{% endif %}
+  </tbody></table>
+  {% if can_edit %}
+  <form method="post" action="/tenants/{{ tenant.id }}/users/{{ target.id }}/mailbox-permission" class="inline" style="margin:10px 0 16px">
+    <input type="hidden" name="op" value="add">
+    <input name="who" placeholder="person@{{ tenant.domain }}" required>
+    <select name="right"><option value="FullAccess">Full Access (open the mailbox)</option><option value="SendAs">Send As</option><option value="SendOnBehalf">Send on Behalf</option></select>
+    <label class="check"><input type="checkbox" name="automap" checked> Show in their Outlook automatically</label>
+    <button>Grant</button>
+  </form>
+  {% endif %}
   {% if not can_edit %}
   {% elif mailbox.type == "UserMailbox" %}
   <form method="post" action="/tenants/{{ tenant.id }}/users/{{ target.id }}/mailbox-type" class="inline-box">

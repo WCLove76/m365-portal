@@ -17,7 +17,9 @@ try {
     $commands = switch ($req.action) {
         'messageTrace'       { @('Get-MessageTraceV2') }
         'messageTraceDetail' { @('Get-MessageTraceDetailV2') }
-        'getMailbox'         { @('Get-Mailbox', 'Get-MailboxStatistics') }
+        'getMailbox'         { @('Get-Mailbox', 'Get-MailboxStatistics', 'Get-MailboxPermission', 'Get-RecipientPermission') }
+        'setPermission'      { @('Add-MailboxPermission', 'Remove-MailboxPermission', 'Add-RecipientPermission',
+                                 'Remove-RecipientPermission', 'Set-Mailbox') }
         'setMailboxType'     { @('Set-Mailbox', 'Get-Mailbox') }
         'forwarding'         { @('Get-Mailbox', 'Get-AcceptedDomain') }
         'removeForwarding'   { @('Set-Mailbox') }
@@ -70,6 +72,13 @@ try {
                 litigationHold = [bool]$mb.LitigationHoldEnabled
                 sizeBytes     = if ($sizeStr -match '\(([\d,]+) bytes\)') { [int64]($Matches[1] -replace ',','') } else { $null }
                 sizeText      = if ($sizeStr) { $sizeStr -replace ' \(.*','' } else { $null }
+                fullAccess    = @(Get-MailboxPermission -Identity $a.identity -ErrorAction SilentlyContinue |
+                                  Where-Object { -not $_.IsInherited -and $_.User -notlike 'NT AUTHORITY\*' -and $_.User -notlike 'S-1-5-*' -and "$($_.AccessRights)" -like '*FullAccess*' -and -not $_.Deny } |
+                                  ForEach-Object { "$($_.User)" })
+                sendAs        = @(Get-RecipientPermission -Identity $a.identity -ErrorAction SilentlyContinue |
+                                  Where-Object { $_.Trustee -notlike 'NT AUTHORITY\*' -and "$($_.AccessRights)" -like '*SendAs*' } |
+                                  ForEach-Object { "$($_.Trustee)" })
+                sendOnBehalf  = @($mb.GrantSendOnBehalfTo | ForEach-Object { "$_" })
             } }
         }
         'setMailboxType' {
@@ -165,6 +174,19 @@ try {
         }
         'removeFromDistributionGroup' {
             Remove-DistributionGroupMember -Identity $a.group -Member $a.identity -BypassSecurityGroupManagerCheck -Confirm:$false
+            Out-Result @{ ok = $true; data = $null }
+        }
+        'setPermission' {
+            $who = $a.user
+            switch ("$($a.right)-$($a.op)") {
+                'FullAccess-add'      { Add-MailboxPermission -Identity $a.identity -User $who -AccessRights FullAccess -InheritanceType All -AutoMapping ([bool]$a.automap) | Out-Null }
+                'FullAccess-remove'   { Remove-MailboxPermission -Identity $a.identity -User $who -AccessRights FullAccess -InheritanceType All -Confirm:$false }
+                'SendAs-add'          { Add-RecipientPermission -Identity $a.identity -Trustee $who -AccessRights SendAs -Confirm:$false | Out-Null }
+                'SendAs-remove'       { Remove-RecipientPermission -Identity $a.identity -Trustee $who -AccessRights SendAs -Confirm:$false }
+                'SendOnBehalf-add'    { Set-Mailbox -Identity $a.identity -GrantSendOnBehalfTo @{ Add = $who } }
+                'SendOnBehalf-remove' { Set-Mailbox -Identity $a.identity -GrantSendOnBehalfTo @{ Remove = $who } }
+                default { throw "Unknown permission change $($a.right) $($a.op)" }
+            }
             Out-Result @{ ok = $true; data = $null }
         }
         'removeForwarding' {

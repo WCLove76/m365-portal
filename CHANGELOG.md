@@ -2,6 +2,10 @@
 
 The version shows next to "M365 Portal" in the header and at `/healthz`.
 
+## 0.8.0 — Mailbox permissions
+- Mailbox panel shows who has Full Access, Send As and Send on Behalf, with Grant and Remove (Full Access can auto-add to Outlook).
+  Works for user and shared mailboxes; respects protected accounts; audited.
+
 ## 0.7.0 — Onboarding defaults and group management
 - Settings → **New user defaults** per client: domain, usage location, licenses and the groups every new employee gets.
   The New user form pre-selects them, and creating the user adds the groups (Teams/M365, security and distribution lists).
