@@ -1,6 +1,7 @@
-<p class="crumbs"><a href="/tenants/{{ tenant.id }}">{{ tenant.name }}</a> ·
+<p class="crumbs"><a href="/tenants/{{ tenant.id }}/users">{{ tenant.name }}</a> ·
   <a href="/tenants/{{ tenant.id }}/users">Users</a> ·
   <a href="/tenants/{{ tenant.id }}/users/new">New user</a> ·
   <a href="/tenants/{{ tenant.id }}/message-trace">Message trace</a> ·
+  <a href="/tenants/{{ tenant.id }}">Licenses</a> ·
   {% if data_check_on(tenant.id) %}<a href="/tenants/{{ tenant.id }}/data-check">User data check</a> · {% endif %}
   <a href="/tenants/{{ tenant.id }}/settings">Settings</a></p>

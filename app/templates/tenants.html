@@ -18,7 +18,7 @@
     <tbody>
     {% for t in tenants %}
       <tr>
-        <td><a href="/tenants/{{ t.id }}">{{ t.name }}</a></td>
+        <td><a href="/tenants/{{ t.id }}{% if t.tenant_id %}/users{% endif %}">{{ t.name }}</a></td>
         <td>{{ t.domain }}</td>
         <td class="mono">{{ t.tenant_id or "—" }}</td>
         <td class="actions">

@@ -3,6 +3,7 @@
 {% if not tenant %}
   <p class="error">Tenant not found.</p>
 {% else %}
+{% if tenant.tenant_id %}{% include "_tenant_nav.html" %}{% endif %}
 <h1>{{ tenant.name }}</h1>
 <p class="muted">{{ tenant.domain }}{% if tenant.tenant_id %} · <span class="mono">{{ tenant.tenant_id }}</span>{% endif %}</p>
 {% if not tenant.tenant_id %}
@@ -11,13 +12,7 @@
   <p class="error">Connection test failed: {{ error }}</p>
 {% elif summary %}
   <p class="ok">Connected to {{ summary.display_name }} · {{ summary.user_count }} users</p>
-  <p class="toolbar">
-    <a class="button" href="/tenants/{{ tenant.id }}/users">Users</a>
-    <a class="button secondary" href="/tenants/{{ tenant.id }}/users/new">New user</a>
-    <a class="button secondary" href="/tenants/{{ tenant.id }}/message-trace">Message trace</a>
-    {% if data_check_on(tenant.id) %}<a class="button secondary" href="/tenants/{{ tenant.id }}/data-check">User data check</a>{% endif %}
-    <a class="button secondary" href="/tenants/{{ tenant.id }}/settings">Settings</a>
-  </p>
+
   <section class="card">
     <h2>Licenses</h2>
     <table>

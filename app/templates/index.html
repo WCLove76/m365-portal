@@ -10,7 +10,7 @@
     <tbody>
     {% for t in tenants %}
       <tr>
-        <td><a href="/tenants/{{ t.id }}">{{ t.name }}</a></td>
+        <td><a href="/tenants/{{ t.id }}{% if t.tenant_id %}/users{% endif %}">{{ t.name }}</a></td>
         <td>{{ t.domain }}</td>
         <td>{% if t.tenant_id %}<span class="ok">Connected</span>{% else %}<span class="warn">Needs consent</span>{% endif %}</td>
       </tr>

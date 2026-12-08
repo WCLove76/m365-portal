@@ -2,6 +2,9 @@
 
 The version shows next to "M365 Portal" in the header and at `/healthz`.
 
+## 0.3.2
+- Clicking a tenant opens its Users list. Licenses moved to their own link in the tenant menu.
+
 ## 0.3.1
 - Version number in the header and `/healthz`.
 - Compose `pull_policy: build` so Portainer's *Pull and redeploy* always rebuilds the image.
