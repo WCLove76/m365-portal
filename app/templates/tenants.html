@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Tenants</h1>
+{% if message %}<p class="notice">{{ message }}</p>{% endif %}
+<section class="card">
+  <h2>Add a client tenant</h2>
+  <p class="muted">After you click Add, a Global Admin for that client signs in and approves the portal's permissions.
+  Use a private browser window so you sign in as the client's admin, not yourself.</p>
+  <form method="post" action="/tenants" class="inline">
+    <input name="name" placeholder="Client name" required>
+    <input name="domain" placeholder="client.onmicrosoft.com or primary domain" required>
+    <button type="submit">Add and grant consent</button>
+  </form>
+</section>
+<section class="card">
+  <table>
+    <thead><tr><th>Name</th><th>Domain</th><th>Tenant ID</th><th></th></tr></thead>
+    <tbody>
+    {% for t in tenants %}
+      <tr>
+        <td><a href="/tenants/{{ t.id }}">{{ t.name }}</a></td>
+        <td>{{ t.domain }}</td>
+        <td class="mono">{{ t.tenant_id or "—" }}</td>
+        <td class="actions">
+          <a href="/tenants/{{ t.id }}/consent">{% if t.tenant_id %}Re-consent{% else %}Grant consent{% endif %}</a>
+          <form method="post" action="/tenants/{{ t.id }}/delete" onsubmit="return confirm('Remove {{ t.name }} from the portal? This does not change anything in their tenant.')">
+            <button class="link danger">Remove</button>
+          </form>
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="4" class="muted">No tenants yet.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block content %}
+{% if not tenant %}
+  <p class="error">Tenant not found.</p>
+{% else %}
+<h1>{{ tenant.name }}</h1>
+<p class="muted">{{ tenant.domain }}{% if tenant.tenant_id %} · <span class="mono">{{ tenant.tenant_id }}</span>{% endif %}</p>
+{% if not tenant.tenant_id %}
+  <p class="warn">This tenant hasn't granted consent yet. <a href="/tenants/{{ tenant.id }}/consent">Grant consent</a></p>
+{% elif error %}
+  <p class="error">Connection test failed: {{ error }}</p>
+{% elif summary %}
+  <p class="ok">Connected to {{ summary.display_name }} · {{ summary.user_count }} users</p>
+  <section class="card">
+    <h2>Licenses</h2>
+    <table>
+      <thead><tr><th>SKU</th><th>Assigned</th><th>Total</th></tr></thead>
+      <tbody>
+      {% for l in summary.licenses %}
+        <tr><td>{{ l.sku }}</td><td>{{ l.used }}</td><td>{{ l.total }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </section>
+{% endif %}
+{% endif %}
+{% endblock %}

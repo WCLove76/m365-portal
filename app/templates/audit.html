@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Audit log</h1>
+<section class="card">
+  <table>
+    <thead><tr><th>Time (UTC)</th><th>Who</th><th>Tenant</th><th>Action</th><th>Target</th><th>Result</th><th>Detail</th></tr></thead>
+    <tbody>
+    {% for e in entries %}
+      <tr><td class="mono">{{ e.ts }}</td><td>{{ e.actor }}</td><td>{{ e.tenant or "" }}</td><td>{{ e.action }}</td>
+          <td>{{ e.target or "" }}</td><td>{{ e.result }}</td><td>{{ e.detail or "" }}</td></tr>
+    {% else %}
+      <tr><td colspan="7" class="muted">Nothing logged yet.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}M365 Portal{% endblock %}</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header>
+    <a class="brand" href="/">M365 Portal</a>
+    {% if user %}
+    <nav>
+      <a href="/">Dashboard</a>
+      <a href="/tenants">Tenants</a>
+      <a href="/audit">Audit log</a>
+    </nav>
+    <span class="who">{{ user.name }} · <a href="/logout">Sign out</a></span>
+    {% endif %}
+  </header>
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

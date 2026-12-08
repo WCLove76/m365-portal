@@ -1,0 +1,34 @@
+from functools import lru_cache
+from pathlib import Path
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    home_tenant_id: str
+    client_id: str
+    cert_path: Path = Path("/certs/portal.crt")
+    key_path: Path = Path("/certs/portal.key")
+    base_url: str = "http://localhost:8080"
+    session_secret: str
+    allowed_users: str = ""
+    data_dir: Path = Path("/data")
+
+    @property
+    def allowed_user_set(self) -> set[str]:
+        return {u.strip().lower() for u in self.allowed_users.split(",") if u.strip()}
+
+    @property
+    def redirect_uri(self) -> str:
+        return f"{self.base_url.rstrip('/')}/auth/callback"
+
+    @property
+    def consent_redirect_uri(self) -> str:
+        return f"{self.base_url.rstrip('/')}/tenants/consent-callback"
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

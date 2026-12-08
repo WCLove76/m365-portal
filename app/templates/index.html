@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Dashboard</h1>
+<p class="muted">App certificate expires {{ cert_expiry.strftime("%b %d, %Y") }}.</p>
+<section class="card">
+  <h2>Client tenants</h2>
+  {% if tenants %}
+  <table>
+    <thead><tr><th>Name</th><th>Domain</th><th>Status</th></tr></thead>
+    <tbody>
+    {% for t in tenants %}
+      <tr>
+        <td><a href="/tenants/{{ t.id }}">{{ t.name }}</a></td>
+        <td>{{ t.domain }}</td>
+        <td>{% if t.tenant_id %}<span class="ok">Connected</span>{% else %}<span class="warn">Needs consent</span>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p>No tenants yet. <a href="/tenants">Add your first client tenant.</a></p>
+  {% endif %}
+</section>
+{% endblock %}

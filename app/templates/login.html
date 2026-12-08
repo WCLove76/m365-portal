@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="card narrow">
+  <h1>Sign in</h1>
+  <p>Use your Microsoft account from the MSP tenant.</p>
+  {% if error %}<p class="error">{{ error }}</p>{% endif %}
+  <a class="button" href="/login/start">Sign in with Microsoft</a>
+</section>
+{% endblock %}
