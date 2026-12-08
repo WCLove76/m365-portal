@@ -2,6 +2,13 @@
 
 The version shows next to "M365 Portal" in the header and at `/healthz`.
 
+## 0.17.0 — Helpdesk actions
+- User page → Mailbox: **Automatic reply** (off / on now / scheduled, inside and outside messages, outside audience)
+  and **Calendar sharing** (who can see the calendar and how much; add, change, remove).
+- **Import CSV** on the Users page: download a template, upload, preview with validation (missing names, bad
+  usernames, already exists, duplicates), then create everyone with the tenant's new-user defaults (licenses and
+  groups). Temporary passwords shown once with a CSV download.
+
 ## 0.16.0 — Tenant baseline
 - **Baseline** page: your standard (15 settings: MFA, legacy auth, Global Admin count, user consent, app registration,
   tenant creation, guest invites/access, admin consent workflow, audit log, mailbox auditing, auto-forwarding,

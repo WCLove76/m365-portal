@@ -202,3 +202,11 @@ details.except summary { font-size:13px; color:var(--accent); }
 details.except form { display:flex; gap:6px; margin-top:6px; justify-content:flex-end; }
 details.except input { min-width:220px; padding:4px 8px; font-size:13px; }
 .pick input { flex-shrink:0; }
+h3.sub { font-size:14px; margin:20px 0 6px; }
+form.autoreply { display:flex; flex-direction:column; gap:10px; max-width:640px; }
+form.autoreply label { display:flex; flex-direction:column; gap:4px; font-size:13px; color:var(--muted); }
+form.autoreply label.check { flex-direction:row; color:var(--fg); }
+form.autoreply .radios, form.autoreply .when { display:flex; gap:16px; }
+form.autoreply textarea, form.autoreply select { color:var(--fg); }
+form.autoreply input[type=datetime-local] { min-width:0; }
+select { background-color:#fff; color:var(--fg); }

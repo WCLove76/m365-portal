@@ -2,7 +2,9 @@
 {% block title %}Users · {{ tenant.name }}{% endblock %}
 {% block content %}
 {% include "_tenant_nav.html" %}
-<h1>Users</h1>
+<div class="pagehead"><h1>Users</h1>
+  <div class="toolbar"><a class="button secondary" href="/tenants/{{ tenant.id }}/users/import">Import CSV</a>
+    <a class="button" href="/tenants/{{ tenant.id }}/users/new">New user</a></div></div>
 {% if error %}<p class="error">{{ error }}</p>{% endif %}
 <form method="get" class="inline">
   <input name="q" value="{{ q }}" placeholder="Search name or sign-in">

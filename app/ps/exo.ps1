@@ -9,6 +9,14 @@ function Out-Result($obj) {
     [Console]::Out.Write(($obj | ConvertTo-Json -Depth 6 -Compress))
 }
 
+function Get-CalendarId($identity) {
+    # the Calendar folder name is localized (Kalender, Calendrier...), so look it up
+    $f = Get-MailboxFolderStatistics -Identity $identity -FolderScope Calendar -ErrorAction Stop |
+         Where-Object { $_.FolderType -eq 'Calendar' } | Select-Object -First 1
+    $name = if ($f) { $f.Name } else { 'Calendar' }
+    return "${identity}:\$name"
+}
+
 try {
     $req = [Console]::In.ReadToEnd() | ConvertFrom-Json
     $a = $req.args
@@ -17,7 +25,11 @@ try {
     $commands = switch ($req.action) {
         'messageTrace'       { @('Get-MessageTraceV2') }
         'messageTraceDetail' { @('Get-MessageTraceDetailV2') }
-        'getMailbox'         { @('Get-Mailbox', 'Get-MailboxStatistics', 'Get-MailboxPermission', 'Get-RecipientPermission') }
+        'getMailbox'         { @('Get-Mailbox', 'Get-MailboxStatistics', 'Get-MailboxPermission', 'Get-RecipientPermission',
+                                 'Get-MailboxAutoReplyConfiguration', 'Get-MailboxFolderStatistics', 'Get-MailboxFolderPermission') }
+        'setAutoReply'       { @('Set-MailboxAutoReplyConfiguration') }
+        'setCalendarPermission' { @('Get-MailboxFolderStatistics', 'Get-MailboxFolderPermission', 'Add-MailboxFolderPermission',
+                                    'Set-MailboxFolderPermission', 'Remove-MailboxFolderPermission') }
         'setPermission'      { @('Add-MailboxPermission', 'Remove-MailboxPermission', 'Add-RecipientPermission',
                                  'Remove-RecipientPermission', 'Set-Mailbox') }
         'setMailboxType'     { @('Set-Mailbox', 'Get-Mailbox') }
@@ -87,7 +99,41 @@ try {
                                   Where-Object { $_.Trustee -notlike 'NT AUTHORITY\*' -and "$($_.AccessRights)" -like '*SendAs*' } |
                                   ForEach-Object { "$($_.Trustee)" })
                 sendOnBehalf  = @($mb.GrantSendOnBehalfTo | ForEach-Object { "$_" })
+                autoReply     = $(try { $ar = Get-MailboxAutoReplyConfiguration -Identity $a.identity
+                                    @{ state = "$($ar.AutoReplyState)"; start = $(if ($ar.StartTime) { $ar.StartTime.ToUniversalTime().ToString('o') });
+                                       end = $(if ($ar.EndTime) { $ar.EndTime.ToUniversalTime().ToString('o') });
+                                       internal = "$($ar.InternalMessage)"; external = "$($ar.ExternalMessage)";
+                                       audience = "$($ar.ExternalAudience)" } } catch { $null })
+                calendar      = $(try { @(Get-MailboxFolderPermission -Identity (Get-CalendarId $a.identity) |
+                                    ForEach-Object { @{ user = "$($_.User)"; rights = "$($_.AccessRights -join ',')" } }) } catch { $null })
             } }
+        }
+        'setAutoReply' {
+            $p = @{ Identity = $a.identity; AutoReplyState = $a.state }
+            if ($a.state -ne 'Disabled') {
+                $p.InternalMessage = $a.internal
+                $p.ExternalMessage = $a.external
+                $p.ExternalAudience = $a.audience
+            }
+            if ($a.state -eq 'Scheduled') {
+                $p.StartTime = [datetime]::Parse($a.start).ToUniversalTime()
+                $p.EndTime = [datetime]::Parse($a.end).ToUniversalTime()
+            }
+            Set-MailboxAutoReplyConfiguration @p
+            Out-Result @{ ok = $true; data = $null }
+        }
+        'setCalendarPermission' {
+            $cal = Get-CalendarId $a.identity
+            if ($a.op -eq 'remove') {
+                Remove-MailboxFolderPermission -Identity $cal -User $a.user -Confirm:$false
+            } elseif ($a.user -in @('Default', 'Anonymous')) {
+                Set-MailboxFolderPermission -Identity $cal -User $a.user -AccessRights $a.rights
+            } else {
+                $existing = Get-MailboxFolderPermission -Identity $cal -User $a.user -ErrorAction SilentlyContinue
+                if ($existing) { Set-MailboxFolderPermission -Identity $cal -User $a.user -AccessRights $a.rights }
+                else { Add-MailboxFolderPermission -Identity $cal -User $a.user -AccessRights $a.rights }
+            }
+            Out-Result @{ ok = $true; data = $null }
         }
         'setMailboxType' {
             $type = if ($a.type -eq 'Shared') { 'Shared' } else { 'Regular' }

@@ -2,7 +2,7 @@
 {% block title %}New user · {{ tenant.name }}{% endblock %}
 {% block content %}
 {% include "_tenant_nav.html" %}
-<h1>New user</h1>
+<div class="pagehead"><h1>New user</h1><a class="button secondary" href="/tenants/{{ tenant.id }}/users/import">Import several from CSV</a></div>
 <form method="post" class="card grid">
   <label>Display name <input name="displayName" required></label>
   <label>Sign-in name

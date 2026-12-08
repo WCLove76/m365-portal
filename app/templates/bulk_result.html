@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Import results · {{ tenant.name }}{% endblock %}
+{% block content %}
+{% include "_tenant_nav.html" %}
+{% set ok = results|selectattr("ok")|list %}
+<div class="pagehead">
+  <div><h1>Import results</h1>
+  <p class="muted small">{{ ok|length }} of {{ results|length }} created. Temporary passwords are shown once: download them now.</p></div>
+  {% if ok %}<button class="secondary" id="dl">Download passwords (CSV)</button>{% endif %}
+</div>
+<section class="card flush">
+  <table>
+    <thead><tr><th>Name</th><th>Sign-in</th><th>Temporary password</th><th>Notes</th></tr></thead>
+    <tbody>
+    {% for r in results %}
+      <tr class="{{ 'flagrow' if not r.ok }}">
+        <td>{% if r.uid %}<a href="/tenants/{{ tenant.id }}/users/{{ r.uid }}">{{ r.name }}</a>{% else %}{{ r.name }}{% endif %}</td>
+        <td>{{ r.upn }}</td>
+        <td>{% if r.ok %}<code class="mono">{{ r.password }}</code>{% else %}<span class="error">Not created</span>{% endif %}</td>
+        <td class="small {{ 'error' if not r.ok else 'warn' if r.detail }}">{{ r.detail }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+<script>
+(() => {
+  const rows = {{ ok|map(attribute="upn")|list|tojson }}.map((u, i) => [u, {{ ok|map(attribute="password")|list|tojson }}[i]]);
+  const b = document.getElementById("dl");
+  if (b) b.onclick = () => {
+    const csv = "UserPrincipalName,TemporaryPassword\n" + rows.map(r => r.join(",")).join("\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([csv], {type: "text/csv"}));
+    a.download = "{{ tenant.domain }}-new-users.csv"; a.click();
+  };
+})();
+</script>
+{% endblock %}

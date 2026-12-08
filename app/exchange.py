@@ -67,7 +67,8 @@ async def mailbox_fragment(request: Request, pk: int, uid: str, user=Depends(aut
         error = str(e)
     can_edit = user["is_admin"] or not await protection_reason(tenant, target["id"], target["userPrincipalName"])
     return templates.TemplateResponse(request, "_mailbox.html", dict(
-        tenant=tenant, target=target, mailbox=mailbox, error=error, limit=SHARED_LIMIT_BYTES, can_edit=can_edit))
+        tenant=tenant, target=target, mailbox=mailbox, error=error, limit=SHARED_LIMIT_BYTES, can_edit=can_edit,
+        cal_rights=CAL_RIGHTS))
 
 
 @router.post("/users/{uid}/mailbox-type")
@@ -146,4 +147,76 @@ async def mailbox_permission(request: Request, pk: int, uid: str, right: str = F
     db.audit(user["upn"], "exchange.permission", "ok", tenant=tenant["domain"], target=upn, detail=f"{op} {label} for {who}")
     flash(request, f"{label} {'granted to' if op == 'add' else 'removed from'} {who}. "
                    "Outlook can take up to an hour to show the change.", "ok")
+    return RedirectResponse(f"/tenants/{pk}/users/{uid}#mailbox", status_code=303)
+
+
+# ---------- out of office and calendar sharing ----------
+
+CAL_RIGHTS = {"AvailabilityOnly": "Free/busy only", "LimitedDetails": "Free/busy + subject and location",
+              "Reviewer": "Can view all details", "Editor": "Can view and edit", "None": "No access"}
+
+
+def _local_to_utc(value: str) -> str:
+    """'2026-12-24T17:00' typed in the portal's time zone -> UTC ISO string."""
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    from .config import get_settings
+    d = datetime.fromisoformat(value).replace(tzinfo=ZoneInfo(get_settings().tz))
+    return d.astimezone(ZoneInfo("UTC")).isoformat()
+
+
+@router.post("/users/{uid}/auto-reply")
+async def auto_reply(request: Request, pk: int, uid: str, state: str = Form(...), internal: str = Form(""),
+                     external: str = Form(""), audience: str = Form("All"), start: str = Form(""), end: str = Form(""),
+                     user=Depends(auth.current_user)):
+    tenant = connected_tenant(pk, user)
+    g = GraphClient(tenant["tenant_id"])
+    if (denied := await guard(request, tenant, user, g, uid, "exchange.auto_reply")):
+        return denied
+    target = await g.get(f"/users/{uid}", params={"$select": "userPrincipalName"})
+    upn = target["userPrincipalName"]
+    if state not in ("Enabled", "Disabled", "Scheduled") or audience not in ("All", "Known", "None"):
+        flash(request, "Pick a valid option.", "error")
+        return RedirectResponse(f"/tenants/{pk}/users/{uid}#mailbox", status_code=303)
+    args = dict(identity=upn, state=state, internal=internal.strip(), external=(external.strip() or internal.strip()),
+                audience=audience)
+    if state == "Scheduled":
+        try:
+            args.update(start=_local_to_utc(start), end=_local_to_utc(end))
+        except ValueError:
+            flash(request, "Enter a start and end time for a scheduled reply.", "error")
+            return RedirectResponse(f"/tenants/{pk}/users/{uid}#mailbox", status_code=303)
+    try:
+        await exo.run(tenant["tenant_id"], "setAutoReply", **args)
+    except exo.ExoError as e:
+        db.audit(user["upn"], "exchange.auto_reply", "failed", tenant=tenant["domain"], target=upn, detail=str(e))
+        flash(request, f"Couldn't set the automatic reply: {e}", "error")
+        return RedirectResponse(f"/tenants/{pk}/users/{uid}#mailbox", status_code=303)
+    db.audit(user["upn"], "exchange.auto_reply", "ok", tenant=tenant["domain"], target=upn, detail=state)
+    flash(request, {"Disabled": "Automatic reply turned off.", "Enabled": "Automatic reply turned on.",
+                    "Scheduled": "Automatic reply scheduled."}[state], "ok")
+    return RedirectResponse(f"/tenants/{pk}/users/{uid}#mailbox", status_code=303)
+
+
+@router.post("/users/{uid}/calendar-permission")
+async def calendar_permission(request: Request, pk: int, uid: str, who: str = Form(...), rights: str = Form("Reviewer"),
+                              op: str = Form("add"), user=Depends(auth.current_user)):
+    tenant = connected_tenant(pk, user)
+    g = GraphClient(tenant["tenant_id"])
+    if (denied := await guard(request, tenant, user, g, uid, "exchange.calendar")):
+        return denied
+    who = who.strip()
+    if rights not in CAL_RIGHTS or op not in ("add", "remove") or not who:
+        flash(request, "Pick a person and a permission.", "error")
+        return RedirectResponse(f"/tenants/{pk}/users/{uid}#mailbox", status_code=303)
+    target = await g.get(f"/users/{uid}", params={"$select": "userPrincipalName"})
+    upn = target["userPrincipalName"]
+    try:
+        await exo.run(tenant["tenant_id"], "setCalendarPermission", identity=upn, user=who, rights=rights, op=op)
+    except exo.ExoError as e:
+        db.audit(user["upn"], "exchange.calendar", "failed", tenant=tenant["domain"], target=upn, detail=f"{op} {who} {rights}: {e}")
+        flash(request, f"Couldn't change calendar sharing: {e}", "error")
+        return RedirectResponse(f"/tenants/{pk}/users/{uid}#mailbox", status_code=303)
+    db.audit(user["upn"], "exchange.calendar", "ok", tenant=tenant["domain"], target=upn, detail=f"{op} {who} {rights}")
+    flash(request, f"Calendar access for {who} {'removed' if op == 'remove' else 'set to ' + CAL_RIGHTS[rights]}.", "ok")
     return RedirectResponse(f"/tenants/{pk}/users/{uid}#mailbox", status_code=303)

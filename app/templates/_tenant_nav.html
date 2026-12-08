@@ -1,8 +1,8 @@
 {% set base = "/tenants/" ~ tenant.id %}
 {% set p = request.url.path %}
 {% set tabs = [
-  ("Users", base ~ "/users", p.startswith(base ~ "/users") and not p.startswith(base ~ "/users/new")),
-  ("New user", base ~ "/users/new", p.startswith(base ~ "/users/new")),
+  ("Users", base ~ "/users", p.startswith(base ~ "/users") and not p.startswith((base ~ "/users/new", base ~ "/users/import"))),
+  ("New user", base ~ "/users/new", p.startswith((base ~ "/users/new", base ~ "/users/import"))),
   ("Message trace", base ~ "/message-trace", p.startswith(base ~ "/message-trace")),
   ("Security", base ~ "/security", p.startswith(base ~ "/security")),
   ("Email domains", base ~ "/domains", p.startswith(base ~ "/domains")),

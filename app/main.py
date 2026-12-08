@@ -9,7 +9,7 @@ from starlette.middleware.sessions import SessionMiddleware
 
 import asyncio
 
-from . import alerts, auth, baseline, db, digest, domains, exchange, investigate, offboard, overview, pax8, security, users
+from . import alerts, auth, baseline, bulk, db, digest, domains, exchange, investigate, offboard, overview, pax8, security, users
 from .hardening import HardeningMiddleware
 from .config import get_settings
 from .credentials import certificate_expiry
@@ -29,6 +29,7 @@ app.add_middleware(
 )
 app.add_middleware(HardeningMiddleware, base_url=settings.base_url)
 app.mount("/static", StaticFiles(directory=BASE / "static"), name="static")
+app.include_router(bulk.router)
 app.include_router(users.router)
 app.include_router(exchange.router)
 app.include_router(security.router)

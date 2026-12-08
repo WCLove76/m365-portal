@@ -18,6 +18,25 @@ templates.env.globals["pax8_on"] = _pax8_on
 templates.env.globals["data_check_on"] = lambda pk: db.get_data_check_settings(pk, [])["enabled"]
 
 
+def _localdt(iso, fmt="%b %-d, %Y %-I:%M %p"):
+    """UTC ISO string -> the portal's time zone (TZ)."""
+    from datetime import datetime, timezone
+    from zoneinfo import ZoneInfo
+    from .config import get_settings
+    if not iso:
+        return ""
+    try:
+        d = datetime.fromisoformat(str(iso).replace("Z", "+00:00"))
+        if d.tzinfo is None:
+            d = d.replace(tzinfo=timezone.utc)
+        return d.astimezone(ZoneInfo(get_settings().tz)).strftime(fmt)
+    except ValueError:
+        return str(iso)
+
+
+templates.env.filters["localdt"] = _localdt
+
+
 def flash(request: Request, message: str, kind: str = "notice"):
     request.session.setdefault("flash", []).append({"kind": kind, "text": message})
 

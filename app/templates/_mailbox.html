@@ -29,6 +29,51 @@
     <button>Grant</button>
   </form>
   {% endif %}
+  {% if mailbox.autoReply %}{% set ar = mailbox.autoReply %}
+  <h3 class="sub">Automatic reply (out of office)</h3>
+  <p class="small">{% if ar.state == "Enabled" %}<span class="pill p-medium">On</span>
+    {% elif ar.state == "Scheduled" %}<span class="pill p-medium">Scheduled</span> {{ ar.start|localdt }} → {{ ar.end|localdt }}
+    {% else %}<span class="pill p-cleanup">Off</span>{% endif %}</p>
+  {% if can_edit %}
+  <details class="addgroups" {% if ar.state != "Disabled" %}open{% endif %}><summary>{{ "Change automatic reply…" if ar.state != "Disabled" else "Set up an automatic reply…" }}</summary>
+  <form method="post" action="/tenants/{{ tenant.id }}/users/{{ target.id }}/auto-reply" class="autoreply">
+    <div class="radios">
+      {% for v, label in [("Disabled", "Off"), ("Enabled", "On now"), ("Scheduled", "Scheduled")] %}
+      <label class="check"><input type="radio" name="state" value="{{ v }}" {% if ar.state == v or (v == "Enabled" and ar.state == "Disabled") %}checked{% endif %}> {{ label }}</label>{% endfor %}
+    </div>
+    <div class="when"><label>From <input type="datetime-local" name="start" value="{{ ar.start|localdt('%Y-%m-%dT%H:%M') if ar.state == 'Scheduled' }}"></label>
+      <label>Until <input type="datetime-local" name="end" value="{{ ar.end|localdt('%Y-%m-%dT%H:%M') if ar.state == 'Scheduled' }}"></label></div>
+    <label>Reply to people inside the company<textarea name="internal" rows="3">{{ ar.internal|striptags }}</textarea></label>
+    <label>Reply to outside senders <span class="muted small">(blank = same as above)</span><textarea name="external" rows="3">{{ ar.external|striptags }}</textarea></label>
+    <label>Send to outside senders
+      <select name="audience">{% for v, label in [("All", "Everyone"), ("Known", "Only their contacts"), ("None", "Nobody outside")] %}
+        <option value="{{ v }}" {% if ar.audience == v %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+    <p><button>Save automatic reply</button></p>
+  </form>
+  </details>
+  {% endif %}
+  {% endif %}
+
+  {% if mailbox.calendar is not none %}
+  <h3 class="sub">Calendar sharing</h3>
+  <table class="perms"><tbody>
+  {% for p in mailbox.calendar %}
+    <tr><td>{{ "Everyone in the company" if p.user == "Default" else "Anonymous (published)" if p.user == "Anonymous" else p.user }}</td>
+      <td class="muted small">{% for code, label in cal_rights.items() if code in p.rights %}{{ label }}{% else %}{{ p.rights }}{% endfor %}</td>
+      <td>{% if can_edit and p.user not in ("Default", "Anonymous") %}<form method="post" action="/tenants/{{ tenant.id }}/users/{{ target.id }}/calendar-permission">
+        <input type="hidden" name="who" value="{{ p.user }}"><input type="hidden" name="op" value="remove">
+        <button class="link danger" onclick="return confirm('Remove calendar access for {{ p.user }}?')">Remove</button></form>{% endif %}</td></tr>
+  {% endfor %}
+  </tbody></table>
+  {% if can_edit %}
+  <form method="post" action="/tenants/{{ tenant.id }}/users/{{ target.id }}/calendar-permission" class="inline" style="margin:10px 0 16px">
+    <input name="who" placeholder="person@{{ tenant.domain }} or Default" required>
+    <select name="rights">{% for code, label in cal_rights.items() %}<option value="{{ code }}" {% if code == "Reviewer" %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+    <button>Share calendar</button>
+  </form>
+  {% endif %}
+  {% endif %}
+
   {% if not can_edit %}
   {% elif mailbox.type == "UserMailbox" %}
   <form method="post" action="/tenants/{{ tenant.id }}/users/{{ target.id }}/mailbox-type" class="inline-box">
