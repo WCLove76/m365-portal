@@ -3,12 +3,19 @@
 About 20 minutes the first time, then about 3 minutes per client tenant.
 
 ## 1. Create the certificate
-On the machine that will run the portal, in the repo folder:
-```sh
-./scripts/new-cert.sh
-sudo chown 1000:1000 certs/portal.key   # the container runs as uid 1000
+The portal proves who it is to Microsoft with a certificate instead of a password. You need two files: `portal.crt` (public, uploaded to Entra) and `portal.key` (private, stays on your machine).
+
+**Windows with Docker Desktop** (no OpenSSL install needed, it runs in a throwaway container). In PowerShell:
+```powershell
+New-Item -ItemType Directory -Force C:\m365-portal\certs | Out-Null
+docker run --rm -v C:/m365-portal/certs:/certs alpine/openssl req -x509 -newkey rsa:2048 -nodes -sha256 -days 730 -subj "/CN=M365 Portal" -keyout /certs/portal.key -out /certs/portal.crt
+Get-ChildItem C:\m365-portal\certs
 ```
-This creates `certs/portal.crt` (public, upload to Entra) and `certs/portal.key` (private, never commit or share). It is valid for 2 years; the dashboard shows the expiry date.
+Then set `CERTS_DIR=C:/m365-portal/certs` in your stack's environment variables.
+
+**Linux or macOS:** run `./scripts/new-cert.sh` in the repo folder, then `sudo chown 1000:1000 certs/portal.key` (the container runs as uid 1000).
+
+The certificate is valid for 2 years and the dashboard shows the expiry date. Never commit or share `portal.key`. If it leaks, delete the certificate from the app registration and make a new one.
 
 ## 2. Create the app registration (in your MSP tenant)
 In the [Entra admin center](https://entra.microsoft.com) → **App registrations** → **New registration**:
@@ -43,7 +50,7 @@ cp .env.example .env
 ```
 Fill in `HOME_TENANT_ID`, `CLIENT_ID`, `ALLOWED_USERS`, and a random `SESSION_SECRET`.
 
-**Portainer:** Stacks → Add stack → *Repository*, point it at this GitHub repo (Portainer needs a personal access token for a private repo), compose path `docker-compose.yml`. Add the values from `.env` under **Environment variables**, and make sure the `certs` folder exists on the host next to the compose file (or change the volume to an absolute host path such as `/opt/m365-portal/certs:/certs:ro`).
+**Portainer:** Stacks → Add stack → *Repository*, point it at this GitHub repo (Portainer needs a personal access token for a private repo), compose path `docker-compose.yml`. Add the values from `.env` under **Environment variables**, including `CERTS_DIR` pointing at the folder from step 1.
 
 **Plain Docker:** `docker compose up -d --build`
 
