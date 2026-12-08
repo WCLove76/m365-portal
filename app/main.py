@@ -12,6 +12,7 @@ import re
 
 from . import alerts, auth, baseline, bulk, cache, db, onedrive, digest, domains, exchange, investigate, offboard, overview, pax8, security, sharing, users
 from . import help as helpdocs
+from . import backup, reports
 from .hardening import HardeningMiddleware
 from .config import get_settings
 from .credentials import certificate_expiry, key_file_warning
@@ -46,6 +47,8 @@ app.include_router(baseline.router)
 app.include_router(onedrive.router)
 app.include_router(sharing.router)
 app.include_router(helpdocs.router)
+app.include_router(reports.router)
+app.include_router(backup.router)
 
 
 @app.on_event("startup")
@@ -54,6 +57,7 @@ async def _startup():
     app.state.digest_task = asyncio.create_task(digest.scheduler())
     app.state.overview_task = asyncio.create_task(overview.scheduler())
     app.state.alerts_task = asyncio.create_task(alerts.scheduler())
+    app.state.backup_task = asyncio.create_task(backup.scheduler())
 
 
 @app.exception_handler(auth.LoginRequired)
@@ -105,7 +109,7 @@ def dashboard(request: Request, user=Depends(auth.current_user)):
         rows=(rows := overview.rows_for(user)),
         totals=overview.totals(rows),
         cert_expiry=certificate_expiry(),
-        key_warning=key_file_warning() if user["is_admin"] else None,
+        key_warning=(key_file_warning() or backup.warning()) if user["is_admin"] else None,
     )
 
 

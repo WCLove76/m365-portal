@@ -251,3 +251,16 @@ td.wrapcell { word-break:break-word; max-width:380px; }
 .tabhelp:hover { background:#f5f7fa; color:var(--fg); }
 @media (max-width: 800px) { .helpwrap { grid-template-columns:1fr; } .helpnav { position:static; } }
 .tag.role { background:#f3e8ff; color:#6b21a8; white-space:nowrap; }
+/* reports */
+.reportgrid { display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:12px; }
+.reportcard { display:flex; flex-direction:column; gap:6px; text-decoration:none; color:var(--fg); margin:0; }
+.reportcard:hover { border-color:#b9c0cb; }
+table.report td { font-size:13px; }
+details.notes { padding:10px 16px; }
+@media print {
+  .topbar, .noprint, #loading, .flashes { display:none !important; }
+  body { background:#fff; }
+  .helpwrap { display:block; }
+  .card { box-shadow:none; border:none; }
+  table.report td, table.report th { font-size:11px; padding:4px 6px; }
+}

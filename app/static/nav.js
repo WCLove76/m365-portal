@@ -65,3 +65,8 @@ document.addEventListener("change", e => {
   document.addEventListener("change", e => { if (e.target.matches("[data-tenant-switcher]") && e.target.value) show(); });
   window.addEventListener("pageshow", () => { clearTimeout(timer); box.hidden = true; });
 })();
+
+// Print / Save as PDF buttons (no inline handlers under the CSP)
+document.addEventListener("click", e => {
+  if (e.target.closest("[data-print]")) { e.preventDefault(); window.print(); }
+});

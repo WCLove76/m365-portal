@@ -19,7 +19,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY app ./app
 
-RUN useradd --create-home --uid 1000 portal && mkdir -p /data && chown portal /data
+RUN useradd --create-home --uid 1000 portal && mkdir -p /data /backups && chown portal /data /backups
 USER portal
 
 EXPOSE 8080

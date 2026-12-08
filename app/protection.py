@@ -76,7 +76,7 @@ async def admin_accounts(tenant_id: str) -> dict:
             if name not in p["active"] and name not in p["eligible"]:
                 p["eligible"].append(name)
         result["eligible_checked"] = True
-    except GraphError:
+    except Exception:  # optional extra; never let it break the page
         pass  # needs Entra ID P2 and RoleManagement.Read.Directory; active roles are still shown
     for p in people.values():
         p["active"].sort(key=lambda n: (n != "Global Administrator", n))

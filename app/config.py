@@ -15,6 +15,7 @@ class Settings(BaseSettings):
     session_secret: str
     allowed_users: str = ""
     data_dir: Path = Path("/data")
+    backup_dir: Path = Path("/backups")
     # Weekly security digest (optional). Sent through Graph from DIGEST_FROM, a mailbox in your own tenant.
     digest_to: str = ""
     digest_from: str = ""

@@ -16,6 +16,7 @@
       <a href="/" class="{{ 'active' if path == '/' }}">Dashboard</a>
       <a href="/alerts" class="{{ 'active' if path.startswith('/alerts') }}">Alerts</a>
       <a href="/baseline" class="{{ 'active' if path == '/baseline' }}">Baseline</a>
+      <a href="/reports" class="{{ 'active' if path.startswith('/reports') }}">Reports</a>
       <a href="/help" class="{{ 'active' if path.startswith('/help') }}">Help</a>
       {% if nav_tenants %}
       <select class="switcher" data-tenant-switcher aria-label="Jump to tenant">
@@ -29,12 +30,13 @@
     <div class="right">
       {% if user.is_admin %}
       <details class="menu">
-        <summary title="Admin" class="{{ 'active' if path.startswith(('/tenants', '/portal-users', '/digest', '/audit')) and not current_tenant_id }}">⚙ Admin</summary>
+        <summary title="Admin" class="{{ 'active' if path.startswith(('/tenants', '/portal-users', '/digest', '/audit', '/backups')) and not current_tenant_id }}">⚙ Admin</summary>
         <div class="menu-list">
           <a href="/tenants">Tenants</a>
           <a href="/portal-users">Portal users</a>
           <a href="/digest">Weekly digest</a>
           <a href="/audit">Audit log</a>
+          <a href="/backups">Backups</a>
         </div>
       </details>
       {% endif %}

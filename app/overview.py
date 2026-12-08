@@ -74,6 +74,13 @@ async def refresh_tenant(tenant) -> None:
         except Exception:
             log.exception("baseline check failed for %s", tenant["domain"])
         db.kv_set(f"overview:{tenant['id']}", json.dumps(out, default=str))
+        try:
+            from . import baseline
+            snap = {k: out.get(k) for k in ("sev", "mfa_gaps", "risky", "blocked_licensed", "unused_total", "forwarding", "score")}
+            snap["baseline"] = baseline.score(tenant["id"], baseline.cached(tenant["id"]))
+            db.save_snapshot(tenant["id"], out["checked"][:10], snap)
+        except Exception:
+            log.exception("snapshot failed for %s", tenant["domain"])
     except Exception as e:  # keep the last good result, note the failure
         log.exception("overview refresh failed for %s", tenant["domain"])
         old = cached(tenant["id"]) or {}

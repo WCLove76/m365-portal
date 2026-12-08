@@ -2,6 +2,16 @@
 
 The version shows next to "M365 Portal" in the header and at `/healthz`.
 
+## 0.25.0 — Reports and backups
+- **Reports** in the top bar (all tenants you can see): License waste (unused seats, blocked/never-used/inactive
+  licensed accounts, with a "seats that could be freed" total), Admin inventory (roles, PIM-eligible, MFA, last sign-in),
+  MFA gaps, Stale accounts (90 days), Guests, Portal activity (admins, from the audit log). Each has **Download CSV**
+  and **Print / Save as PDF**. Tenant data is reused for 4 hours; **Refresh now** gathers it again.
+- Daily snapshot of each tenant's numbers (findings, MFA gaps, Secure Score, baseline score) for trends in the
+  upcoming client report.
+- **Nightly database backup** to `/backups` (30 days kept), **⚙ Admin → Backups** with Back up now, dashboard warning if a
+  backup fails. Set `BACKUP_DIR` in the stack to a server folder; see Help → Backups.
+
 ## 0.24.0 — User guide and admin roles
 - **Help** in the top bar: a searchable user guide (20 articles: everyday tasks, each tenant page, admin setup,
   permissions reference, troubleshooting). The **?** at the end of each tenant's tabs opens the article for that page.

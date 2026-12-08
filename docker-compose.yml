@@ -14,6 +14,7 @@ services:
       CERT_PATH: /certs/portal.crt
       KEY_PATH: /certs/portal.key
       DATA_DIR: /data
+      BACKUP_DIR: /backups
       DIGEST_TO: ${DIGEST_TO:-}
       DIGEST_FROM: ${DIGEST_FROM:-}
       ALERT_EMAIL_TO: ${ALERT_EMAIL_TO:-}
@@ -29,6 +30,7 @@ services:
     volumes:
       - portal-data:/data
       - ${CERTS_DIR:-./certs}:/certs:ro   # host folder holding portal.crt and portal.key
+      - ${BACKUP_DIR:-portal-backups}:/backups   # nightly database copies; set BACKUP_DIR to a server folder (Help → Backups)
 
   # Remote access through Cloudflare Tunnel (see docs/REMOTE-ACCESS.md).
   # Only starts when COMPOSE_PROFILES=tunnel and TUNNEL_TOKEN are set in the stack's environment.
@@ -45,3 +47,4 @@ services:
 
 volumes:
   portal-data:
+  portal-backups:

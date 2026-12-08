@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}{{ title ~ " · " if report }}Reports{% endblock %}
+{% block content %}
+<div class="helpwrap">
+  <aside class="helpnav noprint">
+    <h4>MSP reports</h4>
+    <ul>{% for k, (t, d) in reports.items() if k != "activity" or user.is_admin %}
+      <li><a href="/reports/{{ k }}" class="{{ 'active' if report == k }}">{{ t }}</a></li>{% endfor %}</ul>
+    <p class="muted small" style="margin-top:16px">Covers every tenant you can see. Client-facing reports are coming next.</p>
+  </aside>
+  <div>
+  {% if not report %}
+    <h1>Reports</h1>
+    <div class="reportgrid">
+    {% for k, (t, d) in reports.items() if k != "activity" or user.is_admin %}
+      <a class="card reportcard" href="/reports/{{ k }}" data-loading><strong>{{ t }}</strong><span class="muted small">{{ d }}</span></a>
+    {% endfor %}
+    </div>
+  {% else %}
+    <div class="pagehead"><h1>{{ title }}</h1>
+      <div class="toolbar noprint">
+        <a class="button secondary" href="/reports/{{ report }}?format=csv">Download CSV</a>
+        <button class="secondary" data-print>Print / Save as PDF</button>
+      </div></div>
+    <p class="muted">{{ desc }}</p>
+    {% if updated %}<p class="updated"><span class="muted">Data from {{ updated|localts }}</span>
+      <span class="noprint"> · <a href="?refresh=1" data-loading>Refresh now</a></span></p>{% endif %}
+    {% if notes %}<details class="card notes"><summary>{{ notes|length }} tenant{{ "s" if notes|length != 1 }} couldn't be fully checked</summary>
+      <ul>{% for n in notes %}<li class="small">{{ n }}</li>{% endfor %}</ul></details>{% endif %}
+
+    <div class="tiles">
+      <div class="tile"><span class="n">{{ rows|length }}</span><span>{{ "rows" if report == "activity" else "items" }}</span></div>
+      {% if seats is not none %}<div class="tile {{ 'warn' if seats }}"><span class="n">{{ seats }}</span><span>seats that could be freed or cancelled</span></div>{% endif %}
+      {% if counts %}<div class="tile"><span class="n">{{ counts|length }}</span><span>tenants affected</span></div>{% endif %}
+    </div>
+    {% if counts|length > 1 %}
+    <p class="small">{% for t, n in counts %}<span class="tag">{{ t }} · {{ n }}</span> {% endfor %}</p>
+    {% endif %}
+
+    <section class="card flush">
+    {% if rows %}
+      <table class="report">
+        <thead><tr>{% for c in cols %}<th>{{ c }}</th>{% endfor %}</tr></thead>
+        <tbody>{% for r in rows %}<tr>{% for v in r %}<td>{{ v }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+      </table>
+    {% else %}
+      <p class="ok" style="padding:16px">Nothing to report.</p>
+    {% endif %}
+    </section>
+  {% endif %}
+  </div>
+</div>
+{% endblock %}

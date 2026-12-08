@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Backups{% endblock %}
+{% block content %}
+<div class="pagehead"><h1>Database backups</h1>
+  <form method="post" action="/backups/run" class="toolbar" data-busy><button class="secondary">Back up now</button></form></div>
+<p class="muted">The portal copies its database every night after {{ "2 AM" }} and keeps {{ keep }} days. Inside the container the
+  folder is <code>{{ folder }}</code>; set <code>BACKUP_DIR</code> in the stack to put it on the server's disk.
+  <a href="/help/backups">How to set up and restore</a></p>
+<section class="card">
+  {% if st %}
+    {% if st.ok %}<p class="ok">Last backup {{ st.at|localts }}: {{ st.file }} ({{ (st.size / 1024)|round(0)|int }} KB)</p>
+    {% else %}<p class="error">Last backup failed {{ st.at|localts }}: {{ st.error }}</p>{% endif %}
+  {% else %}<p class="muted">No backup has run yet.</p>{% endif %}
+  <table>
+    <thead><tr><th>File</th><th>Size</th><th>Made</th></tr></thead>
+    <tbody>
+    {% for f in files %}<tr><td class="mono">{{ f.name }}</td><td>{{ (f.size / 1024)|round(0)|int }} KB</td><td>{{ f.at|localts }}</td></tr>
+    {% else %}<tr><td colspan="3" class="muted">No backups in the folder yet.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

@@ -41,6 +41,12 @@ CREATE TABLE IF NOT EXISTS tenant_onboarding (
     tenant_pk INTEGER PRIMARY KEY,
     data TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS snapshots (
+    tenant_pk INTEGER NOT NULL,
+    day TEXT NOT NULL,
+    data TEXT NOT NULL,
+    PRIMARY KEY (tenant_pk, day)
+);
 CREATE TABLE IF NOT EXISTS kv (
     k TEXT PRIMARY KEY,
     v TEXT
@@ -195,6 +201,21 @@ def set_onboarding(pk: int, data: dict):
     with connect() as c:
         c.execute("INSERT INTO tenant_onboarding (tenant_pk, data) VALUES (?, ?)"
                   " ON CONFLICT(tenant_pk) DO UPDATE SET data = excluded.data", (pk, json.dumps(data)))
+
+
+def save_snapshot(pk: int, day: str, data: dict):
+    """One row per tenant per day (the last check of the day wins); used for trends in reports."""
+    with connect() as c:
+        c.execute("INSERT INTO snapshots (tenant_pk, day, data) VALUES (?, ?, ?)"
+                  " ON CONFLICT(tenant_pk, day) DO UPDATE SET data = excluded.data",
+                  (pk, day, json.dumps(data, default=str)))
+
+
+def snapshots(pk: int, since_day: str) -> list[dict]:
+    with connect() as c:
+        rows = c.execute("SELECT day, data FROM snapshots WHERE tenant_pk = ? AND day >= ? ORDER BY day",
+                         (pk, since_day)).fetchall()
+    return [{"day": r["day"], **json.loads(r["data"])} for r in rows]
 
 
 def kv_get(k: str) -> str | None:
