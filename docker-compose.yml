@@ -4,7 +4,15 @@ services:
     image: m365-portal:latest
     container_name: m365-portal
     restart: unless-stopped
-    env_file: .env
+    environment:   # values come from .env (docker compose) or the stack's environment variables (Portainer)
+      HOME_TENANT_ID: ${HOME_TENANT_ID}
+      CLIENT_ID: ${CLIENT_ID}
+      BASE_URL: ${BASE_URL:-http://localhost:8080}
+      SESSION_SECRET: ${SESSION_SECRET}
+      ALLOWED_USERS: ${ALLOWED_USERS}
+      CERT_PATH: /certs/portal.crt
+      KEY_PATH: /certs/portal.key
+      DATA_DIR: /data
     ports:
       - "127.0.0.1:8080:8080"   # local only; put a reverse proxy in front before exposing it
     volumes:
