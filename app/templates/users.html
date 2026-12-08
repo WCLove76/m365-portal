@@ -9,7 +9,7 @@
 <form method="get" class="inline">
   <input name="q" value="{{ q }}" placeholder="Search name or sign-in">
   <select name="show">
-    {% for v, label in [("members","Members"),("all","Everyone incl. guests"),("disabled","Blocked sign-in"),("unlicensed","Unlicensed members")] %}
+    {% for v, label in [("members","Members"),("all","Everyone incl. guests"),("disabled","Blocked sign-in"),("unlicensed","Unlicensed members"),("admins","Admins")] %}
     <option value="{{ v }}" {% if show == v %}selected{% endif %}>{{ label }}</option>
     {% endfor %}
   </select>
@@ -22,7 +22,7 @@
     <tbody>
     {% for u in users %}
       <tr>
-        <td><a href="/tenants/{{ tenant.id }}/users/{{ u.id }}">{{ u.displayName }}</a>{% if u.userType == "Guest" %} <span class="tag">Guest</span>{% endif %}{% if u.protected %} <span class="tag lock" title="Protected: only admins can change this account">🔒 Protected</span>{% endif %}</td>
+        <td><a href="/tenants/{{ tenant.id }}/users/{{ u.id }}">{{ u.displayName }}</a>{% if u.userType == "Guest" %} <span class="tag">Guest</span>{% endif %}{% if u.roles %}{% for r in u.roles %} <span class="tag role" title="Entra admin role; technicians can't change this account">🔒 {{ r }}</span>{% endfor %}{% elif u.protected %} <span class="tag lock" title="Protected: only admins can change this account">🔒 Protected</span>{% endif %}</td>
         <td>{{ u.userPrincipalName }}</td>
         <td>{{ u.license_names|join(", ") or "—" }}</td>
         <td>{% if u.accountEnabled %}<span class="ok">Active</span>{% else %}<span class="warn">Blocked</span>{% endif %}</td>

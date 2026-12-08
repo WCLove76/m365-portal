@@ -15,6 +15,14 @@ def _pax8_on():
 
 
 templates.env.globals["pax8_on"] = _pax8_on
+# Which help article explains each tenant tab (the ? link in the tab bar).
+HELP_FOR_SECTION = {
+    "users": "users", "message-trace": "exchange", "security": "security", "sharing": "sharing",
+    "domains": "email-domains", "baseline": "baseline", "settings": "tenant-settings", "data-check": "data-check",
+    "offboard": "offboarding", "investigate": "investigate", "": "licenses", "licenses": "licenses",
+    "new": "new-users", "import": "new-users", "onedrive-archive": "offboarding",
+}
+templates.env.globals["help_article"] = lambda sec: HELP_FOR_SECTION.get(sec, "getting-started")
 templates.env.globals["data_check_on"] = lambda pk: db.get_data_check_settings(pk, [])["enabled"]
 
 

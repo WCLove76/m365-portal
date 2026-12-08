@@ -15,7 +15,7 @@ from .graph import GraphClient, GraphError
 from . import onedrive
 from .groups import KIND_LABEL, add_to_groups, kind as group_kind, tenant_groups
 from .skus import friendly
-from .protection import guard, protected_ids, protection_reason
+from .protection import admin_accounts, guard, protected_ids, protection_reason, role_holders, short_role
 from .web import connected_tenant, flash, render
 
 router = APIRouter(prefix="/tenants/{pk}")
@@ -136,9 +136,13 @@ async def users_page(request: Request, pk: int, q: str = "", show: str = "member
         users = [u for u in users if ql in (u.get("displayName") or "").lower()
                  or ql in (u.get("userPrincipalName") or "").lower()]
     users.sort(key=lambda u: (u.get("displayName") or "").lower())
+    holders = await role_holders(tenant["tenant_id"])
+    if show == "admins":
+        users = [u for u in users if u["id"] in holders]
     protected = await protected_ids(tenant, users)
     for u in users:
         u["protected"] = u["id"] in protected
+        u["roles"] = [short_role(r) for r in sorted(holders.get(u["id"], []), key=lambda n: (n != "Global Administrator", n))]
     for u in users:
         u["license_names"] = [skus[l["skuId"]]["name"] for l in u.get("assignedLicenses", []) if l["skuId"] in skus]
     return render(request, "users.html", tenant=tenant, users=users, q=q, show=show)
@@ -540,7 +544,8 @@ async def tenant_settings(request: Request, pk: int, user=Depends(auth.require_a
         except pax8.Pax8Error as e:
             pax8_error = str(e)
     suggested = next((c["id"] for c in pax8_companies if (c.get("name") or "").lower() == tenant["name"].lower()), "")
-    return render(request, "tenant_settings.html", tenant=tenant, protected=db.list_protected(pk), od_target=onedrive.archive_target(pk),
+    admins = await admin_accounts(tenant["tenant_id"]) if tenant["tenant_id"] else {"admins": [], "eligible_checked": False, "error": None}
+    return render(request, "tenant_settings.html", tenant=tenant, protected=db.list_protected(pk), admins=admins, od_target=onedrive.archive_target(pk),
                   pax8_companies=pax8_companies, pax8_error=pax8_error, pax8_configured=pax8.configured(),
                   pax8_selected=tenant["pax8_company_id"] or suggested,
                   onboarding=onboarding, ob_groups=ob_groups, ob_skus=ob_skus, ob_domains=ob_domains,

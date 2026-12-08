@@ -12,7 +12,13 @@ from .graph import GraphClient, GraphError
 from .web import flash
 
 _role_cache: dict[str, tuple[float, dict]] = {}
+_admin_cache: dict[str, tuple[float, dict]] = {}
 CACHE_SECONDS = 300
+
+
+def short_role(name: str) -> str:
+    """'Global Administrator' -> 'Global Admin' for compact tags."""
+    return name.replace("Administrator", "Admin").strip()
 
 
 async def role_holders(tenant_id: str) -> dict[str, list[str]]:
@@ -33,6 +39,51 @@ async def role_holders(tenant_id: str) -> dict[str, list[str]]:
         holders = {"*": ["(could not read admin roles)"]}
     _role_cache[tenant_id] = (time.time(), holders)
     return holders
+
+
+async def admin_accounts(tenant_id: str) -> dict:
+    """Everyone holding an Entra admin role, active and (if readable) PIM-eligible.
+    {"admins": [{id, name, upn, active: [...], eligible: [...]}], "eligible_checked": bool, "error": str|None}"""
+    hit = _admin_cache.get(tenant_id)
+    if hit and time.time() - hit[0] < CACHE_SECONDS:
+        return hit[1]
+    g = GraphClient(tenant_id)
+    people: dict[str, dict] = {}
+    result = {"admins": [], "eligible_checked": False, "error": None}
+    try:
+        roles = await g.get_all("/directoryRoles", params={
+            "$select": "id,displayName", "$expand": "members($select=id,displayName,userPrincipalName)"})
+        for r in roles:
+            for m in r.get("members", []):
+                if m.get("@odata.type", "#microsoft.graph.user") != "#microsoft.graph.user":
+                    continue
+                p = people.setdefault(m["id"], {"id": m["id"], "name": m.get("displayName") or "",
+                                                "upn": m.get("userPrincipalName") or "", "active": [], "eligible": []})
+                p["active"].append(r["displayName"])
+    except GraphError as e:
+        result["error"] = e.message
+        return result
+    try:
+        sched = await g.get_all("/roleManagement/directory/roleEligibilitySchedules",
+                                params={"$expand": "principal,roleDefinition"})
+        for s in sched:
+            pr, rd = s.get("principal") or {}, s.get("roleDefinition") or {}
+            if pr.get("@odata.type", "#microsoft.graph.user") != "#microsoft.graph.user":
+                continue
+            p = people.setdefault(pr.get("id"), {"id": pr.get("id"), "name": pr.get("displayName") or "",
+                                                 "upn": pr.get("userPrincipalName") or "", "active": [], "eligible": []})
+            name = rd.get("displayName") or "Unknown role"
+            if name not in p["active"] and name not in p["eligible"]:
+                p["eligible"].append(name)
+        result["eligible_checked"] = True
+    except GraphError:
+        pass  # needs Entra ID P2 and RoleManagement.Read.Directory; active roles are still shown
+    for p in people.values():
+        p["active"].sort(key=lambda n: (n != "Global Administrator", n))
+        p["eligible"].sort()
+    result["admins"] = sorted(people.values(), key=lambda p: ("Global Administrator" not in p["active"], p["name"].lower()))
+    _admin_cache[tenant_id] = (time.time(), result)
+    return result
 
 
 async def protection_reason(tenant, uid: str, upn: str) -> str | None:

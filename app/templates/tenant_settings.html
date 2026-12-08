@@ -94,7 +94,25 @@
 <section class="card">
   <h2>Protected accounts</h2>
   <p class="muted">Technicians can view these accounts but can't change them. Accounts holding any Entra admin role
-  (Global Admin, User Admin, Exchange Admin and so on) are protected automatically and don't need to be listed here.</p>
+  are protected automatically.</p>
+  <h3 class="sub">Admins in this tenant <span class="muted small">(protected automatically)</span></h3>
+  {% if admins.error %}<p class="error">Couldn't read admin roles: {{ admins.error }}</p>
+  {% else %}
+  <table>
+    <thead><tr><th>Account</th><th>Active roles</th>{% if admins.eligible_checked %}<th>Eligible (PIM)</th>{% endif %}</tr></thead>
+    <tbody>
+    {% for a in admins.admins %}
+      <tr><td><a href="/tenants/{{ tenant.id }}/users/{{ a.id }}">{{ a.name }}</a><br><span class="muted small">{{ a.upn }}</span></td>
+        <td>{% for r in a.active %}<span class="tag role">{{ r }}</span> {% else %}<span class="muted">—</span>{% endfor %}</td>
+        {% if admins.eligible_checked %}<td>{% for r in a.eligible %}<span class="tag">{{ r }}</span> {% else %}<span class="muted">—</span>{% endfor %}</td>{% endif %}</tr>
+    {% else %}
+      <tr><td colspan="3" class="muted">No one holds an admin role.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% if not admins.eligible_checked %}<p class="muted small">PIM-eligible roles aren't shown (needs Entra ID P2 and the RoleManagement.Read.Directory permission).</p>{% endif %}
+  {% endif %}
+  <h3 class="sub">Also protected</h3>
   <table>
     <thead><tr><th>Account</th><th>Note</th><th></th></tr></thead>
     <tbody>

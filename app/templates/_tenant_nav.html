@@ -17,4 +17,9 @@
   <nav class="tabs">
     {% for label, href, on in tabs %}<a href="{{ href }}" class="{{ 'active' if on }}">{{ label }}</a>{% endfor %}
   </nav>
+  {% set parts = p[(base|length) + 1:].split("/") %}
+  {% if "offboard" in parts %}{% set sec = "offboard" %}{% elif "investigate" in parts %}{% set sec = "investigate" %}
+  {% elif parts[0] == "users" and parts|length > 1 and parts[1] in ("new", "import") %}{% set sec = parts[1] %}
+  {% else %}{% set sec = parts[0] %}{% endif %}
+  <a class="tabhelp" href="/help/{{ help_article(sec) }}" title="Help for this page">?</a>
 </div>

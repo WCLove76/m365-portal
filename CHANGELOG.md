@@ -2,6 +2,14 @@
 
 The version shows next to "M365 Portal" in the header and at `/healthz`.
 
+## 0.24.0 — User guide and admin roles
+- **Help** in the top bar: a searchable user guide (20 articles: everyday tasks, each tenant page, admin setup,
+  permissions reference, troubleshooting). The **?** at the end of each tenant's tabs opens the article for that page.
+- Users list shows each admin's Entra roles as tags (e.g. 🔒 Global Admin) and has an **Admins** filter.
+- Settings → Protected accounts lists every admin in the tenant with their active roles, and PIM-eligible roles where
+  readable (optional `RoleManagement.Read.Directory`, Entra ID P2).
+- New dependency: `markdown` (rebuild happens automatically on redeploy).
+
 ## 0.23.0 — External sharing (light)
 - New **Sharing** tab per tenant. It shows the SharePoint/OneDrive sharing level (Anyone, guests, existing guests, org only),
   domain allow/block lists, guest resharing, invited-address matching, and how long deleted users' OneDrive is kept.

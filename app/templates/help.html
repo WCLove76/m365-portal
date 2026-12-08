@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}{{ article.title ~ " · " if article }}Help{% endblock %}
+{% block content %}
+<div class="helpwrap">
+  <aside class="helpnav">
+    <form method="get" action="/help" class="helpsearch">
+      <input type="search" name="q" value="{{ q }}" placeholder="Search the guide…" aria-label="Search the guide">
+    </form>
+    {% for group, items in groups %}
+      <h4>{{ group }}</h4>
+      <ul>{% for a in items %}<li><a href="/help/{{ a.slug }}" class="{{ 'active' if article and article.slug == a.slug }}">{{ a.title }}</a></li>{% endfor %}</ul>
+    {% endfor %}
+  </aside>
+  <article class="card helpbody">
+    {% if results is not none %}
+      <h1>Search: {{ q }}</h1>
+      {% for r in results %}
+        <div class="hit"><a href="/help/{{ r.slug }}"><strong>{{ r.title }}</strong></a><div class="muted small">{{ r.snippet }}</div></div>
+      {% else %}
+        <p>Nothing in the guide matches "{{ q }}". Try fewer or different words.</p>
+      {% endfor %}
+    {% elif article %}
+      <h1>{{ article.title }}</h1>
+      {{ article.html|safe }}
+    {% else %}
+      <h1>User guide</h1>
+      <p>How to use the portal, what each page does, and what to do when something doesn't work.
+        Pick a topic on the left or search. The <strong>?</strong> next to each tenant's tabs opens the article for the page you're on.</p>
+      {% for group, items in groups %}
+        <h3>{{ group }}</h3>
+        <ul>{% for a in items %}<li><a href="/help/{{ a.slug }}">{{ a.title }}</a></li>{% endfor %}</ul>
+      {% endfor %}
+    {% endif %}
+  </article>
+</div>
+{% endblock %}
