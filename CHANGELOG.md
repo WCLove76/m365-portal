@@ -2,6 +2,15 @@
 
 The version shows next to "M365 Portal" in the header and at `/healthz`.
 
+## 0.21.0 — Faster pages
+- Loading indicator: when a page takes more than a quarter second (live Microsoft data), a bar and
+  "Getting live data from Microsoft…" appear. Spinners on the Exchange sections that load in after the page.
+- Security, Email domains and Licenses open from saved results with **Last updated …** and **Refresh now**.
+  They're refreshed in the background every 4 hours (day and night) with the dashboard, and mail forwarding has
+  its own **Re-check**.
+- Any change you make to a tenant through the portal marks its saved results out of date, so the next visit
+  loads fresh data.
+
 ## 0.20.0 — Security review fixes
 - **High:** removed every inline JavaScript handler; confirmations now use `data-confirm` and `nav.js`. Names from
   client tenants (groups, inbox rules, users) could previously break out of the confirm text and run script.

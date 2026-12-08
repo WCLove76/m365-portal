@@ -11,7 +11,7 @@ import httpx
 from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import RedirectResponse
 
-from . import auth, db, exo
+from . import auth, cache, db, exo
 from .config import get_settings
 from .graph import GraphClient, GraphError
 from .web import connected_tenant, flash, render
@@ -226,15 +226,20 @@ async def uriports_dmarc() -> dict | None:
 # ---------- pages ----------
 
 @router.get("/domains")
-async def domains_page(request: Request, pk: int, user=Depends(auth.current_user)):
+async def domains_page(request: Request, pk: int, refresh: int = 0, user=Depends(auth.current_user)):
     tenant = connected_tenant(pk, user)
-    error, result = None, {"domains": [], "dkim_checked": False}
-    try:
-        result = await check_tenant(tenant)
-    except GraphError as e:
-        error = e.message
+    error, result, updated = None, {"domains": [], "dkim_checked": False}, None
+    c = None if refresh else cache.get("domains", pk)
+    if c:
+        result, updated = c["data"], c["at"]
+    else:
+        try:
+            result = await check_tenant(tenant)
+            updated = cache.put("domains", pk, result)["at"]
+        except GraphError as e:
+            error = e.message
     up = await uriports_dmarc()
-    return render(request, "domains.html", tenant=tenant, error=error, uriports=up,
+    return render(request, "domains.html", tenant=tenant, error=error, uriports=up, updated=updated,
                   uriports_on=bool(get_settings().uriports_api_key), **result)
 
 

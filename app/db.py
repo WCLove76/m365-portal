@@ -263,6 +263,12 @@ def audit(actor: str, action: str, result: str, tenant: str | None = None,
             " VALUES (?, ?, ?, ?, ?, ?, ?)",
             (_now(), actor, tenant, action, target, detail, result),
         )
+        if tenant and result in ("ok", "partial") and actor != "system":
+            row = c.execute("SELECT id FROM tenants WHERE domain = ?", (tenant,)).fetchone()
+            if row:  # a change was made: saved page results for this tenant are now out of date
+                import time
+                c.execute("INSERT INTO kv (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v",
+                          (f"cache:dirty:{row['id']}", str(time.time())))
 
 
 def recent_audit(limit: int = 100):

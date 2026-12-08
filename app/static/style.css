@@ -211,3 +211,12 @@ form.autoreply textarea, form.autoreply select { color:var(--fg); }
 form.autoreply input[type=datetime-local] { min-width:0; }
 select { background-color:#fff; color:var(--fg); }
 .toolbar.wrap { flex-wrap:wrap; align-items:center; margin-bottom:14px; }
+/* loading */
+.spinner { display:inline-block; width:14px; height:14px; border:2px solid #c7d2fe; border-top-color:var(--accent); border-radius:50%; animation:spin .7s linear infinite; vertical-align:-2px; }
+@keyframes spin { to { transform:rotate(360deg); } }
+#loading { position:fixed; inset:0 0 auto 0; z-index:50; pointer-events:none; }
+#loading .bar { height:3px; background:linear-gradient(90deg, transparent, var(--accent), transparent); background-size:50% 100%; background-repeat:no-repeat; animation:slide 1.1s ease-in-out infinite; }
+@keyframes slide { from { background-position:-50% 0; } to { background-position:150% 0; } }
+#loading .pill { position:fixed; top:70px; left:50%; transform:translateX(-50%); background:#fff; border:1px solid var(--line); border-radius:999px; padding:8px 16px; box-shadow:0 8px 24px rgba(16,24,40,.12); font-size:14px; color:#344054; display:flex; gap:10px; align-items:center; }
+#loading[hidden] { display:none; }
+p.updated { font-size:13px; margin:4px 0 12px; }

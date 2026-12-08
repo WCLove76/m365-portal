@@ -48,3 +48,20 @@ document.addEventListener("change", e => {
   const t = e.target.closest("[data-toggle-hidden]");
   if (t) { const el = document.getElementById(t.dataset.toggleHidden); if (el) el.hidden = !t.checked; }
 });
+// Loading indicator: if a page takes more than a moment (live Microsoft data), show a bar and a spinner.
+(() => {
+  const box = document.getElementById("loading");
+  if (!box) return;
+  let timer;
+  const show = () => { clearTimeout(timer); timer = setTimeout(() => { box.hidden = false; }, 250); };
+  document.addEventListener("click", e => {
+    const a = e.target.closest("a[href]");
+    if (!a || e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || a.target || a.hasAttribute("download")) return;
+    const url = new URL(a.href, location.href);
+    if (url.origin !== location.origin || url.hash && url.pathname === location.pathname || url.pathname.endsWith(".csv")) return;
+    show();
+  });
+  document.addEventListener("submit", e => { setTimeout(() => { if (!e.defaultPrevented && !e.target.target) show(); }, 0); });
+  document.addEventListener("change", e => { if (e.target.matches("[data-tenant-switcher]") && e.target.value) show(); });
+  window.addEventListener("pageshow", () => { clearTimeout(timer); box.hidden = true; });
+})();

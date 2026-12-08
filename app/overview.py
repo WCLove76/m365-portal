@@ -57,9 +57,13 @@ async def refresh_tenant(tenant) -> None:
     try:
         s = await tenant_summary(tenant)
         out = summarize(s)
+        from . import cache
+        if s.get("raw_security"):
+            cache.put("security", tenant["id"], s["raw_security"])
         try:
             from .domains import check_tenant
             d = await check_tenant(tenant)
+            cache.put("domains", tenant["id"], d)
             out["domains"] = [{"domain": x["domain"], "worst": x["worst"], "issues": x["issues"]} for x in d["domains"]]
         except Exception:
             log.exception("domain check failed for %s", tenant["domain"])

@@ -6,7 +6,7 @@ from datetime import datetime, timedelta, timezone
 from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 
-from . import auth, db, exo
+from . import auth, cache, db, exo
 from .graph import GraphClient, GraphError
 from .protection import guard, role_holders
 from .web import connected_tenant, flash, render, templates
@@ -269,15 +269,20 @@ async def run_checks(tenant) -> dict:
 
 
 @router.get("/security")
-async def security_page(request: Request, pk: int, user=Depends(auth.current_user)):
+async def security_page(request: Request, pk: int, refresh: int = 0, user=Depends(auth.current_user)):
     tenant = connected_tenant(pk, user)
-    result = await run_checks(tenant)
-    return render(request, "security.html", tenant=tenant, **result)
+    c = None if refresh else cache.get("security", pk)
+    if not c:
+        c = cache.put("security", pk, await run_checks(tenant))
+    return render(request, "security.html", tenant=tenant, updated=c["at"], **c["data"])
 
 
 @router.get("/security/forwarding", response_class=HTMLResponse)
-async def forwarding_fragment(request: Request, pk: int, user=Depends(auth.current_user)):
+async def forwarding_fragment(request: Request, pk: int, refresh: int = 0, user=Depends(auth.current_user)):
     tenant = connected_tenant(pk, user)
+    c = None if refresh else cache.get("forwarding", pk)
+    if c:
+        return templates.TemplateResponse(request, "_forwarding.html", dict(tenant=tenant, **c["data"], updated=c["at"]))
     rows, error = None, None
     try:
         rows = await exo.run(tenant["tenant_id"], "forwarding")
@@ -292,8 +297,9 @@ async def forwarding_fragment(request: Request, pk: int, user=Depends(auth.curre
                 uids[r["upn"]] = u["id"]
             except GraphError:
                 pass
-    return templates.TemplateResponse(request, "_forwarding.html",
-                                      dict(tenant=tenant, rows=rows or [], error=error, uids=uids))
+    data = dict(rows=rows or [], error=error, uids=uids)
+    c = cache.put("forwarding", pk, data) if not error else {"at": None}
+    return templates.TemplateResponse(request, "_forwarding.html", dict(tenant=tenant, **data, updated=c["at"]))
 
 
 @router.post("/users/{uid}/remove-forwarding")

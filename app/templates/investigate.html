@@ -20,7 +20,7 @@
 
 <section class="card">
   <h2>Inbox rules</h2>
-  <div id="rules"><p class="muted">Loading from Exchange… (15–20 seconds)</p></div>
+  <div id="rules"><p class="muted"><span class="spinner"></span> Loading from Exchange… (15–20 seconds)</p></div>
   <script nonce="{{ request.state.csp_nonce }}">
     fetch("/tenants/{{ tenant.id }}/users/{{ target.id }}/inbox-rules").then(r => r.text())
       .then(h => document.getElementById("rules").innerHTML = h)

@@ -34,7 +34,7 @@
         {% if not t.tenant_id %}
           <td colspan="9"><span class="warn">Needs consent</span>{% if user.is_admin %} · <a href="/tenants/{{ t.id }}/consent">Grant consent</a>{% endif %}</td>
         {% elif not c or not c.sev or c.error %}
-          <td colspan="8" class="muted">{% if r.running %}Checking…{% elif c and (c.error or c.refresh_error) %}<span class="error">Check failed: {{ c.error or c.refresh_error }}</span>{% if user.is_admin %} · <a href="/tenants/{{ t.id }}/consent">Re-consent</a>{% endif %}{% else %}Not checked yet{% endif %}</td>
+          <td colspan="8" class="muted">{% if r.running %}<span class="spinner"></span> Checking…{% elif c and (c.error or c.refresh_error) %}<span class="error">Check failed: {{ c.error or c.refresh_error }}</span>{% if user.is_admin %} · <a href="/tenants/{{ t.id }}/consent">Re-consent</a>{% endif %}{% else %}Not checked yet{% endif %}</td>
           <td class="muted small">{% if c and c.checked %}<time data-ago datetime="{{ c.checked }}">{{ c.checked[:16]|replace("T"," ") }}</time>{% endif %}</td>
         {% else %}
           <td><a href="{{ sec }}" class="pills" title="{% for x in c.top %}{{ x.title }} ({{ x.n }})&#10;{% endfor %}">
@@ -50,7 +50,7 @@
           <td>{% if c.score and c.score.max %}{% set pct = (100 * c.score.current / c.score.max)|round|int %}
             <div class="meter" title="{{ c.score.current }} / {{ c.score.max }}"><span style="width:{{ pct }}%" class="{{ 'm-bad' if pct < 40 else 'm-mid' if pct < 70 else 'm-good' }}"></span></div><span class="small">{{ pct }}%</span>
             {% else %}<span class="muted">—</span>{% endif %}</td>
-          <td class="muted small">{% if r.running %}Checking…{% else %}<time data-ago datetime="{{ c.checked }}">{{ c.checked[:16]|replace("T"," ") }} UTC</time>{% endif %}</td>
+          <td class="muted small">{% if r.running %}<span class="spinner"></span> Checking…{% else %}<time data-ago datetime="{{ c.checked }}">{{ c.checked[:16]|replace("T"," ") }} UTC</time>{% endif %}</td>
         {% endif %}
       </tr>
     {% endfor %}

@@ -22,6 +22,7 @@ async def tenant_summary(tenant) -> dict:
     out = {"tenant": tenant, "error": None, "findings": [], "secure_score": None, "forwarding": None, "unused": []}
     try:
         res = await run_checks(tenant)
+        out["raw_security"] = res
         out["findings"] = [f for f in res["findings"] if f["severity"] in ("critical", "high", "medium", "cleanup")]
         out["secure_score"] = res["secure_score"]
         g = GraphClient(tenant["tenant_id"])

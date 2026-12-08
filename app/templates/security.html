@@ -5,9 +5,9 @@
 <h1>Security</h1>
 <p class="muted">
   {% if secure_score %}Microsoft Secure Score: <strong>{{ secure_score.current }} / {{ secure_score.max }}</strong>
-    ({{ (100 * secure_score.current / secure_score.max)|round|int if secure_score.max else 0 }}%, {{ secure_score.date }}) ·
-  {% elif secure_score_error %}Secure Score unavailable: {{ secure_score_error }} · {% endif %}
-  Checked just now. Refresh the page to re-run.</p>
+    ({{ (100 * secure_score.current / secure_score.max)|round|int if secure_score.max else 0 }}%, {{ secure_score.date }})
+  {% elif secure_score_error %}Secure Score unavailable: {{ secure_score_error }}{% endif %}</p>
+{% include "_updated.html" %}
 
 {% set here = "/tenants/" ~ tenant.id ~ "/security" %}
 {% for f in findings if f.severity != "ok" and f.severity != "unavailable" %}
@@ -63,11 +63,19 @@
 
 <section class="card finding">
   <h2>Mail forwarding</h2>
-  <div id="fwd"><p class="muted">Checking mailboxes in Exchange… (can take 20–30 seconds)</p></div>
+  <div id="fwd"><p class="muted"><span class="spinner"></span> Checking mailboxes in Exchange… (can take 20–30 seconds)</p></div>
   <script nonce="{{ request.state.csp_nonce }}">
-    fetch("/tenants/{{ tenant.id }}/security/forwarding").then(r => r.text())
-      .then(h => document.getElementById("fwd").innerHTML = h)
-      .catch(() => document.getElementById("fwd").innerHTML = '<p class="error">Could not check forwarding.</p>');
+    function loadFwd(fresh) {
+      const box = document.getElementById("fwd");
+      if (fresh) box.innerHTML = '<p class="muted"><span class="spinner"></span> Checking mailboxes in Exchange… (can take 20–30 seconds)</p>';
+      fetch("/tenants/{{ tenant.id }}/security/forwarding" + (fresh ? "?refresh=1" : "")).then(r => r.text())
+        .then(h => box.innerHTML = h)
+        .catch(() => box.innerHTML = '<p class="error">Could not check forwarding.</p>');
+    }
+    loadFwd({{ "true" if request.query_params.get("refresh") else "false" }});
+    document.getElementById("fwd").addEventListener("click", e => {
+      if (e.target.closest("[data-refresh-fwd]")) { e.preventDefault(); loadFwd(true); }
+    });
   </script>
 </section>
 

@@ -10,7 +10,7 @@ from starlette.middleware.sessions import SessionMiddleware
 import asyncio
 import re
 
-from . import alerts, auth, baseline, bulk, db, onedrive, digest, domains, exchange, investigate, offboard, overview, pax8, security, users
+from . import alerts, auth, baseline, bulk, cache, db, onedrive, digest, domains, exchange, investigate, offboard, overview, pax8, security, users
 from .hardening import HardeningMiddleware
 from .config import get_settings
 from .credentials import certificate_expiry, key_file_warning
@@ -170,15 +170,20 @@ async def tenants_consent_callback(request: Request, user=Depends(auth.require_a
 
 
 @app.get("/tenants/{pk}", response_class=HTMLResponse)
-async def tenant_detail(request: Request, pk: int, user=Depends(auth.current_user)):
+async def tenant_detail(request: Request, pk: int, refresh: int = 0, user=Depends(auth.current_user)):
     tenant = visible_tenant(pk, user)
-    summary, error = None, None
+    summary, error, updated = None, None, None
     if tenant and tenant["tenant_id"]:
-        try:
-            summary = await tenant_summary(tenant["tenant_id"])
-        except GraphError as e:
-            error = e.message
-    return render(request, "tenant.html", tenant=tenant, summary=summary, error=error)
+        c = None if refresh else cache.get("licenses", pk)
+        if c:
+            summary, updated = c["data"], c["at"]
+        else:
+            try:
+                summary = await tenant_summary(tenant["tenant_id"])
+                updated = cache.put("licenses", pk, summary)["at"]
+            except GraphError as e:
+                error = e.message
+    return render(request, "tenant.html", tenant=tenant, summary=summary, error=error, updated=updated)
 
 
 @app.post("/tenants/{pk}/delete")

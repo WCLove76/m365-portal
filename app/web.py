@@ -37,6 +37,14 @@ def _localdt(iso, fmt="%b %-d, %Y %-I:%M %p"):
 templates.env.filters["localdt"] = _localdt
 
 
+def _localts(epoch):
+    from datetime import datetime, timezone
+    return _localdt(datetime.fromtimestamp(float(epoch), timezone.utc).isoformat()) if epoch else ""
+
+
+templates.env.filters["localts"] = _localts
+
+
 def flash(request: Request, message: str, kind: str = "notice"):
     request.session.setdefault("flash", []).append({"kind": kind, "text": message})
 

@@ -55,7 +55,7 @@
 
 <section class="card">
   <h2 id="mailbox">Mailbox</h2>
-  <div id="mailbox"><p class="muted">Loading mailbox details from Exchange… (can take 15–20 seconds)</p></div>
+  <div id="mailbox"><p class="muted"><span class="spinner"></span> Loading mailbox details from Exchange… (can take 15–20 seconds)</p></div>
   <script nonce="{{ request.state.csp_nonce }}">
     fetch("/tenants/{{ tenant.id }}/users/{{ target.id }}/mailbox").then(r => r.text())
       .then(h => document.getElementById("mailbox").innerHTML = h)

@@ -3,8 +3,9 @@
 {% block content %}
 {% include "_tenant_nav.html" %}
 <h1>Email domains</h1>
-<p class="muted small">Live DNS check of every verified domain in this tenant.
+<p class="muted small">DNS check of every verified domain in this tenant.
   {% if not dkim_checked %}DKIM status from Exchange couldn't be read, so DKIM is judged from DNS only.{% endif %}</p>
+{% include "_updated.html" %}
 {% if error %}<p class="error">{{ error }}</p>{% endif %}
 {% if uriports and uriports._error %}<p class="flash error">URIports: {{ uriports._error }}</p>{% endif %}
 

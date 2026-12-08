@@ -6,6 +6,7 @@
 {% if tenant.tenant_id %}{% include "_tenant_nav.html" %}{% endif %}
 <h1>{{ tenant.name }}</h1>
 <p class="muted">{{ tenant.domain }}{% if tenant.tenant_id %} · <span class="mono">{{ tenant.tenant_id }}</span>{% endif %}</p>
+{% include "_updated.html" %}
 {% if not tenant.tenant_id %}
   <p class="warn">This tenant hasn't granted consent yet. <a href="/tenants/{{ tenant.id }}/consent">Grant consent</a></p>
 {% elif error %}
