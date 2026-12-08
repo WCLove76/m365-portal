@@ -2,6 +2,12 @@
 
 The version shows next to "M365 Portal" in the header and at `/healthz`.
 
+## 0.4.0 — Roles and protected accounts
+- Admin and Technician roles. Admins come from `ALLOWED_USERS`; everyone else is added on the new **Portal users** page.
+- Per-tenant **Admins only** switch hides a tenant (e.g. your own) from technicians entirely.
+- **Protected accounts**: technicians can view but not change them. Automatic for anyone holding an Entra admin role; plus a manual list per tenant in Settings. Blocked attempts are audited.
+- Tenant settings, adding/removing tenants, portal users and the audit log are admin-only.
+
 ## 0.3.2
 - Clicking a tenant opens its Users list. Licenses moved to their own link in the tenant menu.
 

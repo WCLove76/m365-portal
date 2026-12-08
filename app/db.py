@@ -14,7 +14,8 @@ CREATE TABLE IF NOT EXISTS tenants (
     tenant_id TEXT UNIQUE,
     consented_at TEXT,
     created_at TEXT NOT NULL,
-    billing TEXT NOT NULL DEFAULT 'csp'
+    billing TEXT NOT NULL DEFAULT 'csp',
+    admin_only INTEGER NOT NULL DEFAULT 0
 );
 CREATE TABLE IF NOT EXISTS tenant_settings (
     tenant_pk INTEGER PRIMARY KEY REFERENCES tenants(id) ON DELETE CASCADE,
@@ -22,6 +23,18 @@ CREATE TABLE IF NOT EXISTS tenant_settings (
     licensed_only INTEGER NOT NULL DEFAULT 1,
     data_check_enabled INTEGER NOT NULL DEFAULT 0,
     expected_values TEXT NOT NULL DEFAULT '{}'
+);
+CREATE TABLE IF NOT EXISTS portal_users (
+    upn TEXT PRIMARY KEY,
+    role TEXT NOT NULL,
+    added_by TEXT,
+    added_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS protected_accounts (
+    tenant_pk INTEGER NOT NULL,
+    upn TEXT NOT NULL,
+    note TEXT,
+    PRIMARY KEY (tenant_pk, upn)
 );
 CREATE TABLE IF NOT EXISTS audit_log (
     id INTEGER PRIMARY KEY,
@@ -56,8 +69,11 @@ def connect():
 def init():
     with connect() as c:
         c.executescript(SCHEMA)
-        if "billing" not in {r["name"] for r in c.execute("PRAGMA table_info(tenants)")}:
+        tcols = {r["name"] for r in c.execute("PRAGMA table_info(tenants)")}
+        if "billing" not in tcols:
             c.execute("ALTER TABLE tenants ADD COLUMN billing TEXT NOT NULL DEFAULT 'csp'")
+        if "admin_only" not in tcols:
+            c.execute("ALTER TABLE tenants ADD COLUMN admin_only INTEGER NOT NULL DEFAULT 0")
         cols = {r["name"] for r in c.execute("PRAGMA table_info(tenant_settings)")}
         if "data_check_enabled" not in cols:  # upgrade from the first step 2 release
             c.execute("ALTER TABLE tenant_settings ADD COLUMN data_check_enabled INTEGER NOT NULL DEFAULT 0")
@@ -92,6 +108,56 @@ def mark_consented(pk: int, tenant_id: str):
         )
 
 
+def set_admin_only(pk: int, admin_only: bool):
+    with connect() as c:
+        c.execute("UPDATE tenants SET admin_only = ? WHERE id = ?", (int(admin_only), pk))
+
+
+# ---------- portal users ----------
+
+def get_portal_role(upn: str) -> str | None:
+    with connect() as c:
+        row = c.execute("SELECT role FROM portal_users WHERE upn = ?", (upn.lower(),)).fetchone()
+    return row["role"] if row else None
+
+
+def list_portal_users():
+    with connect() as c:
+        return c.execute("SELECT * FROM portal_users ORDER BY upn").fetchall()
+
+
+def set_portal_user(upn: str, role: str, added_by: str):
+    with connect() as c:
+        c.execute(
+            "INSERT INTO portal_users (upn, role, added_by, added_at) VALUES (?, ?, ?, ?)"
+            " ON CONFLICT(upn) DO UPDATE SET role = excluded.role",
+            (upn.lower(), role, added_by, _now()),
+        )
+
+
+def remove_portal_user(upn: str):
+    with connect() as c:
+        c.execute("DELETE FROM portal_users WHERE upn = ?", (upn.lower(),))
+
+
+# ---------- protected accounts ----------
+
+def list_protected(pk: int):
+    with connect() as c:
+        return c.execute("SELECT * FROM protected_accounts WHERE tenant_pk = ? ORDER BY upn", (pk,)).fetchall()
+
+
+def add_protected(pk: int, upn: str, note: str = ""):
+    with connect() as c:
+        c.execute("INSERT OR REPLACE INTO protected_accounts (tenant_pk, upn, note) VALUES (?, ?, ?)",
+                  (pk, upn.strip().lower(), note.strip()))
+
+
+def remove_protected(pk: int, upn: str):
+    with connect() as c:
+        c.execute("DELETE FROM protected_accounts WHERE tenant_pk = ? AND upn = ?", (pk, upn.lower()))
+
+
 def set_billing(pk: int, billing: str):
     with connect() as c:
         c.execute("UPDATE tenants SET billing = ? WHERE id = ?", (billing, pk))
@@ -100,6 +166,7 @@ def set_billing(pk: int, billing: str):
 def delete_tenant(pk: int):
     with connect() as c:
         c.execute("DELETE FROM tenant_settings WHERE tenant_pk = ?", (pk,))
+        c.execute("DELETE FROM protected_accounts WHERE tenant_pk = ?", (pk,))
         c.execute("DELETE FROM tenants WHERE id = ?", (pk,))
 
 

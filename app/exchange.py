@@ -6,6 +6,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 
 from . import auth, db, exo
 from .graph import GraphClient, GraphError
+from .protection import guard, protected_ids, protection_reason
 from .web import connected_tenant, flash, render, templates
 
 router = APIRouter(prefix="/tenants/{pk}")
@@ -21,7 +22,7 @@ SHARED_LIMIT_BYTES = 50 * 1024**3  # shared mailboxes over 50 GB need a license
 @router.get("/message-trace")
 async def message_trace(request: Request, pk: int, sender: str = "", recipient: str = "", subject: str = "",
                         status: str = "", hours: str = "48", run: str = "", user=Depends(auth.current_user)):
-    tenant = connected_tenant(pk)
+    tenant = connected_tenant(pk, user)
     ctx = dict(tenant=tenant, sender=sender, recipient=recipient, subject=subject, status=status,
                hours=hours, ranges=RANGES, statuses=STATUSES, rows=None, error=None)
     if run:
@@ -42,7 +43,7 @@ async def message_trace(request: Request, pk: int, sender: str = "", recipient: 
 @router.get("/message-trace/detail")
 async def message_trace_detail(request: Request, pk: int, traceId: str, recipient: str, sender: str = "",
                                subject: str = "", user=Depends(auth.current_user)):
-    tenant = connected_tenant(pk)
+    tenant = connected_tenant(pk, user)
     rows, error = None, None
     try:
         rows = await exo.run(tenant["tenant_id"], "messageTraceDetail", traceId=traceId, recipient=recipient)
@@ -56,7 +57,7 @@ async def message_trace_detail(request: Request, pk: int, traceId: str, recipien
 
 @router.get("/users/{uid}/mailbox", response_class=HTMLResponse)
 async def mailbox_fragment(request: Request, pk: int, uid: str, user=Depends(auth.current_user)):
-    tenant = connected_tenant(pk)
+    tenant = connected_tenant(pk, user)
     target = await GraphClient(tenant["tenant_id"]).get(
         f"/users/{uid}", params={"$select": "id,userPrincipalName,assignedLicenses,accountEnabled"})
     mailbox, error = None, None
@@ -64,16 +65,19 @@ async def mailbox_fragment(request: Request, pk: int, uid: str, user=Depends(aut
         mailbox = await exo.run(tenant["tenant_id"], "getMailbox", identity=target["userPrincipalName"])
     except exo.ExoError as e:
         error = str(e)
+    can_edit = user["is_admin"] or not await protection_reason(tenant, target["id"], target["userPrincipalName"])
     return templates.TemplateResponse(request, "_mailbox.html", dict(
-        tenant=tenant, target=target, mailbox=mailbox, error=error, limit=SHARED_LIMIT_BYTES))
+        tenant=tenant, target=target, mailbox=mailbox, error=error, limit=SHARED_LIMIT_BYTES, can_edit=can_edit))
 
 
 @router.post("/users/{uid}/mailbox-type")
 async def mailbox_type(request: Request, pk: int, uid: str, type: str = Form(...),
                        user=Depends(auth.current_user)):
-    tenant = connected_tenant(pk)
+    tenant = connected_tenant(pk, user)
     form = await request.form()
     g = GraphClient(tenant["tenant_id"])
+    if (denied := await guard(request, tenant, user, g, uid, "exchange.mailbox_type")):
+        return denied
     target = await g.get(f"/users/{uid}", params={"$select": "id,userPrincipalName,licenseAssignmentStates"})
     upn = target["userPrincipalName"]
     want = "Shared" if type == "Shared" else "Regular"

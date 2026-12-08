@@ -7,9 +7,12 @@
   · {% if target.accountEnabled %}<span class="ok">Sign-in allowed</span>{% else %}<span class="warn">Sign-in blocked</span>{% endif %}
   {% if target.signInActivity and target.signInActivity.lastSignInDateTime %} · Last sign-in {{ target.signInActivity.lastSignInDateTime[:10] }}{% endif %}
   · Created {{ (target.createdDateTime or "")[:10] }}</p>
+{% if protected_reason %}<p class="flash {% if can_edit %}notice{% else %}error{% endif %}">🔒 Protected account: {{ protected_reason }}.
+  {% if can_edit %}You're an admin, so you can still make changes. Technicians can only view it.{% else %}View only. Ask an admin to make changes.{% endif %}</p>{% endif %}
 {% if wrong %}<p class="warn">Doesn't match the client standard: {% for f in wrong %}{{ labels[f] }} should be "{{ expected[f] }}"{% if not loop.last %}; {% endif %}{% endfor %}</p>{% endif %}
 {% if missing %}<p class="warn">Missing required data: {% for f in missing %}{{ labels[f] }}{% if not loop.last %}, {% endif %}{% endfor %}</p>{% endif %}
 
+{% if can_edit %}
 <section class="card">
   <h2>Actions</h2>
   <div class="actions-row">
@@ -41,6 +44,7 @@
     </form>
   </div>
 </section>
+{% endif %}
 
 <section class="card">
   <h2>Mailbox</h2>
@@ -54,7 +58,7 @@
 
 <section class="card">
   <h2>Licenses</h2>
-  <form method="post" action="{{ target.id }}/licenses">
+  <form method="post" action="{{ target.id }}/licenses"><fieldset class="plain" {% if not can_edit %}disabled{% endif %}>
     {% for id, s in skus.items() %}
       {% if id in assigned_group %}
       <label class="check"><input type="checkbox" checked disabled> {{ s.name }} <span class="muted">(assigned by group)</span></label>
@@ -69,12 +73,12 @@
     {% endif %}
     <button>Save licenses</button>
     {% if tenant.billing == "direct" %}<a href="{{ buy_url }}" target="_blank" rel="noopener">Buy more seats (admin center)</a>{% endif %}
-  </form>
+  </fieldset></form>
 </section>
 
 <section class="card">
   <h2>Profile</h2>
-  <form method="post" action="{{ target.id }}/profile" class="grid">
+  <form method="post" action="{{ target.id }}/profile"><fieldset class="plain grid" {% if not can_edit %}disabled{% endif %}>
     <label>Display name <input name="displayName" value="{{ target.displayName or '' }}"></label>
     <label>Usage location <input name="usageLocation" value="{{ target.usageLocation or '' }}" maxlength="2"></label>
     {% for f, label in fields %}
@@ -83,10 +87,11 @@
       {% if f in wrong %}<small>Should be "{{ expected[f] }}"</small>{% endif %}</label>
     {% endfor %}
     <div class="full"><button>Save profile</button></div>
-  </form>
+  </fieldset></form>
   <p class="muted">Changes sync to Exchange and CodeTwo within a few minutes. Users synced from on-premises AD must be edited there instead.</p>
 </section>
 
+{% if can_edit %}
 <section class="card danger-zone">
   <h2>Delete user</h2>
   <p class="muted">Soft delete: restorable from Deleted users in Entra for 30 days. Type the sign-in name to confirm.</p>
@@ -96,4 +101,5 @@
     <button class="danger-bg">Delete user</button>
   </form>
 </section>
+{% endif %}
 {% endblock %}

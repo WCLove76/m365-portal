@@ -58,3 +58,10 @@ label.fixfield { display:flex; flex-direction:column; font-size:13px; color:var(
 label small { color:var(--warn); }
 .pending { border-color:#f5d9a8; background:#fffaf0; }
 .version { color:var(--muted); font-size:12px; margin-left:-16px; }
+fieldset.plain { border:0; padding:0; margin:0; min-width:0; }
+fieldset.plain.grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(280px, 1fr)); gap:12px 20px; }
+fieldset.plain.grid label { display:flex; flex-direction:column; gap:4px; font-size:13px; color:var(--muted); }
+fieldset.plain.grid input { min-width:0; color:var(--fg); }
+fieldset.plain.grid .full { grid-column:1 / -1; }
+fieldset[disabled] button { opacity:.4; cursor:not-allowed; }
+.tag.lock { background:#fff3e0; color:var(--warn); }

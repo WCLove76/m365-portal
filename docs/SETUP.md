@@ -78,3 +78,8 @@ Then, in **the client's** Entra admin center → **Roles and administrators**, a
 - The portal binds to `127.0.0.1:8080` only. Before reaching it from other machines, put it behind a reverse proxy with HTTPS and switch `BASE_URL` to the `https://` address.
 - The SQLite database (tenants and audit log) lives in the `portal-data` Docker volume. Back it up if you care about the audit history.
 - To roll the certificate: run `scripts/new-cert.sh` again, upload the new `.crt` to the app registration, restart the container, then delete the old certificate in Entra. Clients don't need to re-consent.
+
+## Adding staff
+`ALLOWED_USERS` holds the portal admins (you). Add technicians in the portal under **Portal users**; they sign in with their own MSP account.
+Technicians can't see tenants marked **Admins only** (set this on your own tenant) and can't change protected accounts:
+anyone holding an Entra admin role in that tenant, plus the accounts you list in the tenant's Settings.

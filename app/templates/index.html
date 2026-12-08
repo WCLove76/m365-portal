@@ -11,14 +11,14 @@
     {% for t in tenants %}
       <tr>
         <td><a href="/tenants/{{ t.id }}{% if t.tenant_id %}/users{% endif %}">{{ t.name }}</a></td>
-        <td>{{ t.domain }}</td>
+        <td>{{ t.domain }}{% if t.admin_only %} <span class="tag">Admins only</span>{% endif %}</td>
         <td>{% if t.tenant_id %}<span class="ok">Connected</span>{% else %}<span class="warn">Needs consent</span>{% endif %}</td>
       </tr>
     {% endfor %}
     </tbody>
   </table>
   {% else %}
-  <p>No tenants yet. <a href="/tenants">Add your first client tenant.</a></p>
+  <p>No tenants yet.{% if user.is_admin %} <a href="/tenants">Add your first client tenant.</a>{% endif %}</p>
   {% endif %}
 </section>
 {% endblock %}

@@ -17,15 +17,28 @@ def flash(request: Request, message: str, kind: str = "notice"):
 
 
 def render(request: Request, name: str, **ctx):
-    ctx.setdefault("user", request.session.get("user"))
+    if "user" not in ctx:
+        from .auth import role_for
+        u = request.session.get("user")
+        ctx["user"] = {**u, "is_admin": role_for(u["upn"]) == "admin"} if u else None
     ctx["flashes"] = request.session.pop("flash", [])
     return templates.TemplateResponse(request, name, ctx)
 
 
-def connected_tenant(pk: int):
+def visible_tenant(pk: int, user: dict):
+    """The tenant, if this portal user may see it (admin-only tenants are hidden from technicians)."""
     tenant = db.get_tenant(pk)
-    if not tenant:
+    if not tenant or (tenant["admin_only"] and not user["is_admin"]):
         raise HTTPException(404, "Tenant not found")
+    return tenant
+
+
+def visible_tenants(user: dict):
+    return [t for t in db.list_tenants() if user["is_admin"] or not t["admin_only"]]
+
+
+def connected_tenant(pk: int, user: dict):
+    tenant = visible_tenant(pk, user)
     if not tenant["tenant_id"]:
         raise HTTPException(400, "This tenant hasn't granted consent yet")
     return tenant

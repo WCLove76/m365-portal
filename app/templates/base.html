@@ -12,10 +12,13 @@
     {% if user %}
     <nav>
       <a href="/">Dashboard</a>
+      {% if user.is_admin %}
       <a href="/tenants">Tenants</a>
+      <a href="/portal-users">Portal users</a>
       <a href="/audit">Audit log</a>
+      {% endif %}
     </nav>
-    <span class="who">{{ user.name }} · <a href="/logout">Sign out</a></span>
+    <span class="who">{{ user.name }} ({{ "Admin" if user.is_admin else "Technician" }}) · <a href="/logout">Sign out</a></span>
     {% endif %}
   </header>
   <main>

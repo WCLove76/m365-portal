@@ -20,7 +20,7 @@
     <tbody>
     {% for u in users %}
       <tr>
-        <td><a href="/tenants/{{ tenant.id }}/users/{{ u.id }}">{{ u.displayName }}</a>{% if u.userType == "Guest" %} <span class="tag">Guest</span>{% endif %}</td>
+        <td><a href="/tenants/{{ tenant.id }}/users/{{ u.id }}">{{ u.displayName }}</a>{% if u.userType == "Guest" %} <span class="tag">Guest</span>{% endif %}{% if u.protected %} <span class="tag lock" title="Protected: only admins can change this account">🔒 Protected</span>{% endif %}</td>
         <td>{{ u.userPrincipalName }}</td>
         <td>{{ u.license_names|join(", ") or "—" }}</td>
         <td>{% if u.accountEnabled %}<span class="ok">Active</span>{% else %}<span class="warn">Blocked</span>{% endif %}</td>

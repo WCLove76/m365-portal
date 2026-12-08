@@ -8,7 +8,8 @@
      · {{ mailbox.primarySmtp }}{% if mailbox.sizeText %} · {{ mailbox.sizeText }}{% endif %}
      {% if mailbox.archive == "Active" %} · Archive on{% endif %}
      {% if mailbox.litigationHold %} · <span class="warn">Litigation hold</span>{% endif %}</p>
-  {% if mailbox.type == "UserMailbox" %}
+  {% if not can_edit %}
+  {% elif mailbox.type == "UserMailbox" %}
   <form method="post" action="/tenants/{{ tenant.id }}/users/{{ target.id }}/mailbox-type" class="inline-box">
     <input type="hidden" name="type" value="Shared">
     <strong>Convert to shared mailbox</strong>

@@ -11,7 +11,7 @@ from . import auth, db, exchange, users
 from .config import get_settings
 from .credentials import certificate_expiry
 from .graph import GraphError, tenant_summary
-from .web import VERSION, render
+from .web import VERSION, flash, render, visible_tenant, visible_tenants
 
 BASE = Path(__file__).parent
 settings = get_settings()
@@ -37,6 +37,12 @@ def _startup():
 @app.exception_handler(auth.LoginRequired)
 async def _login_required(request: Request, exc):
     return RedirectResponse("/login")
+
+
+@app.exception_handler(auth.AdminRequired)
+async def _admin_required(request: Request, exc):
+    flash(request, "That page is for portal admins only.", "error")
+    return RedirectResponse("/", status_code=303)
 
 
 # ---------- Sign-in ----------
@@ -73,7 +79,7 @@ def logout(request: Request):
 def dashboard(request: Request, user=Depends(auth.current_user)):
     return render(
         request, "index.html",
-        tenants=db.list_tenants(),
+        tenants=visible_tenants(user),
         cert_expiry=certificate_expiry(),
     )
 
@@ -82,20 +88,20 @@ def dashboard(request: Request, user=Depends(auth.current_user)):
 
 @app.get("/tenants", response_class=HTMLResponse)
 def tenants_page(request: Request, user=Depends(auth.current_user)):
-    return render(request, "tenants.html", tenants=db.list_tenants(),
+    return render(request, "tenants.html", tenants=visible_tenants(user),
                   message=request.query_params.get("msg"))
 
 
 @app.post("/tenants")
 def tenants_add(request: Request, name: str = Form(...), domain: str = Form(...),
-                user=Depends(auth.current_user)):
+                user=Depends(auth.require_admin)):
     pk = db.add_tenant(name.strip(), domain.strip().lower())
     db.audit(user["upn"], "tenant.add", "ok", tenant=domain, detail=name)
     return RedirectResponse(f"/tenants/{pk}/consent", status_code=303)
 
 
 @app.get("/tenants/{pk}/consent")
-def tenants_consent(request: Request, pk: int, user=Depends(auth.current_user)):
+def tenants_consent(request: Request, pk: int, user=Depends(auth.require_admin)):
     """Send a client's Global Admin to Microsoft's admin consent page for this app."""
     tenant = db.get_tenant(pk)
     state = secrets.token_urlsafe(16)
@@ -109,7 +115,7 @@ def tenants_consent(request: Request, pk: int, user=Depends(auth.current_user)):
 
 
 @app.get("/tenants/consent-callback")
-async def tenants_consent_callback(request: Request, user=Depends(auth.current_user)):
+async def tenants_consent_callback(request: Request, user=Depends(auth.require_admin)):
     q = request.query_params
     pending = request.session.pop("consent", None)
     if not pending or q.get("state") != pending["state"]:
@@ -141,7 +147,7 @@ async def tenants_consent_callback(request: Request, user=Depends(auth.current_u
 
 @app.get("/tenants/{pk}", response_class=HTMLResponse)
 async def tenant_detail(request: Request, pk: int, user=Depends(auth.current_user)):
-    tenant = db.get_tenant(pk)
+    tenant = visible_tenant(pk, user)
     summary, error = None, None
     if tenant and tenant["tenant_id"]:
         try:
@@ -152,7 +158,7 @@ async def tenant_detail(request: Request, pk: int, user=Depends(auth.current_use
 
 
 @app.post("/tenants/{pk}/delete")
-def tenant_delete(request: Request, pk: int, user=Depends(auth.current_user)):
+def tenant_delete(request: Request, pk: int, user=Depends(auth.require_admin)):
     tenant = db.get_tenant(pk)
     db.delete_tenant(pk)
     db.audit(user["upn"], "tenant.remove", "ok", tenant=tenant["domain"] if tenant else str(pk))
@@ -162,8 +168,35 @@ def tenant_delete(request: Request, pk: int, user=Depends(auth.current_user)):
 # ---------- Audit ----------
 
 @app.get("/audit", response_class=HTMLResponse)
-def audit_page(request: Request, user=Depends(auth.current_user)):
+def audit_page(request: Request, user=Depends(auth.require_admin)):
     return render(request, "audit.html", entries=db.recent_audit(200))
+
+
+# ---------- Portal users (admins only) ----------
+
+@app.get("/portal-users", response_class=HTMLResponse)
+def portal_users_page(request: Request, user=Depends(auth.require_admin)):
+    return render(request, "portal_users.html", users=db.list_portal_users(),
+                  server_admins=sorted(settings.allowed_user_set))
+
+
+@app.post("/portal-users")
+def portal_users_add(request: Request, upn: str = Form(...), role: str = Form(...),
+                     user=Depends(auth.require_admin)):
+    upn = upn.strip().lower()
+    role = "admin" if role == "admin" else "technician"
+    db.set_portal_user(upn, role, user["upn"])
+    db.audit(user["upn"], "portal.user_set", "ok", target=upn, detail=role)
+    flash(request, f"{upn} can sign in as {role}.", "ok")
+    return RedirectResponse("/portal-users", status_code=303)
+
+
+@app.post("/portal-users/remove")
+def portal_users_remove(request: Request, upn: str = Form(...), user=Depends(auth.require_admin)):
+    db.remove_portal_user(upn)
+    db.audit(user["upn"], "portal.user_remove", "ok", target=upn)
+    flash(request, f"{upn} removed. They're signed out on their next click.", "ok")
+    return RedirectResponse("/portal-users", status_code=303)
 
 
 @app.get("/healthz")

@@ -4,6 +4,7 @@ from functools import lru_cache
 import msal
 from fastapi import Request
 
+from . import db
 from .config import get_settings
 from .credentials import client_credential
 
@@ -40,14 +41,36 @@ def finish_login(request: Request) -> str | None:
     upn = (claims.get("preferred_username") or "").lower()
     if claims.get("tid") != get_settings().home_tenant_id:
         return "This account is not from the MSP tenant."
-    if upn not in get_settings().allowed_user_set:
-        return f"{upn} is not on the allowed users list."
+    if not role_for(upn):
+        return f"{upn} hasn't been added to the portal. Ask an admin to add you under Portal users."
     request.session["user"] = {"upn": upn, "name": claims.get("name", upn)}
     return None
+
+
+class AdminRequired(Exception):
+    pass
+
+
+def role_for(upn: str) -> str | None:
+    """Admins listed in ALLOWED_USERS (server settings) always win; everyone else comes from Portal users."""
+    if upn.lower() in get_settings().allowed_user_set:
+        return "admin"
+    return db.get_portal_role(upn)
 
 
 def current_user(request: Request) -> dict:
     user = request.session.get("user")
     if not user:
         raise LoginRequired()
+    role = role_for(user["upn"])  # checked every request, so removing someone takes effect immediately
+    if not role:
+        request.session.clear()
+        raise LoginRequired()
+    return {**user, "role": role, "is_admin": role == "admin"}
+
+
+def require_admin(request: Request) -> dict:
+    user = current_user(request)
+    if not user["is_admin"]:
+        raise AdminRequired()
     return user

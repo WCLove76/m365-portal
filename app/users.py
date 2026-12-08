@@ -12,6 +12,7 @@ from .fields import (
 )
 from .graph import GraphClient, GraphError
 from .skus import friendly
+from .protection import guard, protected_ids, protection_reason
 from .web import connected_tenant, flash, render
 
 router = APIRouter(prefix="/tenants/{pk}")
@@ -112,7 +113,7 @@ async def run_action(request, tenant, actor, action, target, coro, ok_message):
 @router.get("/users")
 async def users_page(request: Request, pk: int, q: str = "", show: str = "members",
                      user=Depends(auth.current_user)):
-    tenant = connected_tenant(pk)
+    tenant = connected_tenant(pk, user)
     g = GraphClient(tenant["tenant_id"])
     try:
         users, skus = await list_users(g), await sku_map(g)
@@ -129,6 +130,9 @@ async def users_page(request: Request, pk: int, q: str = "", show: str = "member
         users = [u for u in users if ql in (u.get("displayName") or "").lower()
                  or ql in (u.get("userPrincipalName") or "").lower()]
     users.sort(key=lambda u: (u.get("displayName") or "").lower())
+    protected = await protected_ids(tenant, users)
+    for u in users:
+        u["protected"] = u["id"] in protected
     for u in users:
         u["license_names"] = [skus[l["skuId"]]["name"] for l in u.get("assignedLicenses", []) if l["skuId"] in skus]
     return render(request, "users.html", tenant=tenant, users=users, q=q, show=show)
@@ -138,7 +142,7 @@ async def users_page(request: Request, pk: int, q: str = "", show: str = "member
 
 @router.get("/users/new")
 async def user_new_page(request: Request, pk: int, user=Depends(auth.current_user)):
-    tenant = connected_tenant(pk)
+    tenant = connected_tenant(pk, user)
     g = GraphClient(tenant["tenant_id"])
     org = (await g.get("/organization"))["value"][0]
     domains = sorted(
@@ -154,7 +158,7 @@ async def user_new_page(request: Request, pk: int, user=Depends(auth.current_use
 
 @router.post("/users/new")
 async def user_create(request: Request, pk: int, user=Depends(auth.current_user)):
-    tenant = connected_tenant(pk)
+    tenant = connected_tenant(pk, user)
     form = await request.form()
     g = GraphClient(tenant["tenant_id"])
     alias = form["alias"].strip().lower()
@@ -198,7 +202,7 @@ async def user_create(request: Request, pk: int, user=Depends(auth.current_user)
 
 @router.get("/users/{uid}")
 async def user_page(request: Request, pk: int, uid: str, user=Depends(auth.current_user)):
-    tenant = connected_tenant(pk)
+    tenant = connected_tenant(pk, user)
     g = GraphClient(tenant["tenant_id"])
     try:
         target = await get_user(g, uid)
@@ -209,8 +213,10 @@ async def user_page(request: Request, pk: int, uid: str, user=Depends(auth.curre
     by_group = {s["skuId"] for s in target.get("licenseAssignmentStates", []) if s.get("assignedByGroup")}
     direct = {s["skuId"] for s in target.get("licenseAssignmentStates", []) if not s.get("assignedByGroup")}
     settings = db.get_data_check_settings(pk, DEFAULT_REQUIRED)
+    reason = await protection_reason(tenant, target["id"], target["userPrincipalName"])
     return render(
         request, "user.html", tenant=tenant, target=target, skus=skus,
+        protected_reason=reason, can_edit=user["is_admin"] or not reason,
         assigned_direct=direct, assigned_group=by_group,
         fields=PROFILE_FIELDS, value=field_value,
         buy_url=BUY_URL,
@@ -223,8 +229,10 @@ async def user_page(request: Request, pk: int, uid: str, user=Depends(auth.curre
 
 @router.post("/users/{uid}/profile")
 async def user_profile(request: Request, pk: int, uid: str, user=Depends(auth.current_user)):
-    tenant = connected_tenant(pk)
+    tenant = connected_tenant(pk, user)
     g = GraphClient(tenant["tenant_id"])
+    if (denied := await guard(request, tenant, user, g, uid, "user.update")):
+        return denied
     current = await get_user(g, uid)
     form = dict(await request.form())
     patch = to_graph_patch(form, current)
@@ -245,8 +253,10 @@ async def user_profile(request: Request, pk: int, uid: str, user=Depends(auth.cu
 
 @router.post("/users/{uid}/reset-password")
 async def user_reset_password(request: Request, pk: int, uid: str, user=Depends(auth.current_user)):
-    tenant = connected_tenant(pk)
+    tenant = connected_tenant(pk, user)
     g = GraphClient(tenant["tenant_id"])
+    if (denied := await guard(request, tenant, user, g, uid, "user.reset_password")):
+        return denied
     target = await g.get(f"/users/{uid}", params={"$select": "id,displayName,userPrincipalName"})
     form = await request.form()
     password = generate_password()
@@ -274,8 +284,10 @@ async def user_reset_password(request: Request, pk: int, uid: str, user=Depends(
 @router.post("/users/{uid}/revoke")
 async def user_revoke(request: Request, pk: int, uid: str, upn: str = Form(...),
                       user=Depends(auth.current_user)):
-    tenant = connected_tenant(pk)
+    tenant = connected_tenant(pk, user)
     g = GraphClient(tenant["tenant_id"])
+    if (denied := await guard(request, tenant, user, g, uid, "user.revoke_sessions")):
+        return denied
     await run_action(request, tenant, user["upn"], "user.revoke_sessions", upn,
                      g.request("POST", f"/users/{uid}/revokeSignInSessions"),
                      "Signed the user out of all sessions. It can take a few minutes to take effect everywhere.")
@@ -285,8 +297,10 @@ async def user_revoke(request: Request, pk: int, uid: str, upn: str = Form(...),
 @router.post("/users/{uid}/enabled")
 async def user_enabled(request: Request, pk: int, uid: str, upn: str = Form(...), enable: str = Form(...),
                        user=Depends(auth.current_user)):
-    tenant = connected_tenant(pk)
+    tenant = connected_tenant(pk, user)
     g = GraphClient(tenant["tenant_id"])
+    if (denied := await guard(request, tenant, user, g, uid, "user.enable")):
+        return denied
     on = enable == "1"
     ok = await run_action(request, tenant, user["upn"], "user.enable" if on else "user.disable", upn,
                           g.request("PATCH", f"/users/{uid}", json={"accountEnabled": on}),
@@ -301,11 +315,13 @@ async def user_enabled(request: Request, pk: int, uid: str, upn: str = Form(...)
 @router.post("/users/{uid}/delete")
 async def user_delete(request: Request, pk: int, uid: str, upn: str = Form(...), confirm: str = Form(""),
                       user=Depends(auth.current_user)):
-    tenant = connected_tenant(pk)
+    tenant = connected_tenant(pk, user)
     if confirm.strip().lower() != upn.lower():
         flash(request, "Type the user's sign-in name exactly to confirm deletion.", "error")
         return back_to_user(pk, uid)
     g = GraphClient(tenant["tenant_id"])
+    if (denied := await guard(request, tenant, user, g, uid, "user.delete")):
+        return denied
     ok = await run_action(request, tenant, user["upn"], "user.delete", upn,
                           g.request("DELETE", f"/users/{uid}"),
                           f"Deleted {upn}. It can be restored from Deleted users in Entra for 30 days.")
@@ -315,8 +331,10 @@ async def user_delete(request: Request, pk: int, uid: str, upn: str = Form(...),
 @router.post("/users/{uid}/retry-licenses")
 async def user_retry_licenses(request: Request, pk: int, uid: str, upn: str = Form(...),
                               user=Depends(auth.current_user)):
-    tenant = connected_tenant(pk)
+    tenant = connected_tenant(pk, user)
     g = GraphClient(tenant["tenant_id"])
+    if (denied := await guard(request, tenant, user, g, uid, "user.license")):
+        return denied
     form = await request.form()
     wanted = form.getlist("licenses")
     skus = await sku_map(g)
@@ -337,8 +355,10 @@ async def user_retry_licenses(request: Request, pk: int, uid: str, upn: str = Fo
 
 @router.post("/users/{uid}/licenses")
 async def user_licenses(request: Request, pk: int, uid: str, user=Depends(auth.current_user)):
-    tenant = connected_tenant(pk)
+    tenant = connected_tenant(pk, user)
     g = GraphClient(tenant["tenant_id"])
+    if (denied := await guard(request, tenant, user, g, uid, "user.license")):
+        return denied
     target = await get_user(g, uid)
     form = await request.form()
     wanted = set(form.getlist("licenses"))
@@ -380,7 +400,7 @@ async def user_licenses(request: Request, pk: int, uid: str, user=Depends(auth.c
 
 @router.get("/data-check")
 async def data_check(request: Request, pk: int, user=Depends(auth.current_user)):
-    tenant = connected_tenant(pk)
+    tenant = connected_tenant(pk, user)
     settings = db.get_data_check_settings(pk, DEFAULT_REQUIRED)
     if not settings["enabled"]:
         flash(request, "User data check is turned off for this tenant. Turn it on in Settings.")
@@ -409,15 +429,15 @@ async def data_check(request: Request, pk: int, user=Depends(auth.current_user))
 # ---------- tenant settings ----------
 
 @router.get("/settings")
-async def tenant_settings(request: Request, pk: int, user=Depends(auth.current_user)):
+async def tenant_settings(request: Request, pk: int, user=Depends(auth.require_admin)):
     tenant = db.get_tenant(pk)
-    return render(request, "tenant_settings.html", tenant=tenant,
+    return render(request, "tenant_settings.html", tenant=tenant, protected=db.list_protected(pk),
                   settings=db.get_data_check_settings(pk, DEFAULT_REQUIRED),
                   fields=PROFILE_FIELDS)
 
 
 @router.post("/settings")
-async def tenant_settings_save(request: Request, pk: int, user=Depends(auth.current_user)):
+async def tenant_settings_save(request: Request, pk: int, user=Depends(auth.require_admin)):
     tenant = db.get_tenant(pk)
     form = await request.form()
     enabled = form.get("data_check_enabled") == "on"
@@ -427,8 +447,28 @@ async def tenant_settings_save(request: Request, pk: int, user=Depends(auth.curr
     db.set_data_check_settings(pk, enabled, required, form.get("licensed_only") == "on", expected)
     if form.get("billing") in ("csp", "direct"):
         db.set_billing(pk, form["billing"])
+    db.set_admin_only(pk, form.get("admin_only") == "on")
     db.audit(user["upn"], "tenant.settings", "ok", tenant=tenant["domain"],
-             detail=f"billing {form.get('billing')}; data check {'on' if enabled else 'off'}: required {','.join(required)};"
+             detail=f"admin_only {form.get('admin_only') == 'on'}; billing {form.get('billing')}; data check {'on' if enabled else 'off'}: required {','.join(required)};"
                     f" expected {expected}")
     flash(request, "Settings saved.", "ok")
+    return RedirectResponse(f"/tenants/{pk}/settings", status_code=303)
+
+
+@router.post("/protected")
+async def protected_add(request: Request, pk: int, upn: str = Form(...), note: str = Form(""),
+                        user=Depends(auth.require_admin)):
+    tenant = db.get_tenant(pk)
+    db.add_protected(pk, upn, note)
+    db.audit(user["upn"], "tenant.protect", "ok", tenant=tenant["domain"], target=upn.lower(), detail=note)
+    flash(request, f"{upn} is now protected from technicians.", "ok")
+    return RedirectResponse(f"/tenants/{pk}/settings", status_code=303)
+
+
+@router.post("/protected/remove")
+async def protected_remove(request: Request, pk: int, upn: str = Form(...), user=Depends(auth.require_admin)):
+    tenant = db.get_tenant(pk)
+    db.remove_protected(pk, upn)
+    db.audit(user["upn"], "tenant.unprotect", "ok", tenant=tenant["domain"], target=upn)
+    flash(request, f"{upn} removed from the protected list.", "ok")
     return RedirectResponse(f"/tenants/{pk}/settings", status_code=303)

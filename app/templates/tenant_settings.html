@@ -5,6 +5,10 @@
 <h1>Settings for {{ tenant.name }}</h1>
 <form method="post">
 <section class="card">
+  <h2>Visibility</h2>
+  <label class="check"><input type="checkbox" name="admin_only" {% if tenant.admin_only %}checked{% endif %}> <strong>Admins only</strong>: hide this tenant from technicians completely</label>
+</section>
+<section class="card">
   <h2>Billing</h2>
   <p class="muted">How this client buys Microsoft 365. Direct-billed clients get a link to buy seats in their admin center when a license runs out.</p>
   <label class="check"><input type="radio" name="billing" value="csp" {% if tenant.billing != "direct" %}checked{% endif %}> CSP (through you or your distributor)</label>
@@ -36,4 +40,26 @@
 </section>
 <p><button>Save settings</button></p>
 </form>
+
+<section class="card">
+  <h2>Protected accounts</h2>
+  <p class="muted">Technicians can view these accounts but can't change them. Accounts holding any Entra admin role
+  (Global Admin, User Admin, Exchange Admin and so on) are protected automatically and don't need to be listed here.</p>
+  <table>
+    <thead><tr><th>Account</th><th>Note</th><th></th></tr></thead>
+    <tbody>
+    {% for p in protected %}
+      <tr><td>{{ p.upn }}</td><td>{{ p.note or "" }}</td>
+        <td><form method="post" action="/tenants/{{ tenant.id }}/protected/remove"><input type="hidden" name="upn" value="{{ p.upn }}"><button class="link danger">Remove</button></form></td></tr>
+    {% else %}
+      <tr><td colspan="3" class="muted">No extra accounts listed.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <form method="post" action="/tenants/{{ tenant.id }}/protected" class="inline" style="margin-top:12px">
+    <input name="upn" placeholder="owner@{{ tenant.domain }}" required>
+    <input name="note" placeholder="Why (optional), e.g. Owner">
+    <button>Protect account</button>
+  </form>
+</section>
 {% endblock %}
