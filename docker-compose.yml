@@ -9,7 +9,7 @@ services:
       - "127.0.0.1:8080:8080"   # local only; put a reverse proxy in front before exposing it
     volumes:
       - portal-data:/data
-      - ./certs:/certs:ro
+      - ${CERTS_DIR:-./certs}:/certs:ro   # host folder holding portal.crt and portal.key
 
 volumes:
   portal-data:
