@@ -27,6 +27,13 @@ def render(request: Request, name: str, **ctx):
         from .auth import role_for
         u = request.session.get("user")
         ctx["user"] = {**u, "is_admin": role_for(u["upn"]) == "admin"} if u else None
+    if ctx["user"] and "nav_tenants" not in ctx:
+        try:
+            ctx["nav_tenants"] = visible_tenants(ctx["user"])
+        except Exception:
+            ctx["nav_tenants"] = []
+    pk = request.path_params.get("pk")
+    ctx.setdefault("current_tenant_id", int(pk) if pk and str(pk).isdigit() else None)
     ctx["flashes"] = request.session.pop("flash", [])
     return templates.TemplateResponse(request, name, ctx)
 

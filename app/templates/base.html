@@ -7,19 +7,42 @@
   <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
-  <header>
-    <a class="brand" href="/">M365 Portal</a> <span class="version" title="Portal version">v{{ version }}</span>
+  {% set path = request.url.path %}
+  <header class="topbar">
+    <a class="brand" href="/"><span class="logo">M</span>M365 Portal</a>
+    <span class="version" title="Portal version">v{{ version }}</span>
     {% if user %}
-    <nav>
-      <a href="/">Dashboard</a>
-      {% if user.is_admin %}
-      <a href="/tenants">Tenants</a>
-      <a href="/portal-users">Portal users</a>
-      <a href="/digest">Digest</a>
-      <a href="/audit">Audit log</a>
+    <nav class="mainnav">
+      <a href="/" class="{{ 'active' if path == '/' }}">Dashboard</a>
+      {% if nav_tenants %}
+      <select class="switcher" data-tenant-switcher aria-label="Jump to tenant">
+        <option value="">{{ "Jump to tenant…" if not current_tenant_id }}</option>
+        {% for t in nav_tenants if t.tenant_id %}
+        <option value="{{ t.id }}" {% if t.id == current_tenant_id %}selected{% endif %}>{{ t.name }}</option>
+        {% endfor %}
+      </select>
       {% endif %}
     </nav>
-    <span class="who">{{ user.name }} ({{ "Admin" if user.is_admin else "Technician" }}) · <a href="/logout">Sign out</a></span>
+    <div class="right">
+      {% if user.is_admin %}
+      <details class="menu">
+        <summary title="Admin" class="{{ 'active' if path.startswith(('/tenants', '/portal-users', '/digest', '/audit')) and not current_tenant_id }}">⚙ Admin</summary>
+        <div class="menu-list">
+          <a href="/tenants">Tenants</a>
+          <a href="/portal-users">Portal users</a>
+          <a href="/digest">Weekly digest</a>
+          <a href="/audit">Audit log</a>
+        </div>
+      </details>
+      {% endif %}
+      <details class="menu">
+        <summary><span class="avatar">{{ (user.name or "?")[:1] }}</span>{{ user.name }}</summary>
+        <div class="menu-list">
+          <span class="muted small">{{ user.upn }}<br>{{ "Admin" if user.is_admin else "Technician" }}</span>
+          <a href="/logout">Sign out</a>
+        </div>
+      </details>
+    </div>
     {% endif %}
   </header>
   <main>
@@ -27,5 +50,6 @@
     {% block content %}{% endblock %}
   </main>
   <script src="/static/picker.js"></script>
+  <script src="/static/nav.js"></script>
 </body>
 </html>

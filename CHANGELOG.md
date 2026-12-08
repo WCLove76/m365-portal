@@ -2,6 +2,16 @@
 
 The version shows next to "M365 Portal" in the header and at `/healthz`.
 
+## 0.12.0 — UI cleanup
+- New top bar: tenant switcher (keeps you on the same section), admin pages under **⚙ Admin**, sign-out under your name.
+- Tenant pages use a tab bar that highlights where you are.
+- Calmer buttons: actions in lists are small and outlined; destructive buttons are outlined red and only fill on hover.
+  Solid red is kept for final confirms (Offboard, Delete user).
+- Lighter cards, table hover, softer severity badges.
+- Security → risky users: only flags from the last 30 days are Critical; older ones move to
+  "Old risk flags never cleared" with **Dismiss** / **Dismiss all**. Dates show as "4 years ago".
+  Dismiss needs Graph permission `IdentityRiskyUser.ReadWrite.All` (then Re-consent).
+
 ## 0.11.1
 - Group picker redesigned: grouped by type, searchable, "show selected only", selected count. Used in New user defaults, New user, and Add to groups.
 - Checkboxes no longer get squeezed by text-input styling.

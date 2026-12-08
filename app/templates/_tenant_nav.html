@@ -1,8 +1,17 @@
-<p class="crumbs"><a href="/tenants/{{ tenant.id }}/users">{{ tenant.name }}</a> ·
-  <a href="/tenants/{{ tenant.id }}/users">Users</a> ·
-  <a href="/tenants/{{ tenant.id }}/users/new">New user</a> ·
-  <a href="/tenants/{{ tenant.id }}/message-trace">Message trace</a> ·
-  <a href="/tenants/{{ tenant.id }}/security">Security</a> ·
-  <a href="/tenants/{{ tenant.id }}">Licenses</a> ·
-  {% if data_check_on(tenant.id) %}<a href="/tenants/{{ tenant.id }}/data-check">User data check</a> · {% endif %}
-  {% if user and user.is_admin %}<a href="/tenants/{{ tenant.id }}/settings">Settings</a>{% endif %}</p>
+{% set base = "/tenants/" ~ tenant.id %}
+{% set p = request.url.path %}
+{% set tabs = [
+  ("Users", base ~ "/users", p.startswith(base ~ "/users") and not p.startswith(base ~ "/users/new")),
+  ("New user", base ~ "/users/new", p.startswith(base ~ "/users/new")),
+  ("Message trace", base ~ "/message-trace", p.startswith(base ~ "/message-trace")),
+  ("Security", base ~ "/security", p.startswith(base ~ "/security")),
+  ("Licenses", base, p == base or p.startswith(base ~ "/licenses")),
+] %}
+{% if data_check_on(tenant.id) %}{% set tabs = tabs + [("Data check", base ~ "/data-check", p.startswith(base ~ "/data-check"))] %}{% endif %}
+{% if user and user.is_admin %}{% set tabs = tabs + [("Settings", base ~ "/settings", p.startswith(base ~ "/settings"))] %}{% endif %}
+<div class="tenantbar">
+  <a class="tenant-name" href="{{ base }}/users">{{ tenant.name }}</a>
+  <nav class="tabs">
+    {% for label, href, on in tabs %}<a href="{{ href }}" class="{{ 'active' if on }}">{{ label }}</a>{% endfor %}
+  </nav>
+</div>

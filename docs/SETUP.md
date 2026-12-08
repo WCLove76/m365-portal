@@ -45,7 +45,7 @@ After it's created:
      - `Directory.Read.All` (groups, roles, managers)
      - `AuditLog.Read.All` (last sign-in times, MFA registration)
      - `Policy.Read.All` (security defaults and Conditional Access, read-only)
-     - `IdentityRiskyUser.Read.All` (risky users, needs Entra ID P2)
+     - `IdentityRiskyUser.ReadWrite.All` (view and dismiss risky users, needs Entra ID P2)
      - `SecurityEvents.Read.All` (Secure Score)
      - `GroupMember.ReadWrite.All` (add and remove group and Teams members)
      - `UserAuthenticationMethod.ReadWrite.All` (view and reset MFA methods, Temporary Access Pass)

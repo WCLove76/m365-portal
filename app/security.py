@@ -14,6 +14,7 @@ from .web import connected_tenant, flash, render, templates
 router = APIRouter(prefix="/tenants/{pk}")
 
 STALE_DAYS = 90
+RISK_RECENT_DAYS = 30
 GA_ROLE = "Global Administrator"
 MICROSOFT_TENANTS = {"f8cdef31-a31e-4b4a-93e4-5f571e91255a", "72f988bf-86f1-41af-91ab-2d7cd011db47"}
 # Delegated scopes that let an app read or send mail, or read and write files, as the user.
@@ -41,6 +42,28 @@ def _license_note(e: GraphError) -> str:
     if e.status == 403:
         return "Permission missing. Click Re-consent on the Tenants page (needs a client Global Admin)."
     return msg
+
+
+def _parse_dt(v):
+    if not v:
+        return None
+    try:
+        return datetime.fromisoformat(v[:19]).replace(tzinfo=timezone.utc)
+    except ValueError:
+        return None
+
+
+def _ago(when, now):
+    if not when:
+        return "at an unknown date"
+    days = (now - when).days
+    if days < 1:
+        return "today"
+    if days < 60:
+        return f"{days} day{'s' if days != 1 else ''} ago"
+    if days < 730:
+        return f"{days // 30} months ago"
+    return f"{days // 365} years ago ({when:%b %Y})"
 
 
 async def _try(coro):
@@ -126,13 +149,29 @@ async def run_checks(tenant) -> dict:
     if risky_err:
         findings.append(unavailable("Risky users", _license_note(risky_err)))
     elif risky:
-        findings.append(finding("critical", "Users flagged as at risk",
-            "Microsoft thinks these accounts may be compromised (leaked credentials, impossible travel, etc.). "
-            "Sign them out and reset the password.",
-            [item(by_id.get(r["id"], {"id": r["id"], "userPrincipalName": r.get("userPrincipalName"),
-                                      "displayName": r.get("userDisplayName")}),
-                  f"{r.get('riskLevel', '')} risk, {(r.get('riskLastUpdatedDateTime') or '')[:10]}") for r in risky],
-            action="compromised"))
+        now = datetime.now(timezone.utc)
+
+        def risk_item(r):
+            u = by_id.get(r["id"], {"id": r["id"], "userPrincipalName": r.get("userPrincipalName"),
+                                    "displayName": r.get("userDisplayName")})
+            when = _parse_dt(r.get("riskLastUpdatedDateTime"))
+            it = item(u, f"{r.get('riskLevel', '')} risk, flagged {_ago(when, now)}")
+            it["when"] = when
+            return it
+        items = sorted((risk_item(r) for r in risky), key=lambda i: i["when"] or now, reverse=True)
+        recent_cut = now - timedelta(days=RISK_RECENT_DAYS)
+        recent = [i for i in items if i["when"] and i["when"] >= recent_cut]
+        stale = [i for i in items if not (i["when"] and i["when"] >= recent_cut)]
+        if recent:
+            findings.append(finding("critical", "Users flagged as at risk",
+                f"Microsoft flagged these accounts in the last {RISK_RECENT_DAYS} days (leaked credentials, "
+                "impossible travel, etc.). Investigate, sign them out and reset the password, then dismiss the flag.",
+                recent, action="compromised"))
+        if stale:
+            findings.append(finding("cleanup", "Old risk flags never cleared",
+                f"Flagged more than {RISK_RECENT_DAYS} days ago and never dismissed. If the password has been "
+                "changed since, dismiss them so new alerts stand out.",
+                stale, action="dismiss_risk"))
     else:
         findings.append(finding("ok", "Risky users", "No users are currently flagged as at risk."))
 
@@ -272,4 +311,22 @@ async def remove_forwarding(request: Request, pk: int, uid: str, user=Depends(au
     except exo.ExoError as e:
         db.audit(user["upn"], "exchange.remove_forwarding", "failed", tenant=tenant["domain"], target=upn, detail=str(e))
         flash(request, f"Removing forwarding failed: {e}", "error")
+    return RedirectResponse(f"/tenants/{pk}/security", status_code=303)
+
+
+@router.post("/security/dismiss-risk")
+async def dismiss_risk(request: Request, pk: int, uids: list[str] = Form(...), user=Depends(auth.current_user)):
+    """Tell Identity Protection these users are no longer at risk (needs IdentityRiskyUser.ReadWrite.All)."""
+    tenant = connected_tenant(pk, user)
+    g = GraphClient(tenant["tenant_id"])
+    uids = [u for u in uids if u][:60]
+    try:
+        await g.request("POST", "/identityProtection/riskyUsers/dismiss", json={"userIds": uids})
+        db.audit(user["upn"], "security.dismiss_risk", "ok", tenant=tenant["domain"], detail=f"{len(uids)} user(s)")
+        flash(request, f"Dismissed the risk flag on {len(uids)} user{'s' if len(uids) != 1 else ''}.", "ok")
+    except GraphError as e:
+        db.audit(user["upn"], "security.dismiss_risk", "failed", tenant=tenant["domain"], detail=e.message)
+        msg = ("The app needs the IdentityRiskyUser.ReadWrite.All permission (then Re-consent)."
+               if e.status == 403 else e.message)
+        flash(request, f"Dismiss failed: {msg}", "error")
     return RedirectResponse(f"/tenants/{pk}/security", status_code=303)

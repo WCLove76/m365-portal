@@ -25,6 +25,6 @@
   <label class="check"><input type="checkbox" name="remove_licenses" checked> Remove licenses (kept automatically if the mailbox is over 50 GB, on hold, or didn't convert)</label>
 
   <p class="muted">Not covered yet: OneDrive files. Give the manager access from the Microsoft 365 admin center (Users → the user → OneDrive) within 30 days of deleting the account.</p>
-  <p><button class="danger-bg">Offboard {{ target.displayName }}</button> <a href="/tenants/{{ tenant.id }}/users/{{ target.id }}">Cancel</a></p>
+  <p><button class="danger-solid">Offboard {{ target.displayName }}</button> <a href="/tenants/{{ tenant.id }}/users/{{ target.id }}">Cancel</a></p>
 </form>
 {% endblock %}
