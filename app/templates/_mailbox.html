@@ -1,0 +1,32 @@
+{% if error %}
+  <p class="error">{{ error }}</p>
+{% elif not mailbox %}
+  <p class="muted">This user has no Exchange mailbox.</p>
+{% else %}
+  {% set shared = mailbox.type == "SharedMailbox" %}
+  <p><strong>{{ "Shared mailbox" if shared else ("User mailbox" if mailbox.type == "UserMailbox" else mailbox.type) }}</strong>
+     · {{ mailbox.primarySmtp }}{% if mailbox.sizeText %} · {{ mailbox.sizeText }}{% endif %}
+     {% if mailbox.archive == "Active" %} · Archive on{% endif %}
+     {% if mailbox.litigationHold %} · <span class="warn">Litigation hold</span>{% endif %}</p>
+  {% if mailbox.type == "UserMailbox" %}
+  <form method="post" action="/tenants/{{ tenant.id }}/users/{{ target.id }}/mailbox-type" class="inline-box">
+    <input type="hidden" name="type" value="Shared">
+    <strong>Convert to shared mailbox</strong>
+    <p class="muted">Typical offboarding: others keep access to the mail, and the license can be reused.</p>
+    <label class="check"><input type="checkbox" name="block_signin" {% if target.accountEnabled %}checked{% endif %}> Block sign-in and sign out everywhere</label>
+    {% if mailbox.sizeBytes and mailbox.sizeBytes > limit or mailbox.litigationHold %}
+      <p class="warn">Over 50 GB or on hold: it will still need an Exchange license after converting.</p>
+    {% else %}
+      <label class="check"><input type="checkbox" name="remove_licenses" checked> Remove licenses afterwards</label>
+    {% endif %}
+    <button onclick="return confirm('Convert {{ target.userPrincipalName }} to a shared mailbox?')">Convert to shared</button>
+  </form>
+  {% elif shared %}
+  <form method="post" action="/tenants/{{ tenant.id }}/users/{{ target.id }}/mailbox-type" class="inline-box">
+    <input type="hidden" name="type" value="Regular">
+    <strong>Convert to user mailbox</strong>
+    <p class="muted">Assign an Exchange license within 30 days or the mailbox becomes inaccessible.</p>
+    <button onclick="return confirm('Convert this shared mailbox back to a user mailbox?')">Convert to user mailbox</button>
+  </form>
+  {% endif %}
+{% endif %}

@@ -70,7 +70,7 @@ Open http://localhost:8080 and sign in.
 
 Then, in **the client's** Entra admin center → **Roles and administrators**, assign these roles to the **M365 Portal** enterprise app:
 - **User Administrator** — required for password resets and some user changes.
-- **Exchange Administrator** — required for step 3 Exchange tasks.
+- **Exchange Administrator** — required for message trace and mailbox conversion. Role changes can take up to an hour to apply in Exchange.
 
 (Search for the app by name under *Select member(s)*.)
 

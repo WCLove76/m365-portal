@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Message trace · {{ tenant.name }}{% endblock %}
+{% block content %}
+{% include "_tenant_nav.html" %}
+<h1>Message trace</h1>
+<form method="get" class="card grid" onsubmit="this.querySelector('button').textContent='Searching… (can take 20–30 seconds)'">
+  <input type="hidden" name="run" value="1">
+  <label>Sender <input name="sender" value="{{ sender }}" placeholder="someone@example.com"></label>
+  <label>Recipient <input name="recipient" value="{{ recipient }}" placeholder="user@{{ tenant.domain }}"></label>
+  <label>Subject contains <input name="subject" value="{{ subject }}"></label>
+  <label>Time range
+    <select name="hours">{% for v, l in ranges %}<option value="{{ v }}" {% if v == hours %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
+  <label>Status
+    <select name="status">{% for s in statuses %}<option value="{{ s }}" {% if s == status %}selected{% endif %}>{{ s or "Any" }}</option>{% endfor %}</select></label>
+  <div class="full"><button>Search</button> <span class="muted">Up to 1,000 results. Wildcards like *@example.com work in sender and recipient.</span></div>
+</form>
+{% if error %}<p class="flash error">{{ error }}</p>{% endif %}
+{% if rows is not none %}
+<section class="card">
+  <p class="muted">{{ rows|length }} messages{% if rows|length >= 1000 %} (limit reached, narrow the search){% endif %}</p>
+  <table>
+    <thead><tr><th>Received</th><th>Sender</th><th>Recipient</th><th>Subject</th><th>Status</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr>
+        <td class="mono"><time datetime="{{ r.received }}">{{ r.received[:16].replace("T", " ") }} UTC</time></td>
+        <td>{{ r.sender }}</td>
+        <td>{{ r.recipient }}</td>
+        <td><a href="/tenants/{{ tenant.id }}/message-trace/detail?traceId={{ r.traceId|urlencode }}&recipient={{ r.recipient|urlencode }}&sender={{ r.sender|urlencode }}&subject={{ (r.subject or '')|urlencode }}">{{ r.subject or "(no subject)" }}</a></td>
+        <td class="{% if r.status == 'Delivered' %}ok{% elif r.status in ('Failed','Quarantined','FilteredAsSpam') %}error{% else %}warn{% endif %}">{{ r.status }}</td>
+      </tr>
+    {% else %}
+      <tr><td colspan="5" class="muted">No messages found.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endif %}
+{% include "_localtime.html" %}
+{% endblock %}

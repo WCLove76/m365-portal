@@ -43,6 +43,16 @@
 </section>
 
 <section class="card">
+  <h2>Mailbox</h2>
+  <div id="mailbox"><p class="muted">Loading mailbox details from Exchange… (can take 15–20 seconds)</p></div>
+  <script>
+    fetch("/tenants/{{ tenant.id }}/users/{{ target.id }}/mailbox").then(r => r.text())
+      .then(h => document.getElementById("mailbox").innerHTML = h)
+      .catch(() => document.getElementById("mailbox").innerHTML = '<p class="error">Could not load mailbox details.</p>');
+  </script>
+</section>
+
+<section class="card">
   <h2>Licenses</h2>
   <form method="post" action="{{ target.id }}/licenses">
     {% for id, s in skus.items() %}

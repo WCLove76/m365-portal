@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Message details · {{ tenant.name }}{% endblock %}
+{% block content %}
+{% include "_tenant_nav.html" %}
+<h1>{{ subject or "(no subject)" }}</h1>
+<p class="muted">From {{ sender }} to {{ recipient }} · <a href="javascript:history.back()">Back to results</a></p>
+{% if error %}<p class="flash error">{{ error }}</p>{% endif %}
+<section class="card">
+  <table>
+    <thead><tr><th>Time</th><th>Event</th><th>Action</th><th>Detail</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr><td class="mono"><time datetime="{{ r.date }}">{{ r.date[:19].replace("T", " ") }} UTC</time></td>
+          <td>{{ r.event }}</td><td>{{ r.action or "" }}</td><td>{{ r.detail }}</td></tr>
+    {% else %}
+      <tr><td colspan="4" class="muted">No events.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% include "_localtime.html" %}
+{% endblock %}

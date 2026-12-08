@@ -2,12 +2,12 @@
 
 A small self-hosted portal for managing client Microsoft 365 tenants from one place.
 
-**Status:** steps 1 and 2 done — sign-in, tenant onboarding, user management, and the user data check.
+**Status:** steps 1–3 done — sign-in, tenant onboarding, user management, user data check, message trace and shared mailbox conversion.
 
 ## Roadmap
 1. **Foundations** — sign-in, tenant connections, Docker deployment. ✅
 2. **User management** — create, edit, block, delete, reset password, sign out everywhere, licenses, and a user data check for CodeTwo signature fields. ✅
-3. **Exchange tasks** — message trace, convert to shared mailbox, and similar.
+3. **Exchange tasks** — message trace with per-message details, convert to shared (with optional block sign-in and license removal) and back. Runs through PowerShell (ExchangeOnlineManagement) inside the container. ✅
 4. **Safety and polish** — confirmations, roles, richer audit log.
 
 ## How it connects

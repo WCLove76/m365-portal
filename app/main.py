@@ -7,7 +7,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 
-from . import auth, db, users
+from . import auth, db, exchange, users
 from .config import get_settings
 from .credentials import certificate_expiry
 from .graph import GraphError, tenant_summary
@@ -26,6 +26,7 @@ app.add_middleware(
 )
 app.mount("/static", StaticFiles(directory=BASE / "static"), name="static")
 app.include_router(users.router)
+app.include_router(exchange.router)
 
 
 @app.on_event("startup")

@@ -1,0 +1,115 @@
+"""Step 3: Exchange tasks (message trace, mailbox type)."""
+from datetime import datetime, timedelta, timezone
+
+from fastapi import APIRouter, Depends, Form, Request
+from fastapi.responses import HTMLResponse, RedirectResponse
+
+from . import auth, db, exo
+from .graph import GraphClient, GraphError
+from .web import connected_tenant, flash, render, templates
+
+router = APIRouter(prefix="/tenants/{pk}")
+
+RANGES = [("1", "Last hour"), ("6", "Last 6 hours"), ("24", "Last 24 hours"), ("48", "Last 2 days"),
+          ("168", "Last 7 days"), ("240", "Last 10 days")]
+STATUSES = ["", "Delivered", "Failed", "Pending", "Quarantined", "FilteredAsSpam", "Expanded", "GettingStatus"]
+SHARED_LIMIT_BYTES = 50 * 1024**3  # shared mailboxes over 50 GB need a license
+
+
+# ---------- message trace ----------
+
+@router.get("/message-trace")
+async def message_trace(request: Request, pk: int, sender: str = "", recipient: str = "", subject: str = "",
+                        status: str = "", hours: str = "48", run: str = "", user=Depends(auth.current_user)):
+    tenant = connected_tenant(pk)
+    ctx = dict(tenant=tenant, sender=sender, recipient=recipient, subject=subject, status=status,
+               hours=hours, ranges=RANGES, statuses=STATUSES, rows=None, error=None)
+    if run:
+        end = datetime.now(timezone.utc)
+        start = end - timedelta(hours=min(int(hours or 48), 240))
+        try:
+            rows = await exo.run(tenant["tenant_id"], "messageTrace", start=start.isoformat(), end=end.isoformat(),
+                                 sender=sender.strip(), recipient=recipient.strip(), subject=subject.strip(),
+                                 status=status, resultSize=1000)
+            ctx["rows"] = sorted(rows or [], key=lambda r: r["received"], reverse=True)
+            db.audit(user["upn"], "exchange.message_trace", "ok", tenant=tenant["domain"],
+                     detail=f"sender={sender} recipient={recipient} subject={subject} hours={hours}")
+        except exo.ExoError as e:
+            ctx["error"] = str(e)
+    return render(request, "message_trace.html", **ctx)
+
+
+@router.get("/message-trace/detail")
+async def message_trace_detail(request: Request, pk: int, traceId: str, recipient: str, sender: str = "",
+                               subject: str = "", user=Depends(auth.current_user)):
+    tenant = connected_tenant(pk)
+    rows, error = None, None
+    try:
+        rows = await exo.run(tenant["tenant_id"], "messageTraceDetail", traceId=traceId, recipient=recipient)
+    except exo.ExoError as e:
+        error = str(e)
+    return render(request, "message_trace_detail.html", tenant=tenant, rows=rows or [], error=error,
+                  recipient=recipient, sender=sender, subject=subject)
+
+
+# ---------- mailbox on the user page ----------
+
+@router.get("/users/{uid}/mailbox", response_class=HTMLResponse)
+async def mailbox_fragment(request: Request, pk: int, uid: str, user=Depends(auth.current_user)):
+    tenant = connected_tenant(pk)
+    target = await GraphClient(tenant["tenant_id"]).get(
+        f"/users/{uid}", params={"$select": "id,userPrincipalName,assignedLicenses,accountEnabled"})
+    mailbox, error = None, None
+    try:
+        mailbox = await exo.run(tenant["tenant_id"], "getMailbox", identity=target["userPrincipalName"])
+    except exo.ExoError as e:
+        error = str(e)
+    return templates.TemplateResponse(request, "_mailbox.html", dict(
+        tenant=tenant, target=target, mailbox=mailbox, error=error, limit=SHARED_LIMIT_BYTES))
+
+
+@router.post("/users/{uid}/mailbox-type")
+async def mailbox_type(request: Request, pk: int, uid: str, type: str = Form(...),
+                       user=Depends(auth.current_user)):
+    tenant = connected_tenant(pk)
+    form = await request.form()
+    g = GraphClient(tenant["tenant_id"])
+    target = await g.get(f"/users/{uid}", params={"$select": "id,userPrincipalName,licenseAssignmentStates"})
+    upn = target["userPrincipalName"]
+    want = "Shared" if type == "Shared" else "Regular"
+    try:
+        before = await exo.run(tenant["tenant_id"], "getMailbox", identity=upn)
+        await exo.run(tenant["tenant_id"], "setMailboxType", identity=upn, type=want)
+    except exo.ExoError as e:
+        db.audit(user["upn"], "exchange.mailbox_type", "failed", tenant=tenant["domain"], target=upn, detail=str(e))
+        flash(request, f"Mailbox conversion failed: {e}", "error")
+        return RedirectResponse(f"/tenants/{pk}/users/{uid}", status_code=303)
+    db.audit(user["upn"], "exchange.mailbox_type", "ok", tenant=tenant["domain"], target=upn, detail=want)
+    flash(request, f"Mailbox converted to {'shared' if want == 'Shared' else 'a regular user mailbox'}.", "ok")
+
+    if want == "Shared" and form.get("block_signin") == "on":
+        try:
+            await g.request("PATCH", f"/users/{uid}", json={"accountEnabled": False})
+            await g.request("POST", f"/users/{uid}/revokeSignInSessions")
+            db.audit(user["upn"], "user.disable", "ok", tenant=tenant["domain"], target=upn, detail="with shared conversion")
+            flash(request, "Sign-in blocked and sessions revoked.", "ok")
+        except GraphError as e:
+            flash(request, f"Block sign-in failed: {e.message}", "error")
+
+    if want == "Shared" and form.get("remove_licenses") == "on":
+        too_big = (before or {}).get("sizeBytes") and before["sizeBytes"] > SHARED_LIMIT_BYTES
+        on_hold = (before or {}).get("litigationHold")
+        direct = [s["skuId"] for s in target.get("licenseAssignmentStates", []) if not s.get("assignedByGroup")]
+        if too_big or on_hold:
+            flash(request, "Licenses kept: shared mailboxes over 50 GB or on litigation hold still need an "
+                           "Exchange license.", "error")
+        elif direct:
+            try:
+                await g.request("POST", f"/users/{uid}/assignLicense",
+                                json={"addLicenses": [], "removeLicenses": direct})
+                db.audit(user["upn"], "user.license", "ok", tenant=tenant["domain"], target=upn,
+                         detail=f"removed {len(direct)} after shared conversion")
+                flash(request, f"Removed {len(direct)} license(s). They're free for someone else now.", "ok")
+            except GraphError as e:
+                flash(request, f"License removal failed: {e.message}", "error")
+    return RedirectResponse(f"/tenants/{pk}/users/{uid}", status_code=303)
