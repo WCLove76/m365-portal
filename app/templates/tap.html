@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block content %}
+{% include "_tenant_nav.html" %}
+<h1>Temporary Access Pass</h1>
+<section class="card">
+  <p><strong>{{ target.displayName }}</strong> · {{ target.userPrincipalName }}</p>
+  <p>Pass (shown once):</p>
+  <p><code class="password" id="pw">{{ tap.temporaryAccessPass }}</code>
+     <button type="button" onclick="navigator.clipboard.writeText(document.getElementById('pw').textContent);this.textContent='Copied'">Copy</button></p>
+  <p class="muted">Valid for {{ (tap.lifetimeInMinutes // 60) }} hour(s). They sign in with their email and this pass instead of a password,
+  then go to <strong>https://aka.ms/mysecurityinfo</strong> to set up Microsoft Authenticator on the new phone.</p>
+  <p><a href="/tenants/{{ tenant.id }}/users/{{ target.id }}/investigate#mfa">Back</a></p>
+</section>
+{% endblock %}

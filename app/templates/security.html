@@ -32,6 +32,7 @@
           <form method="post" action="/tenants/{{ tenant.id }}/users/{{ i.uid }}/reset-password">
             <input type="hidden" name="force_change" value="on"><input type="hidden" name="revoke" value="on">
             <button class="danger-bg" onclick="return confirm('Sign {{ i.upn }} out everywhere and reset their password?')">Sign out + reset password</button></form>
+          <a href="/tenants/{{ tenant.id }}/users/{{ i.uid }}/investigate">Investigate</a>
         {% elif i.uid and f.action == "remove_licenses" %}
           <form method="post" action="/tenants/{{ tenant.id }}/users/{{ i.uid }}/remove-licenses">
             <input type="hidden" name="next" value="{{ here }}">

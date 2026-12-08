@@ -48,6 +48,7 @@ After it's created:
      - `IdentityRiskyUser.Read.All` (risky users, needs Entra ID P2)
      - `SecurityEvents.Read.All` (Secure Score)
      - `GroupMember.ReadWrite.All` (add and remove group and Teams members)
+     - `UserAuthenticationMethod.ReadWrite.All` (view and reset MFA methods, Temporary Access Pass)
    - **APIs my organization uses → Office 365 Exchange Online → Application:**
      - `Exchange.ManageAsApp` (Exchange tasks in step 3)
 

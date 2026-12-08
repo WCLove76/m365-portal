@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}Investigate {{ target.displayName }}{% endblock %}
+{% block content %}
+{% include "_tenant_nav.html" %}
+<h1>Investigate {{ target.displayName }}</h1>
+<p class="muted">{{ target.userPrincipalName }} · {% if target.accountEnabled %}<span class="ok">Sign-in allowed</span>{% else %}<span class="warn">Sign-in blocked</span>{% endif %}
+ · <a href="/tenants/{{ tenant.id }}/users/{{ target.id }}">Back to user</a></p>
+{% if protected_reason and not can_edit %}<p class="flash error">🔒 Protected account ({{ protected_reason }}). View only.</p>{% endif %}
+
+{% if can_edit %}
+<section class="card sev-critical">
+  <h2>Think this account is compromised?</h2>
+  <p>Sign them out everywhere and set a new password now, then check the inbox rules, MFA methods and sign-ins below for anything the attacker left behind.</p>
+  <form method="post" action="/tenants/{{ tenant.id }}/users/{{ target.id }}/reset-password" class="inline">
+    <input type="hidden" name="force_change" value="on"><input type="hidden" name="revoke" value="on">
+    <button class="danger-bg" onclick="return confirm('Sign {{ target.userPrincipalName }} out everywhere and reset the password?')">Sign out everywhere + reset password</button>
+  </form>
+</section>
+{% endif %}
+
+<section class="card">
+  <h2>Inbox rules</h2>
+  <div id="rules"><p class="muted">Loading from Exchange… (15–20 seconds)</p></div>
+  <script>
+    fetch("/tenants/{{ tenant.id }}/users/{{ target.id }}/inbox-rules").then(r => r.text())
+      .then(h => document.getElementById("rules").innerHTML = h)
+      .catch(() => document.getElementById("rules").innerHTML = '<p class="error">Could not load inbox rules.</p>');
+  </script>
+</section>
+
+<section class="card" id="mfa">
+  <h2>MFA methods</h2>
+  {% if methods_err %}<p class="error">{{ methods_err }}</p>
+  {% else %}
+  <form method="post" action="/tenants/{{ tenant.id }}/users/{{ target.id }}/mfa/remove">
+  <table><thead><tr><th></th><th>Method</th><th>Detail</th><th>Added</th></tr></thead><tbody>
+  {% for m in methods %}
+    <tr><td>{% if m.segment and can_edit %}<input type="checkbox" name="methods" value="{{ m.id }}">{% endif %}</td>
+        <td>{{ m.name }}</td><td class="muted">{{ m.detail }}</td><td class="muted">{{ m.created }}</td></tr>
+  {% endfor %}
+  </tbody></table>
+  <p class="muted">A method added recently that the user doesn't recognise is a red flag: attackers register their own phone to keep access.</p>
+  {% if can_edit %}
+    <label class="check"><input type="checkbox" name="revoke" checked> Also sign out everywhere</label>
+    <button onclick="return confirm('Remove the selected MFA methods? The user will have to set MFA up again.')">Remove selected (reset MFA)</button>
+  {% endif %}
+  </form>
+  {% if can_edit %}
+  <form method="post" action="/tenants/{{ tenant.id }}/users/{{ target.id }}/mfa/tap" class="inline" style="margin-top:14px">
+    <strong>New phone?</strong> Give them a Temporary Access Pass valid for
+    <select name="hours"><option value="1">1 hour</option><option value="4">4 hours</option><option value="8">8 hours</option></select>
+    <button>Create pass</button>
+  </form>
+  {% endif %}
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>Recent sign-ins</h2>
+  {% if signin_err %}<p class="muted">Sign-in logs unavailable: {{ signin_err }}</p>
+  {% elif not signins %}<p class="muted">No sign-ins in the last 30 days.</p>
+  {% else %}
+  <p class="muted">Last {{ signins|length }}. Highlighted: outside {{ home }}, or legacy apps that skip MFA.</p>
+  <table><thead><tr><th>When</th><th>Result</th><th>Where</th><th>App</th><th>Client</th><th>IP</th></tr></thead><tbody>
+  {% for s in signins %}
+    <tr class="{% if s.foreign or s.legacy %}flagrow{% endif %}">
+      <td class="mono"><time datetime="{{ s.time }}">{{ (s.time or '')[:16].replace('T', ' ') }}</time></td>
+      <td>{% if s.ok %}<span class="ok">Success</span>{% else %}<span class="error">{{ s.reason }}</span>{% endif %}</td>
+      <td>{{ s.where }}{% if s.foreign %} <span class="tag lock">Foreign</span>{% endif %}</td>
+      <td>{{ s.app }}</td>
+      <td>{{ s.client }}{% if s.device %} · {{ s.device }}{% endif %}{% if s.legacy %} <span class="tag lock">Legacy</span>{% endif %}</td>
+      <td class="mono">{{ s.ip }}</td>
+    </tr>
+  {% endfor %}
+  </tbody></table>
+  {% endif %}
+</section>
+{% include "_localtime.html" %}
+{% endblock %}

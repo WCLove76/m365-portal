@@ -74,3 +74,4 @@ ul.oklist { list-style:none; padding:0; } ul.oklist li { margin:6px 0; }
 form.offboard h2 { margin-top:18px; }
 form.offboard .indent { margin-left:28px; display:block; width:calc(100% - 28px); max-width:520px; margin-bottom:6px; }
 textarea { padding:8px 10px; border:1px solid var(--line); border-radius:6px; font:inherit; }
+.flagrow { background:#fff8ec; } .small { font-size:13px; }

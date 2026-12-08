@@ -2,6 +2,15 @@
 
 The version shows next to "M365 Portal" in the header and at `/healthz`.
 
+## 0.9.0 — Compromise triage and MFA reset
+- **Investigate / MFA…** on every user page:
+  - One-click "sign out everywhere + reset password".
+  - Inbox rules with red flags (forwarding, deleting, moving to RSS/Archive, odd names); disable or delete them.
+  - Recent sign-ins with location, app and result; foreign countries and legacy (MFA-skipping) clients highlighted. Needs Entra ID P1.
+  - MFA methods with dates; remove selected methods to force re-registration (new phone), and issue a **Temporary Access Pass**.
+- Security page risky-user findings link straight to Investigate.
+- **New Graph permission** (re-consent each tenant): UserAuthenticationMethod.ReadWrite.All.
+
 ## 0.8.0 — Mailbox permissions
 - Mailbox panel shows who has Full Access, Send As and Send on Behalf, with Grant and Remove (Full Access can auto-add to Outlook).
   Works for user and shared mailboxes; respects protected accounts; audited.

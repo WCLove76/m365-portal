@@ -1,0 +1,21 @@
+{% if error %}<p class="error">{{ error }}</p>
+{% elif not rules %}<p class="ok">✓ No inbox rules.</p>
+{% else %}
+<table><tbody>
+{% for r in rules %}
+  <tr class="{% if r.flags %}flagrow{% endif %}">
+    <td><strong>{{ r.name or "(no name)" }}</strong>{% if not r.enabled %} <span class="tag">Disabled</span>{% endif %}
+      {% for f in r.flags %} <span class="tag lock">{{ f }}</span>{% endfor %}
+      <br><span class="muted small">{{ r.description }}</span></td>
+    <td class="actions">{% if can_edit %}
+      {% if r.enabled %}<form method="post" action="/tenants/{{ tenant.id }}/users/{{ target.id }}/inbox-rules/change">
+        <input type="hidden" name="rule" value="{{ r.id }}"><input type="hidden" name="op" value="disable"><button class="link">Disable</button></form>{% endif %}
+      <form method="post" action="/tenants/{{ tenant.id }}/users/{{ target.id }}/inbox-rules/change">
+        <input type="hidden" name="rule" value="{{ r.id }}"><input type="hidden" name="op" value="remove">
+        <button class="link danger" onclick="return confirm('Delete the rule {{ r.name }}?')">Delete</button></form>
+    {% endif %}</td>
+  </tr>
+{% endfor %}
+</tbody></table>
+<p class="muted">Classic attacker rules forward mail out, or move or delete messages (often to RSS Feeds or Archive) so the user doesn't see replies.</p>
+{% endif %}

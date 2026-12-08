@@ -22,6 +22,8 @@ try {
                                  'Remove-RecipientPermission', 'Set-Mailbox') }
         'setMailboxType'     { @('Set-Mailbox', 'Get-Mailbox') }
         'forwarding'         { @('Get-Mailbox', 'Get-AcceptedDomain') }
+        'inboxRules'         { @('Get-InboxRule') }
+        'disableInboxRule'   { @('Disable-InboxRule', 'Remove-InboxRule') }
         'removeForwarding'   { @('Set-Mailbox') }
         'addToDistributionGroups'      { @('Add-DistributionGroupMember') }
         'removeFromDistributionGroup'  { @('Remove-DistributionGroupMember') }
@@ -187,6 +189,26 @@ try {
                 'SendOnBehalf-remove' { Set-Mailbox -Identity $a.identity -GrantSendOnBehalfTo @{ Remove = $who } }
                 default { throw "Unknown permission change $($a.right) $($a.op)" }
             }
+            Out-Result @{ ok = $true; data = $null }
+        }
+        'inboxRules' {
+            $rules = @(Get-InboxRule -Mailbox $a.identity -IncludeHidden -ErrorAction Stop | ForEach-Object {
+                @{
+                    id          = "$($_.Identity)"
+                    name        = "$($_.Name)"
+                    enabled     = [bool]$_.Enabled
+                    description = "$($_.Description)".Trim()
+                    forwardTo   = @($_.ForwardTo + $_.ForwardAsAttachmentTo + $_.RedirectTo | Where-Object { $_ } | ForEach-Object { "$_" })
+                    delete      = [bool]$_.DeleteMessage -or [bool]$_.SoftDeleteMessage
+                    moveTo      = "$($_.MoveToFolder)"
+                    markRead    = [bool]$_.MarkAsRead
+                }
+            })
+            Out-Result @{ ok = $true; data = $rules }
+        }
+        'disableInboxRule' {
+            if ($a.remove) { Remove-InboxRule -Mailbox $a.identity -Identity $a.rule -Confirm:$false }
+            else { Disable-InboxRule -Mailbox $a.identity -Identity $a.rule -Confirm:$false }
             Out-Result @{ ok = $true; data = $null }
         }
         'removeForwarding' {

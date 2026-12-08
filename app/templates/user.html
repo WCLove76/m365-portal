@@ -9,13 +9,15 @@
   · Created {{ (target.createdDateTime or "")[:10] }}</p>
 {% if protected_reason %}<p class="flash {% if can_edit %}notice{% else %}error{% endif %}">🔒 Protected account: {{ protected_reason }}.
   {% if can_edit %}You're an admin, so you can still make changes. Technicians can only view it.{% else %}View only. Ask an admin to make changes.{% endif %}</p>{% endif %}
+{% if not can_edit %}<p><a href="/tenants/{{ tenant.id }}/users/{{ target.id }}/investigate">Investigate sign-ins and MFA (view only)</a></p>{% endif %}
 {% if wrong %}<p class="warn">Doesn't match the client standard: {% for f in wrong %}{{ labels[f] }} should be "{{ expected[f] }}"{% if not loop.last %}; {% endif %}{% endfor %}</p>{% endif %}
 {% if missing %}<p class="warn">Missing required data: {% for f in missing %}{{ labels[f] }}{% if not loop.last %}, {% endif %}{% endfor %}</p>{% endif %}
 
 {% if can_edit %}
 <section class="card">
   <h2>Actions</h2>
-  <p><a class="button secondary" href="/tenants/{{ tenant.id }}/users/{{ target.id }}/offboard">Offboard this user…</a></p>
+  <p class="toolbar"><a class="button secondary" href="/tenants/{{ tenant.id }}/users/{{ target.id }}/investigate">Investigate / MFA…</a>
+     <a class="button secondary" href="/tenants/{{ tenant.id }}/users/{{ target.id }}/offboard">Offboard this user…</a></p>
   <div class="actions-row">
     <form method="post" action="{{ target.id }}/reset-password" class="inline-box">
       <strong>Reset password</strong>
