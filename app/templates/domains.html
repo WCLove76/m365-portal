@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Email domains · {{ tenant.name }}{% endblock %}
+{% block content %}
+{% include "_tenant_nav.html" %}
+<h1>Email domains</h1>
+<p class="muted small">Live DNS check of every verified domain in this tenant.
+  {% if not dkim_checked %}DKIM status from Exchange couldn't be read, so DKIM is judged from DNS only.{% endif %}</p>
+{% if error %}<p class="error">{{ error }}</p>{% endif %}
+{% if uriports and uriports._error %}<p class="flash error">URIports: {{ uriports._error }}</p>{% endif %}
+
+{% for d in domains %}
+{% set up = uriports.get(d.domain) if uriports and not uriports._error else none %}
+<section class="card domain">
+  <h2>{{ d.domain }}
+    {% if d.worst == "bad" %}<span class="pill p-critical">needs fixing</span>{% elif d.worst == "warn" %}<span class="pill p-medium">could be better</span>{% else %}<span class="pill p-ok">✓ healthy</span>{% endif %}</h2>
+  <table class="dns">
+    <tbody>
+    {% for c in d.checks %}
+      <tr>
+        <td class="st"><span class="dot d-{{ c.status }}" title="{{ c.status }}"></span><strong>{{ c.name }}</strong></td>
+        <td><span class="mono val">{{ c.value }}</span>
+          {% if c.advice %}<div class="advice">{{ c.advice }}</div>{% endif %}
+          {% if c.fix == "enable_dkim" %}
+          <form method="post" action="/tenants/{{ tenant.id }}/domains/enable-dkim" class="fixbtn">
+            <input type="hidden" name="domain" value="{{ d.domain }}">
+            <button class="btn-sm secondary" onclick="return confirm('Turn on DKIM signing for {{ d.domain }}?')">Turn on DKIM signing</button>
+          </form>{% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    {% if uriports_on %}
+      <tr>
+        <td class="st"><span class="dot d-{{ 'info' if not up else ('ok' if up.dmarc|float >= 95 else 'warn') }}"></span><strong>URIports</strong></td>
+        <td>{% if up %}
+            DMARC pass <strong>{{ up.dmarc }}%</strong> · DKIM aligned {{ up.dkim }}% · SPF aligned {{ up.spf }}%
+            · {{ up.count }} messages reported{% if up.testing == "y" %} · <span class="warn">testing mode</span>{% endif %}
+            {% if up.dmarc|float < 95 %}<div class="advice">Some mail from this domain fails DMARC. Check URIports for which senders, before tightening the policy.</div>{% endif %}
+          {% else %}<span class="muted">Not monitored in URIports.</span>
+            <div class="advice">Add the domain in URIports and point the DMARC rua= at your URIports address.</div>{% endif %}
+        </td>
+      </tr>
+    {% endif %}
+    </tbody>
+  </table>
+</section>
+{% else %}
+{% if not error %}<section class="card"><p class="muted">No custom domains in this tenant.</p></section>{% endif %}
+{% endfor %}
+{% endblock %}

@@ -2,6 +2,14 @@
 
 The version shows next to "M365 Portal" in the header and at `/healthz`.
 
+## 0.14.0 — Email domain health
+- New **Email domains** tab per tenant: live MX, SPF (incl. the 10-lookup limit), DKIM and DMARC check for every
+  verified domain, with plain-English advice. **Turn on DKIM signing** button when the DNS records are already published.
+- Optional URIports integration: set `URIPORTS_API_KEY` (Stone plan or higher) to show DMARC pass and
+  DKIM/SPF alignment rates per domain. Cached 6 hours (URIports allows 10 calls an hour).
+- Dashboard gets an **Email DNS** column.
+- New dependency: dnspython (rebuild the image).
+
 ## 0.13.0 — All-tenants overview
 - Dashboard shows every tenant side by side: finding counts by severity, users without MFA (or "No policy"),
   users at risk (30 days), external forwarding, unused seats, Secure Score, last checked. Worst tenant first.

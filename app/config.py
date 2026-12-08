@@ -24,6 +24,7 @@ class Settings(BaseSettings):
     # Pax8 partner API (optional), for adding seats to CSP subscriptions bought through Pax8.
     pax8_client_id: str = ""
     pax8_client_secret: str = ""
+    uriports_api_key: str = ""
 
     @property
     def allowed_user_set(self) -> set[str]:

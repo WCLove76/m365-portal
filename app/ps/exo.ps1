@@ -23,6 +23,8 @@ try {
         'setMailboxType'     { @('Set-Mailbox', 'Get-Mailbox') }
         'forwarding'         { @('Get-Mailbox', 'Get-AcceptedDomain') }
         'inboxRules'         { @('Get-InboxRule') }
+        'dkim'               { @('Get-DkimSigningConfig') }
+        'enableDkim'         { @('Get-DkimSigningConfig', 'Set-DkimSigningConfig', 'New-DkimSigningConfig') }
         'disableInboxRule'   { @('Disable-InboxRule', 'Remove-InboxRule') }
         'removeForwarding'   { @('Set-Mailbox') }
         'addToDistributionGroups'      { @('Add-DistributionGroupMember') }
@@ -88,6 +90,19 @@ try {
             Set-Mailbox -Identity $a.identity -Type $type
             $mb = Get-Mailbox -Identity $a.identity
             Out-Result @{ ok = $true; data = @{ type = "$($mb.RecipientTypeDetails)" } }
+        }
+        'dkim' {
+            $rows = @(Get-DkimSigningConfig | ForEach-Object {
+                @{ domain = "$($_.Domain)".ToLower(); enabled = [bool]$_.Enabled; status = "$($_.Status)"
+                   selector1 = "$($_.Selector1CNAME)"; selector2 = "$($_.Selector2CNAME)" }
+            })
+            Out-Result @{ ok = $true; data = $rows }
+        }
+        'enableDkim' {
+            $existing = Get-DkimSigningConfig -Identity $a.domain -ErrorAction SilentlyContinue
+            if ($existing) { Set-DkimSigningConfig -Identity $a.domain -Enabled $true | Out-Null }
+            else { New-DkimSigningConfig -DomainName $a.domain -Enabled $true | Out-Null }
+            Out-Result @{ ok = $true; data = $null }
         }
         'forwarding' {
             $domains = @(Get-AcceptedDomain | ForEach-Object { "$($_.DomainName)".ToLower() })

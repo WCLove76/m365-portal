@@ -56,7 +56,15 @@ async def refresh_tenant(tenant) -> None:
     _running.add(tenant["id"])
     try:
         s = await tenant_summary(tenant)
-        db.kv_set(f"overview:{tenant['id']}", json.dumps(summarize(s), default=str))
+        out = summarize(s)
+        try:
+            from .domains import check_tenant
+            d = await check_tenant(tenant)
+            out["domains"] = [{"domain": x["domain"], "worst": x["worst"], "issues": x["issues"]} for x in d["domains"]]
+        except Exception:
+            log.exception("domain check failed for %s", tenant["domain"])
+            out["domains"] = None
+        db.kv_set(f"overview:{tenant['id']}", json.dumps(out, default=str))
     except Exception as e:  # keep the last good result, note the failure
         log.exception("overview refresh failed for %s", tenant["domain"])
         old = cached(tenant["id"]) or {}

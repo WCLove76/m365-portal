@@ -157,7 +157,7 @@ form.bulk { float:right; margin:-6px 0 6px 12px; }
 table.overview td { vertical-align:middle; }
 table.overview th { white-space:nowrap; }
 .strong { font-weight:600; }
-td.num { text-align:center; } table.overview th:nth-child(n+3):nth-child(-n+6) { text-align:center; }
+td.num { text-align:center; } table.overview th:nth-child(n+3):nth-child(-n+7) { text-align:center; }
 .zero { color:#c4c9d2; }
 a.bad { color:var(--err); font-weight:600; } a.warnnum { color:var(--warn); font-weight:600; }
 .pills { display:inline-flex; gap:4px; flex-wrap:wrap; }
@@ -170,3 +170,12 @@ a.bad { color:var(--err); font-weight:600; } a.warnnum { color:var(--warn); font
 .meter span { display:block; height:100%; }
 .m-bad { background:#d92d20; } .m-mid { background:#f79009; } .m-good { background:#12b76a; }
 button[disabled] { opacity:.55; cursor:default; }
+/* email domains */
+table.dns td { padding:10px 8px; }
+table.dns td.st { width:120px; white-space:nowrap; }
+.dot { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:8px; vertical-align:1px; }
+.d-ok { background:#12b76a; } .d-warn { background:#f79009; } .d-bad { background:#d92d20; } .d-info, .d-unknown { background:#98a2b3; }
+.val { word-break:break-all; color:#344054; }
+.advice { color:var(--muted); font-size:13px; margin-top:4px; }
+.fixbtn { margin-top:8px; }
+.domain h2 { display:flex; gap:10px; align-items:center; }
