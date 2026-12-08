@@ -2,6 +2,9 @@
 
 The version shows next to "M365 Portal" in the header and at `/healthz`.
 
+## 0.26.1
+- Favicon: the blue M from the header (browser tab, bookmarks, and the home-screen icon on phones).
+
 ## 0.26.0 — Session limits
 - Signed out after **30 minutes** idle (was 60) and **8 hours** after sign-in however busy (the old 8-hour limit renewed
   with every click, so it never applied to an active session).

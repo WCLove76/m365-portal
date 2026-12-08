@@ -273,6 +273,11 @@ def portal_users_sign_out(request: Request, upn: str = Form(...), user=Depends(a
     return RedirectResponse("/portal-users", status_code=303)
 
 
+@app.get("/favicon.ico", include_in_schema=False)
+def favicon():
+    return RedirectResponse("/static/favicon.svg", status_code=301)
+
+
 @app.get("/healthz")
 def healthz():
     return {"ok": True, "version": VERSION}
