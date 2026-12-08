@@ -15,6 +15,10 @@ class LoginRequired(Exception):
     pass
 
 
+class ReauthRequired(Exception):
+    """A dangerous action needs a fresh Microsoft sign-in."""
+
+
 @lru_cache
 def _app() -> msal.ConfidentialClientApplication:
     s = get_settings()
@@ -25,8 +29,16 @@ def _app() -> msal.ConfidentialClientApplication:
     )
 
 
-def start_login(request: Request) -> str:
-    flow = _app().initiate_auth_code_flow(["User.Read"], redirect_uri=get_settings().redirect_uri)
+def start_login(request: Request, reauth: bool = False) -> str:
+    kw = {}
+    user = request.session.get("user")
+    if reauth and user:
+        # prompt=login makes Microsoft ask for the credentials (and MFA, per your tenant's policy) again
+        kw = {"prompt": "login", "login_hint": user["upn"]}
+        request.session["reauth"] = True
+    else:
+        request.session.pop("reauth", None)
+    flow = _app().initiate_auth_code_flow(["User.Read"], redirect_uri=get_settings().redirect_uri, **kw)
     request.session["auth_flow"] = flow
     return flow["auth_uri"]
 
@@ -45,13 +57,28 @@ def finish_login(request: Request) -> str | None:
         return "This account is not from the MSP tenant."
     if not role_for(upn):
         return f"{upn} hasn't been added to the portal. Ask an admin to add you under Portal users."
+    now = int(time.time())
+    current = request.session.get("user")
+    if request.session.pop("reauth", None) and current:
+        if current["upn"] != upn:
+            request.session.clear()
+            return "You confirmed with a different account, so you've been signed out."
+        request.session["authed"] = now
+        request.session["seen"] = now
+        return None
     request.session.clear()  # fresh session on sign-in
     request.session["user"] = {"upn": upn, "name": claims.get("name", upn)}
-    request.session["seen"] = int(time.time())
+    request.session["started"] = request.session["authed"] = request.session["seen"] = now
     return None
 
 
-IDLE_TIMEOUT = 60 * 60  # sign out after an hour without activity (sessions also end after 8 hours)
+def session_epoch(upn: str) -> float:
+    """Sessions started before this time are void ("Sign out everywhere")."""
+    return float(db.kv_get(f"session_epoch:{upn.lower()}") or 0)
+
+
+def end_all_sessions(upn: str):
+    db.kv_set(f"session_epoch:{upn.lower()}", str(int(time.time())))
 
 
 class AdminRequired(Exception):
@@ -69,8 +96,12 @@ def current_user(request: Request) -> dict:
     user = request.session.get("user")
     if not user:
         raise LoginRequired()
+    s = get_settings()
     now = int(time.time())
-    if now - request.session.get("seen", 0) > IDLE_TIMEOUT:
+    started = request.session.get("started", 0)
+    if (now - request.session.get("seen", 0) > s.idle_minutes * 60
+            or now - started > s.session_hours * 3600
+            or started < session_epoch(user["upn"])):
         request.session.clear()
         raise LoginRequired()
     request.session["seen"] = now
@@ -79,6 +110,21 @@ def current_user(request: Request) -> dict:
         request.session.clear()
         raise LoginRequired()
     return {**user, "role": role, "is_admin": role == "admin"}
+
+
+def recent_auth(request: Request) -> dict:
+    """For dangerous actions: the Microsoft sign-in must be recent, otherwise confirm it first."""
+    user = current_user(request)
+    if time.time() - request.session.get("authed", 0) > get_settings().reauth_minutes * 60:
+        raise ReauthRequired()
+    return user
+
+
+def recent_admin(request: Request) -> dict:
+    user = recent_auth(request)
+    if not user["is_admin"]:
+        raise AdminRequired()
+    return user
 
 
 def require_admin(request: Request) -> dict:

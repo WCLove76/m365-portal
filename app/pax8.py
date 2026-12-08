@@ -93,7 +93,7 @@ async def set_company(request: Request, pk: int, company_id: str = Form(""), use
 
 @router.post("/users/{uid}/pax8-add-seat")
 async def add_seat(request: Request, pk: int, uid: str, sku_id: str = Form(...), upn: str = Form(...),
-                   display_name: str = Form(""), user=Depends(auth.current_user)):
+                   display_name: str = Form(""), user=Depends(auth.recent_auth)):
     tenant = connected_tenant(pk, user)
     target = {"id": uid, "userPrincipalName": upn, "displayName": display_name or upn}
     from .users import BUY_URL, sku_map

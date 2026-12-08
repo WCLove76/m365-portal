@@ -28,7 +28,7 @@ app.add_middleware(
     secret_key=settings.session_secret,
     https_only=settings.base_url.startswith("https://"),
     same_site="lax",
-    max_age=8 * 3600,
+    max_age=settings.session_hours * 3600,
 )
 app.add_middleware(HardeningMiddleware, base_url=settings.base_url)
 app.mount("/static", StaticFiles(directory=BASE / "static"), name="static")
@@ -65,6 +65,21 @@ async def _login_required(request: Request, exc):
     return RedirectResponse("/login")
 
 
+@app.exception_handler(auth.ReauthRequired)
+async def _reauth_required(request: Request, exc):
+    # Come back to the page the button was on; the person clicks it again after confirming.
+    if request.method == "GET":  # a page that leads to dangerous actions: confirm first, then open it
+        nxt = request.url.path + (f"?{request.url.query}" if request.url.query else "")
+    else:
+        ref = request.headers.get("referer", "")
+        base = settings.base_url.rstrip("/")
+        nxt = ref[len(base):] if ref.startswith(base + "/") else "/"
+    if not nxt.startswith("/") or nxt.startswith("//"):
+        nxt = "/"
+    request.session["reauth_next"] = nxt
+    return RedirectResponse("/login/start?reauth=1", status_code=303)
+
+
 @app.exception_handler(auth.AdminRequired)
 async def _admin_required(request: Request, exc):
     flash(request, "That page is for portal admins only.", "error")
@@ -79,17 +94,23 @@ def login_page(request: Request):
 
 
 @app.get("/login/start")
-def login_start(request: Request):
-    return RedirectResponse(auth.start_login(request))
+def login_start(request: Request, reauth: int = 0):
+    return RedirectResponse(auth.start_login(request, reauth=bool(reauth)))
 
 
 @app.get("/auth/callback")
 def auth_callback(request: Request):
+    reauth = bool(request.session.get("reauth"))
     error = auth.finish_login(request)
+    ip = request.headers.get("cf-connecting-ip") or (request.client.host if request.client else "")
     if error:
-        db.audit("anonymous", "sign-in", "denied", detail=error)
+        db.audit("anonymous", "sign-in", "denied", detail=f"{error} (from {ip})")
         return RedirectResponse("/login?" + urlencode({"error": error}))
-    db.audit(request.session["user"]["upn"], "sign-in", "ok")
+    db.audit(request.session["user"]["upn"], "sign-in.confirm" if reauth else "sign-in", "ok", detail=f"from {ip}")
+    if reauth:
+        flash(request, f"Confirmed. For the next {settings.reauth_minutes} minutes you won't be asked again"
+                       " (click the button again if you were in the middle of something).", "ok")
+        return RedirectResponse(request.session.pop("reauth_next", "/") or "/", status_code=303)
     return RedirectResponse("/")
 
 
@@ -97,6 +118,14 @@ def auth_callback(request: Request):
 def logout(request: Request):
     request.session.clear()
     return RedirectResponse("/login")
+
+
+@app.post("/logout/everywhere")
+def logout_everywhere(request: Request, user=Depends(auth.current_user)):
+    auth.end_all_sessions(user["upn"])
+    db.audit(user["upn"], "portal.sign_out_everywhere", "ok", target=user["upn"])
+    request.session.clear()
+    return RedirectResponse("/login", status_code=303)
 
 
 # ---------- Dashboard ----------
@@ -194,7 +223,7 @@ async def tenant_detail(request: Request, pk: int, refresh: int = 0, user=Depend
 
 
 @app.post("/tenants/{pk}/delete")
-def tenant_delete(request: Request, pk: int, user=Depends(auth.require_admin)):
+def tenant_delete(request: Request, pk: int, user=Depends(auth.recent_admin)):
     tenant = db.get_tenant(pk)
     db.delete_tenant(pk)
     db.audit(user["upn"], "tenant.remove", "ok", tenant=tenant["domain"] if tenant else str(pk))
@@ -218,7 +247,7 @@ def portal_users_page(request: Request, user=Depends(auth.require_admin)):
 
 @app.post("/portal-users")
 def portal_users_add(request: Request, upn: str = Form(...), role: str = Form(...),
-                     user=Depends(auth.require_admin)):
+                     user=Depends(auth.recent_admin)):
     upn = upn.strip().lower()
     role = "admin" if role == "admin" else "technician"
     db.set_portal_user(upn, role, user["upn"])
@@ -228,10 +257,19 @@ def portal_users_add(request: Request, upn: str = Form(...), role: str = Form(..
 
 
 @app.post("/portal-users/remove")
-def portal_users_remove(request: Request, upn: str = Form(...), user=Depends(auth.require_admin)):
+def portal_users_remove(request: Request, upn: str = Form(...), user=Depends(auth.recent_admin)):
     db.remove_portal_user(upn)
+    auth.end_all_sessions(upn)
     db.audit(user["upn"], "portal.user_remove", "ok", target=upn)
     flash(request, f"{upn} removed. They're signed out on their next click.", "ok")
+    return RedirectResponse("/portal-users", status_code=303)
+
+
+@app.post("/portal-users/sign-out")
+def portal_users_sign_out(request: Request, upn: str = Form(...), user=Depends(auth.require_admin)):
+    auth.end_all_sessions(upn)
+    db.audit(user["upn"], "portal.sign_out_everywhere", "ok", target=upn)
+    flash(request, f"{upn} is signed out of the portal everywhere.", "ok")
     return RedirectResponse("/portal-users", status_code=303)
 
 

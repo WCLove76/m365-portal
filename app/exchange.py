@@ -125,7 +125,7 @@ RIGHT_LABELS = {"FullAccess": "Full Access", "SendAs": "Send As", "SendOnBehalf"
 
 @router.post("/users/{uid}/mailbox-permission")
 async def mailbox_permission(request: Request, pk: int, uid: str, right: str = Form(...), op: str = Form(...),
-                             who: str = Form(...), automap: str = Form(""), user=Depends(auth.current_user)):
+                             who: str = Form(...), automap: str = Form(""), user=Depends(auth.recent_auth)):
     tenant = connected_tenant(pk, user)
     g = GraphClient(tenant["tenant_id"])
     if (denied := await guard(request, tenant, user, g, uid, "exchange.permission")):

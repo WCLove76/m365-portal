@@ -299,7 +299,7 @@ async def user_profile(request: Request, pk: int, uid: str, user=Depends(auth.cu
 # ---------- actions ----------
 
 @router.post("/users/{uid}/reset-password")
-async def user_reset_password(request: Request, pk: int, uid: str, user=Depends(auth.current_user)):
+async def user_reset_password(request: Request, pk: int, uid: str, user=Depends(auth.recent_auth)):
     tenant = connected_tenant(pk, user)
     g = GraphClient(tenant["tenant_id"])
     if (denied := await guard(request, tenant, user, g, uid, "user.reset_password")):
@@ -381,7 +381,7 @@ async def user_remove_licenses(request: Request, pk: int, uid: str, next: str = 
 
 @router.post("/users/{uid}/delete")
 async def user_delete(request: Request, pk: int, uid: str, upn: str = Form(...), confirm: str = Form(""),
-                      user=Depends(auth.current_user)):
+                      user=Depends(auth.recent_auth)):
     tenant = connected_tenant(pk, user)
     if confirm.strip().lower() != upn.lower():
         flash(request, "Type the user's sign-in name exactly to confirm deletion.", "error")

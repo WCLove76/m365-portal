@@ -70,7 +70,7 @@ async def _methods(g: GraphClient, uid: str):
 
 
 @router.get("/investigate")
-async def investigate(request: Request, pk: int, uid: str, user=Depends(auth.current_user)):
+async def investigate(request: Request, pk: int, uid: str, user=Depends(auth.recent_auth)):
     tenant = connected_tenant(pk, user)
     g = GraphClient(tenant["tenant_id"])
     target = await g.get(f"/users/{uid}", params={
@@ -137,7 +137,7 @@ async def inbox_rule_change(request: Request, pk: int, uid: str, rule: str = For
 # ---------- MFA ----------
 
 @router.post("/mfa/remove")
-async def mfa_remove(request: Request, pk: int, uid: str, user=Depends(auth.current_user)):
+async def mfa_remove(request: Request, pk: int, uid: str, user=Depends(auth.recent_auth)):
     """Remove selected MFA methods so the user re-registers (e.g. new phone)."""
     tenant = connected_tenant(pk, user)
     g = GraphClient(tenant["tenant_id"])
@@ -176,7 +176,7 @@ async def mfa_remove(request: Request, pk: int, uid: str, user=Depends(auth.curr
 
 
 @router.post("/mfa/tap")
-async def mfa_tap(request: Request, pk: int, uid: str, hours: int = Form(1), user=Depends(auth.current_user)):
+async def mfa_tap(request: Request, pk: int, uid: str, hours: int = Form(1), user=Depends(auth.recent_auth)):
     """Temporary Access Pass: a time-limited code to sign in and register a new phone."""
     tenant = connected_tenant(pk, user)
     g = GraphClient(tenant["tenant_id"])

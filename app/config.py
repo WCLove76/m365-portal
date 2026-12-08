@@ -15,6 +15,10 @@ class Settings(BaseSettings):
     session_secret: str
     allowed_users: str = ""
     data_dir: Path = Path("/data")
+    # Session limits
+    session_hours: int = 8        # hard limit from sign-in, however busy the session is
+    idle_minutes: int = 30        # signed out after this long without a click
+    reauth_minutes: int = 15      # dangerous actions need a Microsoft sign-in at most this old
     backup_copy_dir: str = ""  # e.g. /nas: a NAS share mounted into the container; every backup is copied there too
     # Weekly security digest (optional). Sent through Graph from DIGEST_FROM, a mailbox in your own tenant.
     digest_to: str = ""

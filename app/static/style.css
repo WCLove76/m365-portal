@@ -264,3 +264,6 @@ details.notes { padding:10px 16px; }
   .card { box-shadow:none; border:none; }
   table.report td, table.report th { font-size:11px; padding:4px 6px; }
 }
+.menu-list form { margin:0; }
+.menu-list button.link { display:block; width:100%; text-align:left; color:var(--fg); padding:7px 10px; border-radius:6px; font-size:14px; }
+.menu-list button.link:hover { background:#f2f4f7; text-decoration:none; }

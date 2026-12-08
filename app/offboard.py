@@ -12,7 +12,7 @@ router = APIRouter(prefix="/tenants/{pk}")
 
 
 @router.get("/users/{uid}/offboard")
-async def offboard_page(request: Request, pk: int, uid: str, user=Depends(auth.current_user)):
+async def offboard_page(request: Request, pk: int, uid: str, user=Depends(auth.recent_auth)):
     tenant = connected_tenant(pk, user)
     g = GraphClient(tenant["tenant_id"])
     if (denied := await guard(request, tenant, user, g, uid, "user.offboard")):
@@ -29,7 +29,7 @@ async def offboard_page(request: Request, pk: int, uid: str, user=Depends(auth.c
 
 
 @router.post("/users/{uid}/offboard")
-async def offboard_run(request: Request, pk: int, uid: str, user=Depends(auth.current_user)):
+async def offboard_run(request: Request, pk: int, uid: str, user=Depends(auth.recent_auth)):
     tenant = connected_tenant(pk, user)
     g = GraphClient(tenant["tenant_id"])
     if (denied := await guard(request, tenant, user, g, uid, "user.offboard")):

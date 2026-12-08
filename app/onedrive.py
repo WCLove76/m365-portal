@@ -178,7 +178,7 @@ async def archive_page(request: Request, pk: int, q: str = "", site: str = "", u
 @router.post("/onedrive-archive")
 async def archive_save(request: Request, pk: int, site_id: str = Form(...), site_name: str = Form(...),
                        drive_id: str = Form(...), drive_name: str = Form(...), web_url: str = Form(""),
-                       folder: str = Form(DEFAULT_FOLDER), user=Depends(auth.require_admin)):
+                       folder: str = Form(DEFAULT_FOLDER), user=Depends(auth.recent_admin)):
     tenant = connected_tenant(pk, user)
     folder = folder.strip().strip("/") or DEFAULT_FOLDER
     db.kv_set(f"onedrive:archive:{pk}", json.dumps({"siteId": site_id, "siteName": site_name, "driveId": drive_id,
@@ -198,7 +198,7 @@ async def archive_clear(request: Request, pk: int, user=Depends(auth.require_adm
 
 
 @router.post("/users/{uid}/onedrive-archive")
-async def archive_user(request: Request, pk: int, uid: str, user=Depends(auth.current_user)):
+async def archive_user(request: Request, pk: int, uid: str, user=Depends(auth.recent_auth)):
     """Start (or re-run) the copy from the user page."""
     tenant = connected_tenant(pk, user)
     if not archive_target(pk):

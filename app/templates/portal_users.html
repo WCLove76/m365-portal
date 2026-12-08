@@ -8,11 +8,15 @@
     <thead><tr><th>Account</th><th>Role</th><th>Added</th><th></th></tr></thead>
     <tbody>
     {% for u in server_admins %}
-      <tr><td>{{ u }}</td><td>Admin</td><td class="muted">Server setting (ALLOWED_USERS)</td><td></td></tr>
+      <tr><td>{{ u }}</td><td>Admin</td><td class="muted">Server setting (ALLOWED_USERS)</td>
+        <td class="actions"><form method="post" action="/portal-users/sign-out" data-confirm="Sign {{ u }} out of the portal everywhere?">
+          <input type="hidden" name="upn" value="{{ u }}"><button class="link">Sign out everywhere</button></form></td></tr>
     {% endfor %}
     {% for u in users if u.upn not in server_admins %}
       <tr><td>{{ u.upn }}</td><td>{{ u.role|capitalize }}</td><td class="muted">{{ u.added_at[:10] }} by {{ u.added_by }}</td>
-        <td><form method="post" action="/portal-users/remove" data-confirm="Remove {{ u.upn }} from the portal?">
+        <td class="actions"><form method="post" action="/portal-users/sign-out" data-confirm="Sign {{ u.upn }} out of the portal everywhere?">
+          <input type="hidden" name="upn" value="{{ u.upn }}"><button class="link">Sign out everywhere</button></form>
+          <form method="post" action="/portal-users/remove" data-confirm="Remove {{ u.upn }} from the portal?">
           <input type="hidden" name="upn" value="{{ u.upn }}"><button class="link danger">Remove</button></form></td></tr>
     {% endfor %}
     </tbody>

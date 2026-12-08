@@ -45,6 +45,8 @@
         <div class="menu-list">
           <span class="muted small">{{ user.upn }}<br>{{ "Admin" if user.is_admin else "Technician" }}</span>
           <a href="/logout">Sign out</a>
+          <form method="post" action="/logout/everywhere" data-confirm="Sign out of the portal on every device and browser?">
+            <button class="link">Sign out everywhere</button></form>
         </div>
       </details>
     </div>

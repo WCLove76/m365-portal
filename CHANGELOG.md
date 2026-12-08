@@ -2,6 +2,16 @@
 
 The version shows next to "M365 Portal" in the header and at `/healthz`.
 
+## 0.26.0 — Session limits
+- Signed out after **30 minutes** idle (was 60) and **8 hours** after sign-in however busy (the old 8-hour limit renewed
+  with every click, so it never applied to an active session).
+- **Confirm it's you**: offboarding, Investigate, CSV import, deleting users, password resets, MFA removal, Temporary Access
+  Pass, mailbox access, Pax8 seat purchases, OneDrive archive copies, removing tenants and changing portal users send you
+  through Microsoft sign-in again when your last sign-in is more than 15 minutes old.
+- **Sign out everywhere**: in your user menu for yourself, and in Portal users for anyone. Removing a portal user also does it.
+- Sign-ins and confirmations are audited with the IP address.
+- Settings: `IDLE_MINUTES`, `SESSION_HOURS`, `REAUTH_MINUTES`. Help → Sign-in and session limits.
+
 ## 0.25.1 — Backups to the NAS
 - Nightly backups now go to `backups/` in the data volume **and** are copied to a NAS share, the same way as
   finance-tracker (Docker CIFS volume). Set `NAS_SHARE`, `NAS_USER`, `NAS_PASSWORD` in the stack **before redeploying**:

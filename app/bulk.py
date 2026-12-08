@@ -86,7 +86,7 @@ async def _context(g, pk):
 
 
 @router.get("/users/import")
-async def import_page(request: Request, pk: int, user=Depends(auth.current_user)):
+async def import_page(request: Request, pk: int, user=Depends(auth.recent_auth)):
     tenant = connected_tenant(pk, user)
     g = GraphClient(tenant["tenant_id"])
     org, domains, ob, default_domain = await _context(g, pk)
@@ -102,7 +102,7 @@ async def import_template(pk: int, user=Depends(auth.current_user)):
 
 
 @router.post("/users/import/preview")
-async def import_preview(request: Request, pk: int, file: UploadFile, user=Depends(auth.current_user)):
+async def import_preview(request: Request, pk: int, file: UploadFile, user=Depends(auth.recent_auth)):
     tenant = connected_tenant(pk, user)
     g = GraphClient(tenant["tenant_id"])
     org, domains, ob, default_domain = await _context(g, pk)
@@ -124,7 +124,7 @@ async def import_preview(request: Request, pk: int, file: UploadFile, user=Depen
 
 
 @router.post("/users/import/create")
-async def import_create(request: Request, pk: int, user=Depends(auth.current_user)):
+async def import_create(request: Request, pk: int, user=Depends(auth.recent_auth)):
     tenant = connected_tenant(pk, user)
     form = await request.form()
     g = GraphClient(tenant["tenant_id"])

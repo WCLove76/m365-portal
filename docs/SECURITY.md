@@ -5,7 +5,7 @@ Review done 2026-12-08 (v0.20.0). What protects the portal, what was fixed, and 
 ## Layers
 - Network: listens on 127.0.0.1 only; reached through Cloudflare Tunnel + Access (Microsoft sign-in, MFA via your Conditional Access).
 - Portal sign-in: Microsoft auth-code flow (state, nonce, PKCE via MSAL); only your tenant; only ALLOWED_USERS (admin) or Portal users (technician); role re-checked every request.
-- Sessions: signed cookie, Secure (https), SameSite=Lax, HttpOnly, 1 h idle / 8 h max; the Dashboard warns if SESSION_SECRET is under 32 chars.
+- Sessions: signed cookie, Secure (https), SameSite=Lax, HttpOnly. 30 min idle, 8 h hard limit from sign-in (enforced server-side, not just by cookie age), re-confirmation with Microsoft (prompt=login) for dangerous actions when the last sign-in is older than 15 min, server-side "Sign out everywhere" per user (also on removal). All configurable (IDLE_MINUTES, SESSION_HOURS, REAUTH_MINUTES). Sign-ins audited with IP. The Dashboard warns if SESSION_SECRET is under 32 chars.
 - Requests: state-changing requests must come from the portal's own origin (CSRF); security headers; strict CSP with a per-request nonce (no inline event handlers, no injected scripts).
 - Authorization: every route requires sign-in; tenant pages hide admin-only tenants from technicians; protected accounts and admins can't be changed by technicians; tenant-wide settings changes are admin-only.
 - Inputs: object ids are rejected if they contain path or query characters before calling Graph; PowerShell gets JSON arguments (no string building), OPATH filter values escaped.
@@ -21,6 +21,7 @@ Review done 2026-12-08 (v0.20.0). What protects the portal, what was fixed, and 
 | Low | Consent callback accepted any tenant id format. | Must be a GUID. |
 | Low | `/openapi.json` listed every route without sign-in. | Disabled. |
 | Low | Weak SESSION_SECRET possible. | Dashboard warns admins under 32 characters. |
+| Medium | (0.26) The 8 h session limit was only the cookie age, which renewed on every click, and sessions could not be ended remotely. | Hard limit stored in the session and checked server-side; per-user session epoch for Sign out everywhere; step-up sign-in for dangerous actions. |
 | Low | Distribution-list lookup in offboarding broke on names with apostrophes. | Escaped. |
 
 ## Accepted / remaining
