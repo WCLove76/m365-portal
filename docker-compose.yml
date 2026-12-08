@@ -14,6 +14,11 @@ services:
       CERT_PATH: /certs/portal.crt
       KEY_PATH: /certs/portal.key
       DATA_DIR: /data
+      DIGEST_TO: ${DIGEST_TO:-}
+      DIGEST_FROM: ${DIGEST_FROM:-}
+      DIGEST_DAY: ${DIGEST_DAY:-mon}
+      DIGEST_HOUR: ${DIGEST_HOUR:-7}
+      TZ: ${TZ:-America/New_York}
     ports:
       - "127.0.0.1:${PORTAL_PORT:-8080}:8080"   # local only; put a reverse proxy in front before exposing it
     volumes:

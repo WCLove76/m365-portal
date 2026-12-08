@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Weekly digest{% endblock %}
+{% block content %}
+<h1>Weekly security digest</h1>
+{% if configured %}
+<p class="muted">Sends every {{ settings.digest_day|capitalize }} after {{ settings.digest_hour }}:00 ({{ settings.tz }}) to {{ settings.digest_to }}.
+  {% if last %}Last sent: week {{ last }}.{% endif %}</p>
+<form method="post" action="/digest/send"><button>Send it now</button></form>
+{% else %}
+<p class="flash notice">Not scheduled yet. Set DIGEST_TO and DIGEST_FROM in the stack (see docs/DIGEST.md). Here's what it would look like:</p>
+{% endif %}
+<section class="card">{{ html|safe }}</section>
+{% endblock %}

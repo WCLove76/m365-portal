@@ -40,6 +40,10 @@ CREATE TABLE IF NOT EXISTS tenant_onboarding (
     tenant_pk INTEGER PRIMARY KEY,
     data TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS kv (
+    k TEXT PRIMARY KEY,
+    v TEXT
+);
 CREATE TABLE IF NOT EXISTS audit_log (
     id INTEGER PRIMARY KEY,
     ts TEXT NOT NULL,
@@ -172,6 +176,17 @@ def set_onboarding(pk: int, data: dict):
     with connect() as c:
         c.execute("INSERT INTO tenant_onboarding (tenant_pk, data) VALUES (?, ?)"
                   " ON CONFLICT(tenant_pk) DO UPDATE SET data = excluded.data", (pk, json.dumps(data)))
+
+
+def kv_get(k: str) -> str | None:
+    with connect() as c:
+        row = c.execute("SELECT v FROM kv WHERE k = ?", (k,)).fetchone()
+    return row["v"] if row else None
+
+
+def kv_set(k: str, v: str):
+    with connect() as c:
+        c.execute("INSERT INTO kv (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v", (k, v))
 
 
 def set_billing(pk: int, billing: str):

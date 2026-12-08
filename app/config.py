@@ -15,6 +15,12 @@ class Settings(BaseSettings):
     session_secret: str
     allowed_users: str = ""
     data_dir: Path = Path("/data")
+    # Weekly security digest (optional). Sent through Graph from DIGEST_FROM, a mailbox in your own tenant.
+    digest_to: str = ""
+    digest_from: str = ""
+    digest_day: str = "mon"        # mon..sun
+    digest_hour: int = 7           # local hour, see TZ
+    tz: str = "America/New_York"
 
     @property
     def allowed_user_set(self) -> set[str]:

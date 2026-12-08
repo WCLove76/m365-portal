@@ -1,0 +1,26 @@
+<div style="font-family:Segoe UI,Arial,sans-serif;font-size:14px;color:#1d232b;max-width:720px">
+  <h2 style="margin:0 0 4px">Weekly security digest</h2>
+  <p style="color:#667085;margin:0 0 16px">{{ when }} · {{ summaries|length }} tenants · <a href="{{ base_url }}">Open the portal</a></p>
+  {% set colors = {"critical":"#b42318","high":"#d9480f","medium":"#8a5a00","cleanup":"#475467"} %}
+  {% for s in summaries %}
+  {% set crit = s.findings|selectattr("severity","equalto","critical")|list %}
+  <div style="border:1px solid #e3e6ea;border-left:4px solid {{ '#b42318' if crit or s.forwarding else ('#d9480f' if s.findings else '#147a3d') }};border-radius:6px;padding:10px 14px;margin:10px 0">
+    <strong style="font-size:15px">{{ s.tenant.name }}</strong>
+    {% if s.secure_score %}<span style="color:#667085"> · Secure Score {{ s.secure_score.current }}/{{ s.secure_score.max }}</span>{% endif %}
+    {% if s.error %}<p style="color:#b42318">Couldn't check: {{ s.error }}</p>{% endif %}
+    {% if s.forwarding %}<p style="margin:6px 0;color:#b42318"><strong>External forwarding:</strong>
+      {% for f in s.forwarding %}{{ f.upn }} → {{ f.forwardTo }}{% if not loop.last %}; {% endif %}{% endfor %}</p>{% endif %}
+    {% if s.findings %}
+    <ul style="margin:6px 0;padding-left:18px">
+    {% for f in s.findings %}
+      <li><span style="color:{{ colors[f.severity] }};font-weight:600;text-transform:uppercase;font-size:11px">{{ f.severity }}</span>
+        {{ f.title }}{% if f["items"] %} ({{ f["items"]|length }}){% endif %}</li>
+    {% endfor %}
+    </ul>
+    {% elif not s.error %}<p style="margin:6px 0;color:#147a3d">✓ No issues found.</p>{% endif %}
+    {% if s.unused %}<p style="margin:6px 0;color:#667085">Unassigned licenses: {% for u in s.unused %}{{ u.total - u.used }}× {{ u.name }}{% if not loop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+    <p style="margin:6px 0"><a href="{{ base_url }}/tenants/{{ s.tenant.id }}/security">Review {{ s.tenant.name }}</a></p>
+  </div>
+  {% endfor %}
+  <p style="color:#98a2b3;font-size:12px">M365 Portal v{{ version }}</p>
+</div>

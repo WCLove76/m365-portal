@@ -2,6 +2,13 @@
 
 The version shows next to "M365 Portal" in the header and at `/healthz`.
 
+## 0.10.0 — Weekly security digest
+- Emails a cross-tenant summary weekly (default Monday 7 AM Eastern): critical/high findings, external forwarding,
+  Secure Score and unassigned licenses, with links into the portal.
+- **Digest** page (admins) to preview it and send it on demand.
+- Sends from a mailbox in your own tenant using Exchange RBAC for Applications, so clients never grant Mail.Send.
+  Setup: docs/DIGEST.md. New env vars: DIGEST_TO, DIGEST_FROM, DIGEST_DAY, DIGEST_HOUR, TZ.
+
 ## 0.9.0 — Compromise triage and MFA reset
 - **Investigate / MFA…** on every user page:
   - One-click "sign out everywhere + reset password".
