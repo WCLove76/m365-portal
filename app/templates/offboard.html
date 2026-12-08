@@ -24,7 +24,13 @@
   <label class="check"><input type="checkbox" name="remove_groups" checked> Remove from all groups, Teams and distribution lists</label>
   <label class="check"><input type="checkbox" name="remove_licenses" checked> Remove licenses (kept automatically if the mailbox is over 50 GB, on hold, or didn't convert)</label>
 
-  <p class="muted">Not covered yet: OneDrive files. Give the manager access from the Microsoft 365 admin center (Users → the user → OneDrive) within 30 days of deleting the account.</p>
+  <h2>Files</h2>
+  {% if od_target %}
+  <label class="check"><input type="checkbox" name="onedrive_copy" checked> Copy their OneDrive to {{ od_target.siteName }} → {{ od_target.driveName }} → {{ od_target.folder }}</label>
+  <p class="muted small indent">Runs in the background inside Microsoft 365; progress shows on the user's page. Don't delete the account until it's done.</p>
+  {% else %}
+  <p class="muted">To keep their OneDrive files, set up an archive library in this tenant's Settings first. Otherwise Microsoft gives the manager access to the OneDrive for 30 days after the account is deleted.</p>
+  {% endif %}
   <p><button class="danger-solid">Offboard {{ target.displayName }}</button> <a href="/tenants/{{ tenant.id }}/users/{{ target.id }}">Cancel</a></p>
 </form>
 {% endblock %}

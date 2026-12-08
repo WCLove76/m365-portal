@@ -49,6 +49,9 @@ After it's created:
      - `SecurityEvents.Read.All` (Secure Score)
      - `GroupMember.ReadWrite.All` (add and remove group and Teams members)
      - `UserAuthenticationMethod.ReadWrite.All` (view and reset MFA methods, Temporary Access Pass)
+     - Optional, only for the OneDrive archive in offboarding: `Files.ReadWrite.All` and `Sites.ReadWrite.All`
+       (copy a leaver's OneDrive into a SharePoint library). This lets the app read and write every file in the tenant,
+       so skip it if you don't use that feature.
    - **APIs my organization uses → Office 365 Exchange Online → Application:**
      - `Exchange.ManageAsApp` (Exchange tasks in step 3)
 

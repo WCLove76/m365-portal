@@ -2,6 +2,13 @@
 
 The version shows next to "M365 Portal" in the header and at `/healthz`.
 
+## 0.18.0 — OneDrive archive
+- Per tenant (Settings → OneDrive archive): pick a SharePoint site and document library for leavers' files.
+- Offboarding gets **Copy their OneDrive** (on by default when an archive is set): copies everything into
+  `<library>/<folder>/<Name (upn) date>` in the background, inside Microsoft 365. Also available as
+  **Copy OneDrive to archive…** on the user page. Progress and any failed items show on the user page; audited.
+- Needs Graph application permissions `Files.ReadWrite.All` and `Sites.ReadWrite.All` (then Re-consent).
+
 ## 0.17.0 — Helpdesk actions
 - User page → Mailbox: **Automatic reply** (off / on now / scheduled, inside and outside messages, outside audience)
   and **Calendar sharing** (who can see the calendar and how much; add, change, remove).

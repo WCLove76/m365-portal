@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}OneDrive archive · {{ tenant.name }}{% endblock %}
+{% block content %}
+{% include "_tenant_nav.html" %}
+<h1>OneDrive archive library</h1>
+<p class="muted">Where leavers' OneDrive files get copied. Each person gets a folder named after them inside the folder below.
+  {% if current %}Currently: <strong>{{ current.siteName }} → {{ current.driveName }} → {{ current.folder }}</strong>.{% endif %}</p>
+{% if error %}<p class="flash error">{{ error }}</p>{% endif %}
+
+<section class="card">
+  <h2>1. Find the SharePoint site</h2>
+  <form method="get" class="inline"><input name="q" value="{{ q }}" placeholder="Site name, e.g. Archive or Company" required><button>Search</button></form>
+  {% if sites %}
+  <table><tbody>{% for s in sites %}
+    <tr><td><strong>{{ s.displayName }}</strong><br><span class="muted small">{{ s.webUrl }}</span></td>
+      <td class="actions right"><a class="button secondary" href="?site={{ s.id|urlencode }}">Use this site</a></td></tr>
+  {% endfor %}</tbody></table>
+  {% elif q %}<p class="muted">No sites found for "{{ q }}".</p>{% endif %}
+</section>
+
+{% if site %}
+<section class="card">
+  <h2>2. Pick the library in {{ site.displayName }}</h2>
+  {% for d in drives %}
+  <form method="post" action="/tenants/{{ tenant.id }}/onedrive-archive" class="inline" style="margin:8px 0">
+    <input type="hidden" name="site_id" value="{{ site.id }}"><input type="hidden" name="site_name" value="{{ site.displayName }}">
+    <input type="hidden" name="drive_id" value="{{ d.id }}"><input type="hidden" name="drive_name" value="{{ d.name }}">
+    <input type="hidden" name="web_url" value="{{ d.webUrl }}">
+    <strong style="min-width:180px;align-self:center">{{ d.name }}</strong>
+    <input name="folder" value="{{ (current.folder if current else '') or default_folder }}" title="Folder inside the library">
+    <button>Use this library</button>
+  </form>
+  {% else %}<p class="muted">This site has no document libraries.</p>{% endfor %}
+  <p class="muted small">Tip: a private site that only you and the owner can open keeps former employees' files from wandering.</p>
+</section>
+{% endif %}
+{% endblock %}

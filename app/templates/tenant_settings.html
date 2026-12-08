@@ -78,6 +78,20 @@
 </form>
 
 <section class="card">
+  <h2>OneDrive archive</h2>
+  {% if od_target %}
+  <p>Leavers' OneDrive files are copied to <strong>{{ od_target.siteName }} → {{ od_target.driveName }} → {{ od_target.folder }}</strong>
+    {% if od_target.webUrl %}(<a href="{{ od_target.webUrl }}" target="_blank" rel="noopener">open</a>){% endif %}.</p>
+  <div class="toolbar wrap"><a class="button secondary" href="/tenants/{{ tenant.id }}/onedrive-archive">Change</a>
+    <form method="post" action="/tenants/{{ tenant.id }}/onedrive-archive/clear"><button class="link">Turn off</button></form></div>
+  {% else %}
+  <p class="muted">Pick a SharePoint document library to keep leavers' OneDrive files in. Offboarding then offers to copy them there.
+    Needs the Files.ReadWrite.All and Sites.ReadWrite.All permissions (docs/SETUP.md).</p>
+  <p><a class="button secondary" href="/tenants/{{ tenant.id }}/onedrive-archive">Choose a library…</a></p>
+  {% endif %}
+</section>
+
+<section class="card">
   <h2>Protected accounts</h2>
   <p class="muted">Technicians can view these accounts but can't change them. Accounts holding any Entra admin role
   (Global Admin, User Admin, Exchange Admin and so on) are protected automatically and don't need to be listed here.</p>

@@ -1,0 +1,15 @@
+{% set j = od_job %}
+<section class="card {{ 'pending' if j.status in ('starting', 'copying') else '' }}">
+  <h2>OneDrive copy
+    {% if j.status in ("starting", "copying") %}<span class="pill p-medium">in progress</span>
+    {% elif j.error %}<span class="pill p-critical">failed</span>
+    {% elif j.failed %}<span class="pill p-medium">finished with problems</span>
+    {% else %}<span class="pill p-ok">✓ done</span>{% endif %}</h2>
+  <p class="small">
+    {% if j.total %}{{ j.done }} of {{ j.total }} top-level items copied{% if j.size %} ({{ (j.size / 1024**3)|round(1) }} GB){% endif %}.{% endif %}
+    Started {{ j.started|localdt }}{% if j.finished %}, finished {{ j.finished|localdt }}{% endif %}.
+    {% if j.dest %}<a href="{{ j.dest }}" target="_blank" rel="noopener">Open the copy</a>{% endif %}
+    {% if j.status in ("starting", "copying") %}<span class="muted">Refresh to update.</span>{% endif %}</p>
+  {% if j.error %}<p class="error small">{{ j.error }}</p>{% endif %}
+  {% if j.failed %}<ul class="small error">{% for f in j.failed %}<li>{{ f }}</li>{% endfor %}</ul>{% endif %}
+</section>

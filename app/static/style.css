@@ -210,3 +210,4 @@ form.autoreply .radios, form.autoreply .when { display:flex; gap:16px; }
 form.autoreply textarea, form.autoreply select { color:var(--fg); }
 form.autoreply input[type=datetime-local] { min-width:0; }
 select { background-color:#fff; color:var(--fg); }
+.toolbar.wrap { flex-wrap:wrap; align-items:center; margin-bottom:14px; }

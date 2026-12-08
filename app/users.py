@@ -11,6 +11,7 @@ from .fields import (
     field_value, missing_fields, to_graph_patch, wrong_values,
 )
 from .graph import GraphClient, GraphError
+from . import onedrive
 from .groups import KIND_LABEL, add_to_groups, kind as group_kind, tenant_groups
 from .skus import friendly
 from .protection import guard, protected_ids, protection_reason
@@ -264,6 +265,7 @@ async def user_page(request: Request, pk: int, uid: str, user=Depends(auth.curre
         wrong=wrong_values(target, settings["expected_values"]) if settings["enabled"] else [],
         expected=settings["expected_values"] if settings["enabled"] else {},
         labels=FIELD_LABELS,
+        od_job=onedrive.job(pk, uid), od_target=onedrive.archive_target(pk),
     )
 
 
@@ -509,7 +511,7 @@ async def tenant_settings(request: Request, pk: int, user=Depends(auth.require_a
         except pax8.Pax8Error as e:
             pax8_error = str(e)
     suggested = next((c["id"] for c in pax8_companies if (c.get("name") or "").lower() == tenant["name"].lower()), "")
-    return render(request, "tenant_settings.html", tenant=tenant, protected=db.list_protected(pk),
+    return render(request, "tenant_settings.html", tenant=tenant, protected=db.list_protected(pk), od_target=onedrive.archive_target(pk),
                   pax8_companies=pax8_companies, pax8_error=pax8_error, pax8_configured=pax8.configured(),
                   pax8_selected=tenant["pax8_company_id"] or suggested,
                   onboarding=onboarding, ob_groups=ob_groups, ob_skus=ob_skus, ob_domains=ob_domains,

@@ -2,7 +2,7 @@
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import RedirectResponse
 
-from . import auth, db, exo
+from . import auth, db, exo, onedrive
 from .graph import GraphClient, GraphError
 from .protection import guard
 from .users import generate_password, get_user
@@ -24,7 +24,8 @@ async def offboard_page(request: Request, pk: int, uid: str, user=Depends(auth.c
         manager = m.get("userPrincipalName")
     except GraphError:
         pass
-    return render(request, "offboard.html", tenant=tenant, target=target, manager=manager or "")
+    return render(request, "offboard.html", tenant=tenant, target=target, manager=manager or "",
+                  od_target=onedrive.archive_target(pk))
 
 
 @router.post("/users/{uid}/offboard")
@@ -47,6 +48,13 @@ async def offboard_run(request: Request, pk: int, uid: str, user=Depends(auth.cu
         except GraphError as e:
             steps.append({"step": name, "ok": False, "detail": e.message})
             return False
+
+    # 0. OneDrive copy runs in the background (inside Microsoft), so start it first.
+    if on("onedrive_copy") and onedrive.archive_target(pk):
+        onedrive.start(tenant, uid, upn, target["displayName"], user["upn"])
+        t = onedrive.archive_target(pk)
+        steps.append({"step": "Copy OneDrive", "ok": True,
+                      "detail": f"Started in the background to {t['siteName']} / {t['driveName']} / {t['folder']}. Progress is on the user's page."})
 
     # 1. Lock the account first so nothing else happens while we work.
     if on("block"):
