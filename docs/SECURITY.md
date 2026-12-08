@@ -43,6 +43,6 @@ Held up: access control (0 bypasses), CSRF, XSS (0 of 33 pages), CSV export, hea
 - **The certificate's private key is the master key** to every connected tenant (app sign-ins skip MFA/CA). Protect the server: key `chmod 600`, SSH keys only, Portainer not exposed, disk encryption, encrypted backups. Rotate yearly. The "Portal app used elsewhere" alert catches use from other IPs (needs P1).
 - Users are identified by UPN (preferred_username) within your tenant. Renaming a UPN means updating ALLOWED_USERS / Portal users.
 - The audit log lives in the portal's SQLite file; someone with server access could edit it.
-- Technicians can add Pax8 seats (spends money) and import users in bulk.
+- Technicians can import users in bulk. (Adding Pax8 seats is admin-only since 0.27.2.)
 - `style-src 'unsafe-inline'` remains (inline style attributes); low risk.
 - Exchange PowerShell actions haven't been run against a real tenant yet.

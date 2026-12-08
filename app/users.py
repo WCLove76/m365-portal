@@ -227,7 +227,7 @@ async def user_create(request: Request, pk: int, user=Depends(auth.current_user)
     retry_groups = [gid for gid in group_ids if gid in all_groups and all_groups[gid]["displayName"] in
                     {r["name"] for r in group_results if not r["ok"]}] if group_ids else []
 
-    return render(request, "user_password.html", tenant=tenant, target=created, password=password,
+    return render(request, "user_password.html", user=user, tenant=tenant, target=created, password=password,
                   heading="User created", license_error=license_error, pending=pending_info,
                   buy_url=BUY_URL, group_results=group_results, retry_groups=retry_groups)
 
@@ -324,7 +324,7 @@ async def user_reset_password(request: Request, pk: int, uid: str, user=Depends(
         await run_action(request, tenant, user["upn"], "user.revoke_sessions", target["userPrincipalName"],
                          g.request("POST", f"/users/{uid}/revokeSignInSessions"),
                          "Signed the user out of all sessions.")
-    return render(request, "user_password.html", tenant=tenant, target=target, password=password,
+    return render(request, "user_password.html", user=user, tenant=tenant, target=target, password=password,
                   heading="Password reset", license_error=None, pending=[], buy_url=BUY_URL,
                   group_results=[], retry_groups=[])
 
@@ -411,7 +411,7 @@ async def user_retry_licenses(request: Request, pk: int, uid: str, upn: str = Fo
     if still_short:
         target = {"id": uid, "userPrincipalName": upn, "displayName": form.get("displayName", upn)}
         flash(request, "No free seats yet. Microsoft can take a few minutes to show newly bought licenses.", "error")
-        return render(request, "license_pending.html", tenant=tenant, target=target,
+        return render(request, "license_pending.html", user=user, tenant=tenant, target=target,
                       pending=[{"id": i, "name": skus[i]["name"]} for i in wanted if i in skus],
                       buy_url=BUY_URL)
     error = await assign_licenses(g, tenant, user, uid, upn, wanted)
@@ -452,7 +452,7 @@ async def user_licenses(request: Request, pk: int, uid: str, user=Depends(auth.c
             err = await assign_licenses(g, tenant, user, uid, target["userPrincipalName"], ready)
             flash(request, f"License change failed: {err}" if err else "Assigned the licenses that had free seats.",
                   "error" if err else "ok")
-        return render(request, "license_pending.html", tenant=tenant, target=target,
+        return render(request, "license_pending.html", user=user, tenant=tenant, target=target,
                       pending=[{"id": i, "name": skus[i]["name"]} for i in short], buy_url=BUY_URL)
     names = lambda ids: ", ".join(skus.get(i, {}).get("name", i) for i in ids)
     summary = "; ".join(filter(None, [add and f"added {names(add)}", remove and f"removed {names(remove)}"]))

@@ -5,6 +5,8 @@
   <p>{{ tenant.name }} pays Microsoft directly, so seats are bought in their admin center. Sign in as their admin (a private window helps),
      open the subscription and choose <em>Buy licenses</em>.</p>
   <p><a class="button secondary" href="{{ buy_url }}" target="_blank" rel="noopener">Open Your products in the admin center</a></p>
+  {% elif pax8_on() and tenant.pax8_company_id and pax8_ready is not defined and not (user and user.is_admin) %}
+  <p>{{ tenant.name }} is billed through Pax8. Adding seats spends money, so only a portal admin can do it. Ask an admin to add the seat, then click Retry license.</p>
   {% elif pax8_on() and tenant.pax8_company_id and pax8_ready is not defined %}
   <p>{{ tenant.name }} is billed through Pax8. Add a seat now:</p>
   {% for p in pending %}

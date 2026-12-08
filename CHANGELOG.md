@@ -2,6 +2,9 @@
 
 The version shows next to "M365 Portal" in the header and at `/healthz`.
 
+## 0.27.2
+- Adding Pax8 seats is now admin-only. Technicians see a note to ask an admin.
+
 ## 0.27.1 — Security stress test
 - Graph calls refuse to send the tenant token to any address that isn't graph.microsoft.com.
 - Saving a user's profile no longer follows a "next" link to another site (open redirect). Redirect checks also reject backslashes.

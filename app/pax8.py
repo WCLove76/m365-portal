@@ -93,7 +93,7 @@ async def set_company(request: Request, pk: int, company_id: str = Form(""), use
 
 @router.post("/users/{uid}/pax8-add-seat")
 async def add_seat(request: Request, pk: int, uid: str, sku_id: str = Form(...), upn: str = Form(...),
-                   display_name: str = Form(""), user=Depends(auth.recent_auth)):
+                   display_name: str = Form(""), user=Depends(auth.recent_admin)):
     tenant = connected_tenant(pk, user)
     target = {"id": uid, "userPrincipalName": upn, "displayName": display_name or upn}
     from .users import BUY_URL, sku_map
@@ -112,11 +112,11 @@ async def add_seat(request: Request, pk: int, uid: str, sku_id: str = Form(...),
     except Pax8Error as e:
         db.audit(user["upn"], "pax8.add_seat", "failed", tenant=tenant["domain"], target=upn, detail=f"{name}: {e}")
         flash(request, str(e), "error")
-        return render(request, "license_pending.html", tenant=tenant, target=target, pending=pending, buy_url=BUY_URL,
+        return render(request, "license_pending.html", user=user, tenant=tenant, target=target, pending=pending, buy_url=BUY_URL,
                       pax8_ready=False)
     db.audit(user["upn"], "pax8.add_seat", "ok", tenant=tenant["domain"], target=upn,
              detail=f"{name}: subscription {sub['id']} now {new_qty}")
     flash(request, f"Pax8 subscription for {name} is now {new_qty} seats. Microsoft usually shows the new seat within "
                    "a few minutes; then click Retry license.", "ok")
-    return render(request, "license_pending.html", tenant=tenant, target=target, pending=pending, buy_url=BUY_URL,
+    return render(request, "license_pending.html", user=user, tenant=tenant, target=target, pending=pending, buy_url=BUY_URL,
                   pax8_ready=False)
