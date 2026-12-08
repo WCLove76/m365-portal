@@ -14,7 +14,7 @@ services:
       KEY_PATH: /certs/portal.key
       DATA_DIR: /data
     ports:
-      - "127.0.0.1:8080:8080"   # local only; put a reverse proxy in front before exposing it
+      - "127.0.0.1:${PORTAL_PORT:-8080}:8080"   # local only; put a reverse proxy in front before exposing it
     volumes:
       - portal-data:/data
       - ${CERTS_DIR:-./certs}:/certs:ro   # host folder holding portal.crt and portal.key
