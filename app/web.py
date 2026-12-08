@@ -7,6 +7,8 @@ from fastapi.templating import Jinja2Templates
 from . import db
 
 templates = Jinja2Templates(directory=Path(__file__).parent / "templates")
+VERSION = (Path(__file__).parent / "VERSION").read_text().strip()
+templates.env.globals["version"] = VERSION
 templates.env.globals["data_check_on"] = lambda pk: db.get_data_check_settings(pk, [])["enabled"]
 
 

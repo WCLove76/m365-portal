@@ -11,12 +11,12 @@ from . import auth, db, exchange, users
 from .config import get_settings
 from .credentials import certificate_expiry
 from .graph import GraphError, tenant_summary
-from .web import render
+from .web import VERSION, render
 
 BASE = Path(__file__).parent
 settings = get_settings()
 
-app = FastAPI(title="M365 Portal", docs_url=None, redoc_url=None)
+app = FastAPI(title="M365 Portal", version=VERSION, docs_url=None, redoc_url=None)
 app.add_middleware(
     SessionMiddleware,
     secret_key=settings.session_secret,
@@ -168,4 +168,4 @@ def audit_page(request: Request, user=Depends(auth.current_user)):
 
 @app.get("/healthz")
 def healthz():
-    return {"ok": True}
+    return {"ok": True, "version": VERSION}

@@ -2,6 +2,7 @@ services:
   portal:
     build: .
     image: m365-portal:latest
+    pull_policy: build   # always rebuild from the pulled code on deploy (Portainer 'Pull and redeploy')
     container_name: m365-portal
     restart: unless-stopped
     environment:   # values come from .env (docker compose) or the stack's environment variables (Portainer)
