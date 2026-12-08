@@ -2,6 +2,13 @@
 
 The version shows next to "M365 Portal" in the header and at `/healthz`.
 
+## 0.6.0 — Offboarding wizard
+- "Offboard this user…" on every user page: block sign-in, sign out, random password, convert to shared,
+  Full Access for the manager (prefilled from Entra), optional forwarding and auto-reply, hide from address book,
+  remove from groups/Teams/distribution lists, remove licenses (kept if >50 GB, on hold, or conversion failed).
+  Shows a per-step result and writes it all to the audit log.
+- **New Graph permission** (re-consent each tenant): GroupMember.ReadWrite.All.
+
 ## 0.5.1 — Hardening
 - Blocks state-changing requests that don't come from the portal itself (cross-site request protection via Origin/Referer, plus SameSite cookies).
 - Security headers on every page: Content-Security-Policy, frame blocking, nosniff, strict referrer, no-store caching; HSTS when served over HTTPS.

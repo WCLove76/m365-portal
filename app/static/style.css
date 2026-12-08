@@ -71,3 +71,6 @@ fieldset[disabled] button { opacity:.4; cursor:not-allowed; }
 .sev-medium { border-left:4px solid #b7791f; } .sev-medium .sev { background:#fdf0d5; color:#8a5a00; }
 .sev-cleanup { border-left:4px solid #667085; } .sev-cleanup .sev { background:#eef0f3; color:#475467; }
 ul.oklist { list-style:none; padding:0; } ul.oklist li { margin:6px 0; }
+form.offboard h2 { margin-top:18px; }
+form.offboard .indent { margin-left:28px; display:block; width:calc(100% - 28px); max-width:520px; margin-bottom:6px; }
+textarea { padding:8px 10px; border:1px solid var(--line); border-radius:6px; font:inherit; }

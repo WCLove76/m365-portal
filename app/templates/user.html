@@ -15,6 +15,7 @@
 {% if can_edit %}
 <section class="card">
   <h2>Actions</h2>
+  <p><a class="button secondary" href="/tenants/{{ tenant.id }}/users/{{ target.id }}/offboard">Offboard this user…</a></p>
   <div class="actions-row">
     <form method="post" action="{{ target.id }}/reset-password" class="inline-box">
       <strong>Reset password</strong>

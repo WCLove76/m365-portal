@@ -47,6 +47,7 @@ After it's created:
      - `Policy.Read.All` (security defaults and Conditional Access, read-only)
      - `IdentityRiskyUser.Read.All` (risky users, needs Entra ID P2)
      - `SecurityEvents.Read.All` (Secure Score)
+     - `GroupMember.ReadWrite.All` (add and remove group and Teams members)
    - **APIs my organization uses → Office 365 Exchange Online → Application:**
      - `Exchange.ManageAsApp` (Exchange tasks in step 3)
 

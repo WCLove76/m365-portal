@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Offboard {{ target.displayName }}{% endblock %}
+{% block content %}
+{% include "_tenant_nav.html" %}
+<h1>Offboard {{ target.displayName }}</h1>
+<p class="muted">{{ target.userPrincipalName }} · Untick anything you don't want. Steps run in the order shown.</p>
+<form method="post" class="card offboard" onsubmit="this.querySelector('button').disabled=true;this.querySelector('button').textContent='Working… (about a minute)'">
+  <h2>Lock the account</h2>
+  <label class="check"><input type="checkbox" name="block" checked> Block sign-in</label>
+  <label class="check"><input type="checkbox" name="revoke" checked> Sign out of all devices and sessions</label>
+  <label class="check"><input type="checkbox" name="reset_password" checked> Reset password to a random one nobody knows</label>
+
+  <h2>Mailbox</h2>
+  <label class="check"><input type="checkbox" name="convert_shared" checked> Convert to a shared mailbox (keeps the mail without a license)</label>
+  <label class="check"><input type="checkbox" name="grant_access" {% if manager %}checked{% endif %}> Give this person Full Access to the mailbox:</label>
+  <input name="full_access" value="{{ manager }}" placeholder="manager@{{ tenant.domain }}" class="indent">
+  <label class="check"><input type="checkbox" name="forward"> Forward new mail to:</label>
+  <input name="forward_to" placeholder="manager@{{ tenant.domain }}" class="indent">
+  <label class="check"><input type="checkbox" name="set_auto_reply"> Set an automatic reply:</label>
+  <textarea name="auto_reply" class="indent" rows="3">{{ target.displayName }} is no longer with {{ target.companyName or tenant.name }}. For assistance, please contact {{ manager or "us" }}.</textarea>
+  <label class="check"><input type="checkbox" name="hide_gal" checked> Hide from the address book</label>
+
+  <h2>Access and cost</h2>
+  <label class="check"><input type="checkbox" name="remove_groups" checked> Remove from all groups, Teams and distribution lists</label>
+  <label class="check"><input type="checkbox" name="remove_licenses" checked> Remove licenses (kept automatically if the mailbox is over 50 GB, on hold, or didn't convert)</label>
+
+  <p class="muted">Not covered yet: OneDrive files. Give the manager access from the Microsoft 365 admin center (Users → the user → OneDrive) within 30 days of deleting the account.</p>
+  <p><button class="danger-bg">Offboard {{ target.displayName }}</button> <a href="/tenants/{{ tenant.id }}/users/{{ target.id }}">Cancel</a></p>
+</form>
+{% endblock %}

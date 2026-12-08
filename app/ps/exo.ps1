@@ -21,6 +21,8 @@ try {
         'setMailboxType'     { @('Set-Mailbox', 'Get-Mailbox') }
         'forwarding'         { @('Get-Mailbox', 'Get-AcceptedDomain') }
         'removeForwarding'   { @('Set-Mailbox') }
+        'offboard'           { @('Get-Mailbox', 'Get-MailboxStatistics', 'Set-Mailbox', 'Add-MailboxPermission',
+                                 'Set-MailboxAutoReplyConfiguration', 'Get-Recipient', 'Remove-DistributionGroupMember') }
         default              { throw "Unknown action $($req.action)" }
     }
 
@@ -92,6 +94,59 @@ try {
                     }
                 })
             Out-Result @{ ok = $true; data = $rows }
+        }
+        'offboard' {
+            # Each step reports its own result so one failure doesn't hide the others.
+            $steps = [System.Collections.Generic.List[object]]::new()
+            function Step($name, [scriptblock]$do) {
+                try { $detail = & $do; $steps.Add(@{ step = $name; ok = $true; detail = "$detail" }) }
+                catch { $steps.Add(@{ step = $name; ok = $false; detail = "$($_.Exception.Message)" }) }
+            }
+            $mb = Get-Mailbox -Identity $a.identity
+            $stats = Get-MailboxStatistics -Identity $a.identity -ErrorAction SilentlyContinue
+            $sizeStr = if ($stats) { "$($stats.TotalItemSize)" } else { '' }
+            $sizeBytes = if ($sizeStr -match '\(([\d,]+) bytes\)') { [int64]($Matches[1] -replace ',','') } else { 0 }
+            $needsLicense = ($sizeBytes -gt 50GB) -or [bool]$mb.LitigationHoldEnabled
+            if ($a.convertShared) {
+                Step 'Convert to shared mailbox' { Set-Mailbox -Identity $a.identity -Type Shared; 'Converted' }
+            }
+            if ($a.fullAccess) {
+                Step "Give $($a.fullAccess) access to the mailbox" {
+                    Add-MailboxPermission -Identity $a.identity -User $a.fullAccess -AccessRights FullAccess -AutoMapping $true | Out-Null
+                    'Full Access granted; it appears in their Outlook automatically'
+                }
+            }
+            if ($a.forwardTo) {
+                Step "Forward new mail to $($a.forwardTo)" {
+                    Set-Mailbox -Identity $a.identity -ForwardingAddress $a.forwardTo -DeliverToMailboxAndForward $true
+                    'Forwarding on (a copy stays in the mailbox)'
+                }
+            }
+            if ($a.autoReply) {
+                Step 'Set automatic reply' {
+                    Set-MailboxAutoReplyConfiguration -Identity $a.identity -AutoReplyState Enabled `
+                        -InternalMessage $a.autoReply -ExternalMessage $a.autoReply -ExternalAudience All
+                    'Auto-reply on for internal and external senders'
+                }
+            }
+            if ($a.hideFromGal) {
+                Step 'Hide from the address book' { Set-Mailbox -Identity $a.identity -HiddenFromAddressListsEnabled $true; 'Hidden' }
+            }
+            if ($a.removeDistributionGroups) {
+                Step 'Remove from distribution lists' {
+                    $dn = $mb.DistinguishedName
+                    $groups = @(Get-Recipient -ResultSize Unlimited -Filter "Members -eq '$dn'" -RecipientTypeDetails MailUniversalDistributionGroup, MailUniversalSecurityGroup)
+                    $failed = @()
+                    foreach ($g in $groups) {
+                        try { Remove-DistributionGroupMember -Identity $g.Identity -Member $a.identity -BypassSecurityGroupManagerCheck -Confirm:$false }
+                        catch { $failed += $g.DisplayName }
+                    }
+                    $done = $groups.Count - $failed.Count
+                    if ($failed) { throw "Removed from ${done}; could not remove from: $($failed -join ', ')" }
+                    if ($groups.Count -eq 0) { 'Not in any distribution lists' } else { "Removed from ${done}: $(($groups | ForEach-Object DisplayName) -join ', ')" }
+                }
+            }
+            Out-Result @{ ok = $true; data = @{ steps = $steps; needsLicense = $needsLicense; sizeText = ($sizeStr -replace ' \(.*','') } }
         }
         'removeForwarding' {
             Set-Mailbox -Identity $a.identity -ForwardingSmtpAddress $null -ForwardingAddress $null -DeliverToMailboxAndForward $false

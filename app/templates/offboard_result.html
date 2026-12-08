@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block content %}
+{% include "_tenant_nav.html" %}
+<h1>Offboarding {{ "complete" if ok_all else "finished with problems" }}</h1>
+<p class="muted">{{ target.displayName }} · {{ target.userPrincipalName }}</p>
+<section class="card">
+  <table>
+    <tbody>
+    {% for s in steps %}
+      <tr><td>{% if s.ok %}<span class="ok">✓</span>{% else %}<span class="error">✗</span>{% endif %}</td>
+          <td><strong>{{ s.step }}</strong></td><td class="{{ '' if s.ok else 'error' }}">{{ s.detail }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% if not ok_all %}<p>You can run the wizard again; steps that already worked are safe to repeat.</p>{% endif %}
+  <p><a href="/tenants/{{ tenant.id }}/users/{{ target.id }}">Back to the user</a></p>
+</section>
+{% endblock %}
