@@ -1,14 +1,16 @@
-"""Nightly copy of the portal database to BACKUP_DIR (a folder on the server), keeping 30 days.
+"""Nightly copy of the portal database to /data/backups, plus a copy on the NAS (BACKUP_COPY_DIR), keeping 30 days each.
 
 Uses SQLite's online backup, so it's safe while the portal is running. The certificate key and the stack's
 environment variables are deliberately not included (see the Backups help article).
 """
 import asyncio
 import json
+import shutil
 import logging
 import sqlite3
 import time
 from datetime import datetime
+from pathlib import Path
 
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import RedirectResponse
@@ -30,8 +32,20 @@ def status() -> dict:
         return {}
 
 
+def _prune(folder: Path):
+    cutoff = time.time() - KEEP_DAYS * 86400
+    for f in folder.glob("portal-*.db"):
+        if f.stat().st_mtime < cutoff:
+            f.unlink()
+
+
+def nas_dir() -> Path | None:
+    d = get_settings().backup_copy_dir
+    return Path(d) if d else None
+
+
 def run_backup() -> dict:
-    folder = get_settings().backup_dir
+    folder = (get_settings().data_dir / "backups")
     st = {"at": time.time()}
     try:
         folder.mkdir(parents=True, exist_ok=True)
@@ -46,22 +60,30 @@ def run_backup() -> dict:
             src.close()
         tmp.chmod(0o600)
         tmp.replace(dest)
-        cutoff = time.time() - KEEP_DAYS * 86400
-        for f in folder.glob("portal-*.db"):
-            if f.stat().st_mtime < cutoff:
-                f.unlink()
+        _prune(folder)
         st.update(ok=True, file=dest.name, size=dest.stat().st_size)
     except Exception as e:
         log.exception("database backup failed")
-        hint = " The folder isn't writable by the portal: on the server run the commands in Help → Backups." \
-            if isinstance(e, PermissionError) else ""
-        st.update(ok=False, error=f"{e}{hint}"[:300])
+        st.update(ok=False, error=str(e)[:300])
+        db.kv_set("backup:last", json.dumps(st))
+        return st
+    nas = nas_dir()
+    if nas:
+        try:  # a NAS that's down never stops the local backup
+            if not nas.is_dir():
+                raise OSError(f"{nas} isn't available (is the NAS share mounted?)")
+            shutil.copyfile(dest, nas / dest.name)
+            _prune(nas)
+            st["nas"] = True
+        except Exception as e:
+            log.exception("copying the backup to the NAS failed")
+            st.update(nas=False, nas_error=str(e)[:300])
     db.kv_set("backup:last", json.dumps(st))
     return st
 
 
-def files() -> list[dict]:
-    folder = get_settings().backup_dir
+def files(folder: Path | None = None) -> list[dict]:
+    folder = folder or (get_settings().data_dir / "backups")
     try:
         return sorted(({"name": f.name, "size": f.stat().st_size, "at": f.stat().st_mtime}
                        for f in folder.glob("portal-*.db")), key=lambda x: x["name"], reverse=True)
@@ -76,6 +98,8 @@ def warning() -> str | None:
         return None
     if not st.get("ok"):
         return f"Last database backup failed: {st.get('error')}"
+    if st.get("nas") is False:
+        return f"Last database backup was saved on the server but not copied to the NAS: {st.get('nas_error')}"
     if time.time() - st["at"] > 2 * 86400:
         return "The database hasn't been backed up for more than 2 days."
     return None
@@ -97,14 +121,19 @@ async def scheduler():
 
 @router.get("/backups")
 async def backups_page(request: Request, user=Depends(auth.require_admin)):
-    return render(request, "backups.html", st=status(), files=files(), keep=KEEP_DAYS,
-                  folder=str(get_settings().backup_dir), user=user)
+    nas = nas_dir()
+    return render(request, "backups.html", st=status(), files=files(), keep=KEEP_DAYS, nas=str(nas) if nas else None,
+                  nas_files=files(nas) if nas else [], user=user)
 
 
 @router.post("/backups/run")
 async def backups_run(request: Request, user=Depends(auth.require_admin)):
     st = await asyncio.to_thread(run_backup)
     db.audit(user["upn"], "backup.run", "ok" if st.get("ok") else "failed", detail=st.get("file") or st.get("error"))
-    flash(request, f"Backed up to {st['file']}." if st.get("ok") else f"Backup failed: {st.get('error')}",
-          "ok" if st.get("ok") else "error")
+    if not st.get("ok"):
+        flash(request, f"Backup failed: {st.get('error')}", "error")
+    elif st.get("nas") is False:
+        flash(request, f"Saved {st['file']} on the server, but copying it to the NAS failed: {st.get('nas_error')}", "error")
+    else:
+        flash(request, f"Backed up to {st['file']}{' and copied to the NAS' if st.get('nas') else ''}.", "ok")
     return RedirectResponse("/backups", status_code=303)

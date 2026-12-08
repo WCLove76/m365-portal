@@ -3,20 +3,24 @@
 {% block content %}
 <div class="pagehead"><h1>Database backups</h1>
   <form method="post" action="/backups/run" class="toolbar" data-busy><button class="secondary">Back up now</button></form></div>
-<p class="muted">The portal copies its database every night after {{ "2 AM" }} and keeps {{ keep }} days. Inside the container the
-  folder is <code>{{ folder }}</code>; set <code>BACKUP_DIR</code> in the stack to put it on the server's disk.
-  <a href="/help/backups">How to set up and restore</a></p>
+<p class="muted">The portal copies its database every night after 2 AM and keeps {{ keep }} days, on the server
+  {% if nas %}and on the NAS{% else %}(no NAS set up yet){% endif %}. <a href="/help/backups">How to set up and restore</a></p>
 <section class="card">
   {% if st %}
-    {% if st.ok %}<p class="ok">Last backup {{ st.at|localts }}: {{ st.file }} ({{ (st.size / 1024)|round(0)|int }} KB)</p>
-    {% else %}<p class="error">Last backup failed {{ st.at|localts }}: {{ st.error }}</p>{% endif %}
+    {% if not st.ok %}<p class="error">Last backup failed {{ st.at|localts }}: {{ st.error }}</p>
+    {% else %}<p class="ok">Last backup {{ st.at|localts }}: {{ st.file }} ({{ (st.size / 1024)|round(0)|int }} KB)
+      {%- if st.nas %}, copied to the NAS{% endif %}</p>
+      {% if st.nas is false %}<p class="error">Copy to the NAS failed: {{ st.nas_error }}</p>{% endif %}
+    {% endif %}
   {% else %}<p class="muted">No backup has run yet.</p>{% endif %}
-  <table>
-    <thead><tr><th>File</th><th>Size</th><th>Made</th></tr></thead>
-    <tbody>
-    {% for f in files %}<tr><td class="mono">{{ f.name }}</td><td>{{ (f.size / 1024)|round(0)|int }} KB</td><td>{{ f.at|localts }}</td></tr>
-    {% else %}<tr><td colspan="3" class="muted">No backups in the folder yet.</td></tr>{% endfor %}
-    </tbody>
-  </table>
+  <div class="cols2">
+    <div><h3>On the server</h3>
+      <ul class="plain">{% for f in files %}<li class="mono small">{{ f.name }} <span class="muted">· {{ (f.size / 1024)|round(0)|int }} KB</span></li>
+      {% else %}<li class="muted">None yet.</li>{% endfor %}</ul></div>
+    <div><h3>On the NAS</h3>
+      {% if nas %}<ul class="plain">{% for f in nas_files %}<li class="mono small">{{ f.name }} <span class="muted">· {{ (f.size / 1024)|round(0)|int }} KB</span></li>
+      {% else %}<li class="muted">None yet.</li>{% endfor %}</ul>
+      {% else %}<p class="muted small">Not set up. See Help → Backups.</p>{% endif %}</div>
+  </div>
 </section>
 {% endblock %}

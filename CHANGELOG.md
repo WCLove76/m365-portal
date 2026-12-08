@@ -2,6 +2,12 @@
 
 The version shows next to "M365 Portal" in the header and at `/healthz`.
 
+## 0.25.1 — Backups to the NAS
+- Nightly backups now go to `backups/` in the data volume **and** are copied to a NAS share, the same way as
+  finance-tracker (Docker CIFS volume). Set `NAS_SHARE`, `NAS_USER`, `NAS_PASSWORD` in the stack **before redeploying**:
+  Docker can't start the stack without them. A NAS that's down never stops the local backup; the dashboard warns instead.
+- `BACKUP_DIR` from 0.25.0 is gone (not needed).
+
 ## 0.25.0 — Reports and backups
 - **Reports** in the top bar (all tenants you can see): License waste (unused seats, blocked/never-used/inactive
   licensed accounts, with a "seats that could be freed" total), Admin inventory (roles, PIM-eligible, MFA, last sign-in),

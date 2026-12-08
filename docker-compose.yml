@@ -14,7 +14,7 @@ services:
       CERT_PATH: /certs/portal.crt
       KEY_PATH: /certs/portal.key
       DATA_DIR: /data
-      BACKUP_DIR: /backups
+      BACKUP_COPY_DIR: /nas   # every nightly backup is also copied to the NAS share below
       DIGEST_TO: ${DIGEST_TO:-}
       DIGEST_FROM: ${DIGEST_FROM:-}
       ALERT_EMAIL_TO: ${ALERT_EMAIL_TO:-}
@@ -30,7 +30,7 @@ services:
     volumes:
       - portal-data:/data
       - ${CERTS_DIR:-./certs}:/certs:ro   # host folder holding portal.crt and portal.key
-      - ${BACKUP_DIR:-portal-backups}:/backups   # nightly database copies; set BACKUP_DIR to a server folder (Help → Backups)
+      - nas-backups:/nas   # NAS share for backup copies (NAS_SHARE / NAS_USER / NAS_PASSWORD)
 
   # Remote access through Cloudflare Tunnel (see docs/REMOTE-ACCESS.md).
   # Only starts when COMPOSE_PROFILES=tunnel and TUNNEL_TOKEN are set in the stack's environment.
@@ -47,4 +47,13 @@ services:
 
 volumes:
   portal-data:
-  portal-backups:
+  # SMB share on the NAS. Set NAS_SHARE (e.g. //192.168.1.50/backups/m365-portal), NAS_USER and NAS_PASSWORD
+  # (no commas in it) in the stack's environment variables. Docker mounts it when the container starts.
+  # The options are fixed when the volume is first created: to change them, remove the stack, then the
+  # "<stack>_nas-backups" volume (Portainer → Volumes), and deploy again. The data volume is not affected.
+  nas-backups:
+    driver: local
+    driver_opts:
+      type: cifs
+      device: ${NAS_SHARE}
+      o: "username=${NAS_USER},password=${NAS_PASSWORD},vers=3.0,uid=1000,gid=1000,file_mode=0600,dir_mode=0700"
