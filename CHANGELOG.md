@@ -2,6 +2,14 @@
 
 The version shows next to "M365 Portal" in the header and at `/healthz`.
 
+## 0.23.0 — External sharing (light)
+- New **Sharing** tab per tenant. It shows the SharePoint/OneDrive sharing level (Anyone, guests, existing guests, org only),
+  domain allow/block lists, guest resharing, invited-address matching, and how long deleted users' OneDrive is kept.
+- **Search the audit log** (7/30/90/180 days) for Anyone links created and opened and for shares with guests. Shows totals,
+  the top outside domains and sharers, and a filterable list. Searches run in the background (Microsoft takes 5 to 20 minutes).
+- New permissions (Graph, Application): `SharePointTenantSettings.Read.All`, `AuditLogsQuery-SharePoint.Read.All`,
+  `AuditLogsQuery-OneDrive.Read.All`. None of them give access to file contents. Re-consent each tenant after adding them.
+
 ## 0.22.0
 - Data check: "Don't check" button (admin) leaves service, shared and test accounts out of a tenant's data check. A "Not checked" list at the bottom lets you add them back. Both are audited.
 - Data check: boxes prefilled from a "must match" value are tinted and labelled as suggestions, so a blank field no longer looks filled in.

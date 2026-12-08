@@ -223,3 +223,13 @@ p.updated { font-size:13px; margin:4px 0 12px; }
 /* data check: values prefilled from "must match" settings */
 input.suggested { background:#f3f7ff; border-color:#a9c1f0; font-style:italic; }
 .suggested-key { background:#f3f7ff; border:1px solid #a9c1f0; border-radius:4px; padding:0 4px; font-style:italic; }
+/* external sharing */
+table.kv th { width:280px; text-align:left; font-weight:500; color:var(--muted); text-transform:none; letter-spacing:0; font-size:14px; }
+.cols2 { display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:16px; margin:12px 0; }
+.cols2 h3 { font-size:14px; margin:0 0 6px; }
+ul.plain { list-style:none; margin:0; padding:0; }
+ul.plain li { padding:3px 0; border-bottom:1px solid var(--line); font-size:14px; }
+.subtabs { display:flex; gap:4px; margin:14px 0 8px; }
+.subtabs a { padding:5px 12px; border-radius:999px; font-size:13px; color:var(--muted); text-decoration:none; border:1px solid transparent; }
+.subtabs a.active { background:#eef3ff; color:var(--fg); border-color:#c9d6f5; }
+td.wrapcell { word-break:break-word; max-width:380px; }

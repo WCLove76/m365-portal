@@ -10,7 +10,7 @@ from starlette.middleware.sessions import SessionMiddleware
 import asyncio
 import re
 
-from . import alerts, auth, baseline, bulk, cache, db, onedrive, digest, domains, exchange, investigate, offboard, overview, pax8, security, users
+from . import alerts, auth, baseline, bulk, cache, db, onedrive, digest, domains, exchange, investigate, offboard, overview, pax8, security, sharing, users
 from .hardening import HardeningMiddleware
 from .config import get_settings
 from .credentials import certificate_expiry, key_file_warning
@@ -43,6 +43,7 @@ app.include_router(domains.router)
 app.include_router(alerts.router)
 app.include_router(baseline.router)
 app.include_router(onedrive.router)
+app.include_router(sharing.router)
 
 
 @app.on_event("startup")

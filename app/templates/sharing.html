@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}External sharing · {{ tenant.name }}{% endblock %}
+{% block content %}
+{% include "_tenant_nav.html" %}
+<h1>External sharing</h1>
+<p class="muted small">SharePoint and OneDrive sharing settings, plus sharing with people outside the organization found in the audit log.
+  The portal never opens the files themselves.</p>
+
+<section class="card">
+  <h2>Tenant sharing settings</h2>
+  {% include "_updated.html" %}
+  {% if settings_error %}<p class="error">{{ settings_error }}</p>
+  {% elif settings %}
+  <table class="kv">
+    <tbody>
+      <tr><th>Who users can share with</th><td><span class="pill {{ settings.pill }}">{{ settings.level }}</span>
+        {% if settings.note %}<div class="muted small">{{ settings.note }}</div>{% endif %}</td></tr>
+      <tr><th>Domain limits</th><td>
+        {% if settings.domain_mode == "allowList" %}Only these domains: {{ settings.allowed|join(", ") or "none listed" }}
+        {% elif settings.domain_mode == "blockList" %}Blocked domains: {{ settings.blocked|join(", ") or "none listed" }}
+        {% else %}<span class="muted">None (any outside domain)</span>{% endif %}</td></tr>
+      <tr><th>Guests can reshare</th><td>{% if settings.reshare %}<span class="pill p-medium">Yes</span> <span class="muted small">guests can share items they don't own</span>{% elif settings.reshare is none %}<span class="muted">Unknown</span>{% else %}No{% endif %}</td></tr>
+      <tr><th>Guest must sign in with the invited address</th><td>{% if settings.match_invited %}Yes{% elif settings.match_invited is none %}<span class="muted">Unknown</span>{% else %}<span class="pill p-medium">No</span> <span class="muted small">an invite can be redeemed by a different account</span>{% endif %}</td></tr>
+      <tr><th>Deleted users' OneDrive kept for</th><td>{% if settings.onedrive_retention_days %}{{ settings.onedrive_retention_days }} days{% else %}<span class="muted">Unknown</span>{% endif %}</td></tr>
+    </tbody>
+  </table>
+  <p class="muted small">Change these in the SharePoint admin center under Policies → Sharing.</p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>Sharing activity</h2>
+  {% if running %}
+    <p id="sharing-running"><span class="spinner"></span> Searching the audit log (last {{ st.days }} days). Microsoft usually takes 5 to 20 minutes.
+      This page updates by itself when it's done, and you can leave it in the meantime.</p>
+  {% else %}
+    {% if st.error %}<p class="error">{{ st.error }}</p>{% endif %}
+    <form method="post" action="/tenants/{{ tenant.id }}/sharing/search" class="toolbar wrap" data-busy>
+      <label>Search the last
+        <select name="days">{% for d in (7, 30, 90, 180) %}<option value="{{ d }}" {{ "selected" if d == (st.result_days or 90) }}>{{ d }} days</option>{% endfor %}</select></label>
+      <button class="secondary">{{ "Search again" if st.at else "Search the audit log" }}</button>
+    </form>
+  {% endif %}
+
+  {% if st.at %}
+  <p class="updated"><span class="muted">Results from {{ st.at|localts }}, covering {{ st.result_days }} days{% if st.truncated %} (first 5,000 audit records only){% endif %}.</span></p>
+  <div class="tiles">
+    <div class="tile {{ 'warn' if summary.anyone_created }}"><span class="n">{{ summary.anyone_created }}</span><span>Anyone links created</span></div>
+    <div class="tile"><span class="n">{{ summary.anyone_used }}</span><span>times an Anyone link was opened</span></div>
+    <div class="tile"><span class="n">{{ summary.guest_shares }}</span><span>shares with guests</span></div>
+  </div>
+  {% if summary.domains or summary.sharers %}
+  <div class="cols2">
+    {% if summary.domains %}<div><h3>Outside domains shared with</h3>
+      <ul class="plain">{% for d, n in summary.domains %}<li>{{ d }} <span class="muted">· {{ n }}</span></li>{% endfor %}</ul></div>{% endif %}
+    {% if summary.sharers %}<div><h3>Who shares the most</h3>
+      <ul class="plain">{% for u, n in summary.sharers %}<li>{{ u }} <span class="muted">· {{ n }}</span></li>{% endfor %}</ul></div>{% endif %}
+  </div>
+  {% endif %}
+
+  <nav class="subtabs">
+    <a href="?show=all" class="{{ 'active' if show == 'all' }}">All</a>
+    <a href="?show=anyone" class="{{ 'active' if show == 'anyone' }}">Anyone links</a>
+    <a href="?show=guests" class="{{ 'active' if show == 'guests' }}">Guests</a>
+  </nav>
+  {% if events %}
+  <table>
+    <thead><tr><th>When</th><th>What happened</th><th>File or folder</th><th>Shared with</th><th>By</th></tr></thead>
+    <tbody>
+    {% for e in events %}
+      <tr>
+        <td class="nowrap">{{ e.at|localdt }}</td>
+        <td>{% if e.anonymous %}<span class="pill p-medium">{{ e.label }}</span>{% else %}{{ e.label }}{% endif %}</td>
+        <td class="wrapcell">{% if e.url %}<a href="{{ e.url }}" target="_blank" rel="noopener noreferrer">{{ e.item }}</a>{% else %}{{ e.item }}{% endif %}
+          <div class="muted small">{{ "OneDrive" if e.onedrive else "SharePoint" }}</div></td>
+        <td>{{ e.to }}</td>
+        <td>{{ e.by }}{% if e.op == "AnonymousLinkUsed" and e.ip %}<div class="muted small">from {{ e.ip }}</div>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% if total > events|length %}<p class="muted small">Showing the newest {{ events|length }} of {{ total }}.</p>{% endif %}
+  {% else %}
+  <p class="ok">No external sharing found in this period.</p>
+  {% endif %}
+  {% elif not running and not st.error %}
+  <p class="muted">No search yet. Microsoft keeps audit events for 180 days on most plans.</p>
+  {% endif %}
+</section>
+
+{% if running %}
+<script nonce="{{ request.state.csp_nonce }}">
+  (function poll() {
+    setTimeout(() => fetch("/tenants/{{ tenant.id }}/sharing/status").then(r => r.json()).then(s => {
+      if (s.status === "notStarted" || s.status === "running") poll(); else location.reload();
+    }).catch(poll), 20000);
+  })();
+</script>
+{% endif %}
+{% endblock %}

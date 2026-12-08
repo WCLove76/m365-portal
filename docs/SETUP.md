@@ -58,6 +58,8 @@ After it's created:
      - `SecurityEvents.Read.All` (Secure Score)
      - `GroupMember.ReadWrite.All` (add and remove group and Teams members)
      - `UserAuthenticationMethod.ReadWrite.All` (view and reset MFA methods, Temporary Access Pass)
+     - `SharePointTenantSettings.Read.All`, `AuditLogsQuery-SharePoint.Read.All` and `AuditLogsQuery-OneDrive.Read.All`
+       (Sharing tab: tenant sharing settings and sharing events from the audit log; no access to file contents)
      - Optional, only for the OneDrive archive in offboarding: `Files.ReadWrite.All` and `Sites.ReadWrite.All`
        (copy a leaver's OneDrive into a SharePoint library). This lets the app read and write every file in the tenant,
        so skip it if you don't use that feature.
