@@ -12,7 +12,7 @@ import asyncio
 from . import alerts, auth, baseline, bulk, db, onedrive, digest, domains, exchange, investigate, offboard, overview, pax8, security, users
 from .hardening import HardeningMiddleware
 from .config import get_settings
-from .credentials import certificate_expiry
+from .credentials import certificate_expiry, key_file_warning
 from .graph import GraphError, tenant_summary
 from .web import VERSION, flash, render, visible_tenant, visible_tenants
 
@@ -101,6 +101,7 @@ def dashboard(request: Request, user=Depends(auth.current_user)):
         rows=(rows := overview.rows_for(user)),
         totals=overview.totals(rows),
         cert_expiry=certificate_expiry(),
+        key_warning=key_file_warning() if user["is_admin"] else None,
     )
 
 

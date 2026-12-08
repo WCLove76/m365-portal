@@ -13,6 +13,7 @@
   {% endif %}
 </div>
 
+{% if key_warning %}<p class="flash error">⚠ {{ key_warning }}</p>{% endif %}
 {% if rows %}
 <div class="tiles">
   <div class="tile {{ 'bad' if totals.attention }}"><span class="n">{{ totals.attention }}</span><span>tenant{{ "s" if totals.attention != 1 }} need attention</span></div>

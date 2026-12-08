@@ -2,6 +2,13 @@
 
 The version shows next to "M365 Portal" in the header and at `/healthz`.
 
+## 0.19.0 — Certificate safety
+- New alert **Portal app used elsewhere**: the portal's own app signing in to a client tenant from an IP the portal
+  has never had (it tracks its own changing home IP, IPv4 and IPv6, for 30 days). Needs Entra ID P1 in the tenant.
+- New alert types are switched on automatically even if you saved alert types before.
+- Dashboard warns admins if the private key file is readable by other accounts on the server.
+- docs: lock down the key (SETUP.md), Cloudflare Access with Microsoft sign-in (REMOTE-ACCESS.md 2b).
+
 ## 0.18.0 — OneDrive archive
 - Per tenant (Settings → OneDrive archive): pick a SharePoint site and document library for leavers' files.
 - Offboarding gets **Copy their OneDrive** (on by default when an archive is set): copies everything into

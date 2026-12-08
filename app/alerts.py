@@ -34,13 +34,38 @@ KINDS = {
     "app_consent": ("App consent", "Someone consented to an app (could be a mail-stealing app)."),
     "risky_user": ("Risky user", "Microsoft flagged a user as at risk. Needs Entra ID P2."),
     "forwarding": ("External forwarding", "A mailbox started forwarding outside the company (checked hourly)."),
+    "app_signin": ("Portal app used elsewhere", "The portal's own app signed in to a client tenant from an IP the portal "
+                   "has never had. That would mean someone else is using its certificate. Needs Entra ID P1."),
 }
+SELF_IP_DAYS = 30
+IP_SOURCES = ["https://api.ipify.org", "https://api64.ipify.org"]
+
+
+async def refresh_self_ips() -> dict:
+    """Remember the portal's own public IPs (IPv4 and IPv6), so a changing home IP doesn't cause false alarms."""
+    known = json.loads(db.kv_get("alerts:self_ips") or "{}")
+    now = datetime.now(timezone.utc)
+    async with httpx.AsyncClient(timeout=10) as h:
+        for url in IP_SOURCES:
+            try:
+                ip = (await h.get(url)).text.strip()
+                if ip and len(ip) < 60:
+                    known[ip] = now.isoformat(timespec="seconds")
+            except httpx.HTTPError:
+                pass
+    cutoff = now - timedelta(days=SELF_IP_DAYS)
+    known = {ip: t for ip, t in known.items() if datetime.fromisoformat(t) >= cutoff}
+    db.kv_set("alerts:self_ips", json.dumps(known))
+    return known
 _last_forwarding: dict[int, float] = {}
 
 
 def enabled_kinds() -> set[str]:
     raw = db.kv_get("alerts:kinds")
-    return set(json.loads(raw)) if raw else set(KINDS)
+    if not raw:
+        return set(KINDS)
+    known = set(json.loads(db.kv_get("alerts:kinds_known") or "[]"))
+    return set(json.loads(raw)) | (set(KINDS) - known)  # alert types added since the last save start on
 
 
 def set_status(pk: int, kind: str, msg: str | None):
@@ -157,8 +182,30 @@ async def forwarding(g, tenant) -> list:
             for r in rows if r.get("external")]
 
 
+async def app_signins(g: GraphClient, tenant) -> list:
+    """Sign-ins by the portal's own app (service principal) from IPs the portal hasn't used."""
+    app_id = get_settings().client_id
+    rows = await g.get_all("https://graph.microsoft.com/beta/auditLogs/signIns", params={
+        "$filter": f"createdDateTime ge {_since()} and appId eq '{app_id}' and "
+                   "signInEventTypes/any(t: t eq 'servicePrincipal')", "$top": "200"})
+    known = json.loads(db.kv_get("alerts:self_ips") or "{}")
+    strange = [r for r in rows if r.get("ipAddress") and r["ipAddress"] not in known]
+    if strange:  # our IP may have just changed: look again before crying wolf
+        known = await refresh_self_ips()
+        strange = [r for r in strange if r["ipAddress"] not in known]
+    out = []
+    for r in strange:
+        loc = r.get("location") or {}
+        where = ", ".join(x for x in (loc.get("city"), loc.get("state"), loc.get("countryOrRegion")) if x)
+        out.append((f"appsignin:{r['id']}", f"Portal app signed in from unknown IP {r['ipAddress']}",
+                    f"{where or 'Unknown location'} at {_t(r.get('createdDateTime'))}. The portal's known IPs: "
+                    f"{', '.join(sorted(known)) or 'none yet'}. If this wasn't you, rotate the certificate now "
+                    "(remove it from the app registration in Entra)."))
+    return out
+
+
 COLLECTORS = {"admin_signin": admin_signins, "role_added": roles_added, "app_consent": app_consents,
-              "risky_user": risky, "forwarding": forwarding}
+              "risky_user": risky, "forwarding": forwarding, "app_signin": app_signins}
 
 
 async def poll_tenant(tenant, kinds: set[str]) -> list[int]:
@@ -249,6 +296,8 @@ async def deliver(alerts: list) -> str:
 async def run_once() -> int:
     kinds = enabled_kinds()
     ids = []
+    if "app_signin" in kinds:
+        await refresh_self_ips()
     for t in [t for t in db.list_tenants() if t["tenant_id"]]:
         try:
             ids += await poll_tenant(t, kinds)
@@ -289,6 +338,7 @@ async def alerts_page(request: Request, user=Depends(auth.current_user)):
         if issues:
             status.append({"tenant": t, "issues": issues})
     return render(request, "alerts.html", alerts=db.list_alerts(200, ids), kinds=KINDS, enabled=enabled_kinds(),
+                  self_ips=json.loads(db.kv_get("alerts:self_ips") or "{}"),
                   channels=channels(), email_to=_email_to(), status=status, tz=get_settings().tz)
 
 
@@ -296,6 +346,7 @@ async def alerts_page(request: Request, user=Depends(auth.current_user)):
 async def alerts_settings(request: Request, kinds: list[str] = Form(default=[]), user=Depends(auth.require_admin)):
     chosen = [k for k in kinds if k in KINDS]
     db.kv_set("alerts:kinds", json.dumps(chosen))
+    db.kv_set("alerts:kinds_known", json.dumps(list(KINDS)))
     db.audit(user["upn"], "alerts.settings", "ok", detail=", ".join(chosen) or "none")
     flash(request, "Alert types saved.", "ok")
     return RedirectResponse("/alerts", status_code=303)

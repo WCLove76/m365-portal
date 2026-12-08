@@ -22,3 +22,16 @@ def client_credential() -> dict:
 def certificate_expiry():
     cert = x509.load_pem_x509_certificate(get_settings().cert_path.read_bytes())
     return cert.not_valid_after_utc
+
+
+def key_file_warning() -> str | None:
+    """Warn when the private key can be read by other accounts on the server."""
+    import stat
+    try:
+        mode = get_settings().key_path.stat().st_mode
+    except OSError:
+        return None
+    if mode & (stat.S_IRWXG | stat.S_IRWXO):
+        return (f"The certificate's private key is readable by other accounts on the server (mode {oct(mode & 0o777)[2:]}). "
+                "On the server run: chmod 600 ~/m365-portal/certs/portal.key")
+    return None

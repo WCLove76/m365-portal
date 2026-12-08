@@ -20,6 +20,15 @@ sudo openssl req -x509 -newkey rsa:2048 -nodes -sha256 -days 730 \
   -subj "/CN=M365 Portal" -keyout portal.key -out portal.crt
 sudo chown 1000:1000 portal.key && sudo chmod 600 portal.key   # the container runs as uid 1000
 ```
+Lock the private key down so only your account (which the container runs as, uid 1000) can read it:
+```bash
+id -u                     # should print 1000; if not, tell Claude
+chmod 700 ~/m365-portal/certs
+chmod 600 ~/m365-portal/certs/portal.key
+chmod 644 ~/m365-portal/certs/portal.crt
+```
+The Dashboard warns admins if the key is readable by anyone else.
+
 Set `CERTS_DIR` to the full path, e.g. `/home/you/m365-portal/certs` in the stack's environment variables. To get `portal.crt` onto your PC for uploading to Entra, from PowerShell on the PC: `scp you@server:/home/you/m365-portal/certs/portal.crt C:\temp\portal.crt`
 
 The certificate is valid for 2 years and the dashboard shows the expiry date. Never commit or share `portal.key`. If it leaks, delete the certificate from the app registration and make a new one.

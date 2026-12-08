@@ -23,6 +23,7 @@
     {% if channels.teams %}webhook set{% else %}<span class="muted">not set up (ALERT_TEAMS_WEBHOOK)</span>{% endif %}
     · <span class="muted">See docs/ALERTS.md</span>
   </p>
+  {% if self_ips %}<p class="small muted">The portal's own public IPs (last 30 days): {{ self_ips|list|sort|join(", ") }}</p>{% endif %}
   <form method="post" action="/alerts/settings">
     <div class="kinds">
     {% for k, (label, help) in kinds.items() %}
@@ -55,7 +56,7 @@
       <tr>
         <td class="small nowrap"><time data-local datetime="{{ a.ts }}">{{ a.ts[:16]|replace("T", " ") }}</time></td>
         <td>{% if a.tenant_id %}<a href="/tenants/{{ a.tenant_id }}/users">{{ a.tenant }}</a>{% else %}{{ a.tenant }}{% endif %}</td>
-        <td><span class="pill p-{{ 'critical' if a.kind in ('risky_user', 'role_added') or 'FAILED' in a.title else 'medium' if a.kind in ('app_consent', 'forwarding') else 'cleanup' }}">{{ kinds.get(a.kind, (a.kind,))[0] }}</span>
+        <td><span class="pill p-{{ 'critical' if a.kind in ('risky_user', 'role_added', 'app_signin') or 'FAILED' in a.title else 'medium' if a.kind in ('app_consent', 'forwarding') else 'cleanup' }}">{{ kinds.get(a.kind, (a.kind,))[0] }}</span>
           <strong>{{ a.title }}</strong><div class="advice">{{ a.detail }}</div></td>
         <td class="small muted">{{ a.delivered or "pending" }}</td>
       </tr>
