@@ -13,14 +13,14 @@ Get-ChildItem C:\m365-portal\certs
 ```
 Then set `CERTS_DIR=C:/m365-portal/certs` in your stack's environment variables.
 
-**Linux Docker host (e.g. Ubuntu Server):** on the server, run:
+**Linux Docker host (e.g. Ubuntu Server):** on the server, run the following. Keep the certs under your home folder: Docker installed as a snap (the Ubuntu Server installer's option) can't see `/opt`.
 ```sh
-sudo mkdir -p /opt/m365-portal/certs && cd /opt/m365-portal/certs
+mkdir -p ~/m365-portal/certs && cd $HOME/m365-portal/certs
 sudo openssl req -x509 -newkey rsa:2048 -nodes -sha256 -days 730 \
   -subj "/CN=M365 Portal" -keyout portal.key -out portal.crt
 sudo chown 1000:1000 portal.key && sudo chmod 600 portal.key   # the container runs as uid 1000
 ```
-Set `CERTS_DIR=/opt/m365-portal/certs` in the stack's environment variables. To get `portal.crt` onto your PC for uploading to Entra, from PowerShell on the PC: `scp you@server:/opt/m365-portal/certs/portal.crt .`
+Set `CERTS_DIR` to the full path, e.g. `/home/you/m365-portal/certs` in the stack's environment variables. To get `portal.crt` onto your PC for uploading to Entra, from PowerShell on the PC: `scp you@server:/home/you/m365-portal/certs/portal.crt C:\temp\portal.crt`
 
 The certificate is valid for 2 years and the dashboard shows the expiry date. Never commit or share `portal.key`. If it leaks, delete the certificate from the app registration and make a new one.
 
