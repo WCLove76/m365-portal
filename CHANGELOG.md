@@ -2,6 +2,10 @@
 
 The version shows next to "M365 Portal" in the header and at `/healthz`.
 
+## 0.11.1
+- Group picker redesigned: grouped by type, searchable, "show selected only", selected count. Used in New user defaults, New user, and Add to groups.
+- Checkboxes no longer get squeezed by text-input styling.
+
 ## 0.11.0 — Pax8 seat purchasing
 - Link each CSP tenant to its Pax8 company (Settings → Pax8; suggested by name).
 - When a license has no free seats, **Add 1 seat via Pax8** raises the matching subscription's quantity

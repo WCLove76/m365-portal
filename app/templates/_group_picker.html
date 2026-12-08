@@ -1,0 +1,28 @@
+{# Searchable, grouped checkbox list. Needs: groups (list with id, displayName, kind), selected (set of ids), field (input name) #}
+{% set sections = [("m365", "Microsoft 365 groups and Teams"), ("security", "Security groups"), ("distribution", "Distribution lists")] %}
+<div class="picker" data-picker>
+  <div class="picker-bar">
+    <input type="search" placeholder="Search groups…" data-picker-search>
+    <label class="check"><input type="checkbox" data-picker-only> Show selected only</label>
+    <span class="muted" data-picker-count></span>
+  </div>
+  <div class="picker-body">
+  {% for k, title in sections %}
+    {% set items = groups|selectattr("kind", "equalto", k)|list %}
+    {% if items %}
+    <div class="picker-section">
+      <div class="picker-title">{{ title }} <span class="muted">({{ items|length }})</span></div>
+      <div class="picker-grid">
+      {% for grp in items %}
+        <label class="pick" data-name="{{ grp.displayName|lower }}">
+          <input type="checkbox" name="{{ field }}" value="{{ grp.id }}" {% if grp.id in selected %}checked{% endif %}>
+          <span title="{{ grp.displayName }}">{{ grp.displayName }}</span>
+        </label>
+      {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+  {% endfor %}
+  {% if not groups %}<p class="muted">No groups found.</p>{% endif %}
+  </div>
+</div>

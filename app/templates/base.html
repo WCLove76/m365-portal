@@ -26,5 +26,6 @@
     {% for f in flashes or [] %}<p class="flash {{ f.kind }}">{{ f.text }}</p>{% endfor %}
     {% block content %}{% endblock %}
   </main>
+  <script src="/static/picker.js"></script>
 </body>
 </html>

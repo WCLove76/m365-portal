@@ -25,12 +25,7 @@
   <fieldset class="full">
     <legend>Groups and Teams</legend>
     {% if default_groups %}<p class="muted">This client's standard groups are ticked. Set them in Settings → New user defaults.</p>{% endif %}
-    <div class="checks">
-    {% for grp in groups %}
-      <label class="check"><input type="checkbox" name="groups" value="{{ grp.id }}" {% if grp.id in default_groups %}checked{% endif %}>
-        {{ grp.displayName }} <span class="muted">· {{ grp.kind_label }}</span></label>
-    {% else %}<p class="muted">No groups found.</p>{% endfor %}
-    </div>
+    {% with selected=default_groups, field="groups" %}{% include "_group_picker.html" %}{% endwith %}
   </fieldset>
   <p class="full muted">A random password is generated and shown once on the next page. The user must change it at first sign-in.</p>
   <div class="full"><button>Create user</button></div>

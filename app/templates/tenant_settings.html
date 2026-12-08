@@ -72,9 +72,7 @@
     <label class="check"><input type="checkbox" name="licenses" value="{{ id }}" {% if id in onboarding.licenses %}checked{% endif %}> {{ s.name }}</label>
   {% endfor %}</div>
   <p><strong>Groups every new employee gets</strong></p>
-  <div class="checks">{% for grp in ob_groups %}
-    <label class="check"><input type="checkbox" name="groups" value="{{ grp.id }}" {% if grp.id in ob_group_ids %}checked{% endif %}> {{ grp.displayName }} <span class="muted">· {{ grp.kind_label }}</span></label>
-  {% endfor %}</div>
+  {% with groups=ob_groups, selected=ob_group_ids, field="groups" %}{% include "_group_picker.html" %}{% endwith %}
   <p><button>Save new user defaults</button></p>
   {% endif %}
 </form>

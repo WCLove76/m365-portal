@@ -92,13 +92,13 @@
   {% else %}<tr><td class="muted">Not a member of any groups.</td></tr>{% endfor %}
   </tbody></table>
   {% if can_edit and addable_groups %}
-  <form method="post" action="{{ target.id }}/groups/add" class="inline" style="margin-top:10px">
-    <select name="groups" multiple size="5" style="min-width:320px">
-      {% for grp in addable_groups %}<option value="{{ grp.id }}">{{ grp.displayName }} · {{ grp.kind_label }}</option>{% endfor %}
-    </select>
-    <button>Add to selected</button>
-  </form>
-  <p class="muted">Hold Ctrl (or Cmd) to pick several.</p>
+  <details class="addgroups">
+    <summary>Add to groups…</summary>
+    <form method="post" action="{{ target.id }}/groups/add">
+      {% with groups=addable_groups, selected=[], field="groups" %}{% include "_group_picker.html" %}{% endwith %}
+      <p><button>Add to selected groups</button></p>
+    </form>
+  </details>
   {% endif %}
   {% endif %}
 </section>
