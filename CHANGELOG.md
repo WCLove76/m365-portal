@@ -2,6 +2,11 @@
 
 The version shows next to "M365 Portal" in the header and at `/healthz`.
 
+## 0.5.1 — Hardening
+- Blocks state-changing requests that don't come from the portal itself (cross-site request protection via Origin/Referer, plus SameSite cookies).
+- Security headers on every page: Content-Security-Policy, frame blocking, nosniff, strict referrer, no-store caching; HSTS when served over HTTPS.
+- Sessions end after 1 hour idle (8 hours max) and are reset on every sign-in.
+
 ## 0.5.0 — Security page
 - Per-tenant **Security** page with findings by severity and one-click fixes:
   MFA enforcement (security defaults / Conditional Access), admins and users without MFA, risky users,

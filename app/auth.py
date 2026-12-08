@@ -1,6 +1,8 @@
 """Portal sign-in: you and your tech sign in with your own Microsoft accounts (MFA via your tenant)."""
 from functools import lru_cache
 
+import time
+
 import msal
 from fastapi import Request
 
@@ -43,8 +45,13 @@ def finish_login(request: Request) -> str | None:
         return "This account is not from the MSP tenant."
     if not role_for(upn):
         return f"{upn} hasn't been added to the portal. Ask an admin to add you under Portal users."
+    request.session.clear()  # fresh session on sign-in
     request.session["user"] = {"upn": upn, "name": claims.get("name", upn)}
+    request.session["seen"] = int(time.time())
     return None
+
+
+IDLE_TIMEOUT = 60 * 60  # sign out after an hour without activity (sessions also end after 8 hours)
 
 
 class AdminRequired(Exception):
@@ -62,6 +69,11 @@ def current_user(request: Request) -> dict:
     user = request.session.get("user")
     if not user:
         raise LoginRequired()
+    now = int(time.time())
+    if now - request.session.get("seen", 0) > IDLE_TIMEOUT:
+        request.session.clear()
+        raise LoginRequired()
+    request.session["seen"] = now
     role = role_for(user["upn"])  # checked every request, so removing someone takes effect immediately
     if not role:
         request.session.clear()
