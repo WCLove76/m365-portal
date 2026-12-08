@@ -56,3 +56,4 @@ table.settings input[type=text], table.settings td input:not([type]) { min-width
 table.settings td:nth-child(2) { width:90px; }
 label.fixfield { display:flex; flex-direction:column; font-size:13px; color:var(--muted); }
 label small { color:var(--warn); }
+.pending { border-color:#f5d9a8; background:#fffaf0; }

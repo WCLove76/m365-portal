@@ -3,7 +3,14 @@
 {% block content %}
 {% include "_tenant_nav.html" %}
 <h1>Settings for {{ tenant.name }}</h1>
-<form method="post" class="card">
+<form method="post">
+<section class="card">
+  <h2>Billing</h2>
+  <p class="muted">How this client buys Microsoft 365. Direct-billed clients get a link to buy seats in their admin center when a license runs out.</p>
+  <label class="check"><input type="radio" name="billing" value="csp" {% if tenant.billing != "direct" %}checked{% endif %}> CSP (through you or your distributor)</label>
+  <label class="check"><input type="radio" name="billing" value="direct" {% if tenant.billing == "direct" %}checked{% endif %}> Direct (client pays Microsoft by card or invoice)</label>
+</section>
+<section class="card">
   <h2>User data check</h2>
   <p class="muted">Flags users who are missing profile fields, for example the ones an email signature tool like CodeTwo pulls in.
   When it's off, this tenant has no data check page and user pages don't show missing-field warnings.</p>
@@ -26,6 +33,7 @@
     </table>
     <label class="check"><input type="checkbox" name="licensed_only" {% if settings.licensed_only %}checked{% endif %}> Only check licensed users (skips shared mailboxes and service accounts)</label>
   </div>
-  <p><button>Save settings</button></p>
+</section>
+<p><button>Save settings</button></p>
 </form>
 {% endblock %}

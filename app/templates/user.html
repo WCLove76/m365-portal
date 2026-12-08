@@ -49,15 +49,16 @@
       {% if id in assigned_group %}
       <label class="check"><input type="checkbox" checked disabled> {{ s.name }} <span class="muted">(assigned by group)</span></label>
       {% else %}
-      <label class="check"><input type="checkbox" name="licenses" value="{{ id }}" {% if id in assigned_direct %}checked{% endif %}
-        {% if id not in assigned_direct and s.used >= s.total %}disabled{% endif %}>
-        {{ s.name }} <span class="muted">({{ s.total - s.used }} of {{ s.total }} available)</span></label>
+      <label class="check"><input type="checkbox" name="licenses" value="{{ id }}" {% if id in assigned_direct %}checked{% endif %}>
+        {{ s.name }} {% if s.used >= s.total and id not in assigned_direct %}<span class="warn">(none left)</span>
+        {% else %}<span class="muted">({{ s.total - s.used }} of {{ s.total }} available)</span>{% endif %}</label>
       {% endif %}
     {% endfor %}
     {% if not target.usageLocation %}
     <label>Usage location (required before licensing) <input name="usageLocation" value="US" maxlength="2"></label>
     {% endif %}
     <button>Save licenses</button>
+    {% if tenant.billing == "direct" %}<a href="{{ buy_url }}" target="_blank" rel="noopener">Buy more seats (admin center)</a>{% endif %}
   </form>
 </section>
 

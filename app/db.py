@@ -13,7 +13,8 @@ CREATE TABLE IF NOT EXISTS tenants (
     domain TEXT NOT NULL,
     tenant_id TEXT UNIQUE,
     consented_at TEXT,
-    created_at TEXT NOT NULL
+    created_at TEXT NOT NULL,
+    billing TEXT NOT NULL DEFAULT 'csp'
 );
 CREATE TABLE IF NOT EXISTS tenant_settings (
     tenant_pk INTEGER PRIMARY KEY REFERENCES tenants(id) ON DELETE CASCADE,
@@ -55,6 +56,8 @@ def connect():
 def init():
     with connect() as c:
         c.executescript(SCHEMA)
+        if "billing" not in {r["name"] for r in c.execute("PRAGMA table_info(tenants)")}:
+            c.execute("ALTER TABLE tenants ADD COLUMN billing TEXT NOT NULL DEFAULT 'csp'")
         cols = {r["name"] for r in c.execute("PRAGMA table_info(tenant_settings)")}
         if "data_check_enabled" not in cols:  # upgrade from the first step 2 release
             c.execute("ALTER TABLE tenant_settings ADD COLUMN data_check_enabled INTEGER NOT NULL DEFAULT 0")
@@ -87,6 +90,11 @@ def mark_consented(pk: int, tenant_id: str):
             "UPDATE tenants SET tenant_id = ?, consented_at = ? WHERE id = ?",
             (tenant_id, _now(), pk),
         )
+
+
+def set_billing(pk: int, billing: str):
+    with connect() as c:
+        c.execute("UPDATE tenants SET billing = ? WHERE id = ?", (billing, pk))
 
 
 def delete_tenant(pk: int):

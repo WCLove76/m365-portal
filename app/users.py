@@ -71,6 +71,25 @@ async def get_user(g: GraphClient, uid: str) -> dict:
         raise
 
 
+# "Your products" in the client's Microsoft 365 admin center, where direct-billed seats are bought.
+BUY_URL = "https://admin.microsoft.com/Adminportal/Home#/subscriptions"
+
+
+async def assign_licenses(g, tenant, actor, uid, upn, sku_ids) -> str | None:
+    """Assign licenses; returns an error message or None."""
+    try:
+        await g.request("POST", f"/users/{uid}/assignLicense", json={
+            "addLicenses": [{"skuId": s, "disabledPlans": []} for s in sku_ids],
+            "removeLicenses": [],
+        })
+    except GraphError as e:
+        db.audit(actor["upn"], "user.license", "failed", tenant=tenant["domain"], target=upn, detail=e.message)
+        return e.message
+    db.audit(actor["upn"], "user.license", "ok", tenant=tenant["domain"], target=upn,
+             detail=f"added {len(sku_ids)}")
+    return None
+
+
 def back_to_user(pk: int, uid: str):
     return RedirectResponse(f"/tenants/{pk}/users/{uid}", status_code=303)
 
@@ -159,21 +178,20 @@ async def user_create(request: Request, pk: int, user=Depends(auth.current_user)
     db.audit(user["upn"], "user.create", "ok", tenant=tenant["domain"], target=upn)
 
     license_ids = form.getlist("licenses")
-    license_error = None
+    license_error, pending = None, []
     if license_ids:
-        try:
-            await g.request("POST", f"/users/{created['id']}/assignLicense", json={
-                "addLicenses": [{"skuId": s, "disabledPlans": []} for s in license_ids],
-                "removeLicenses": [],
-            })
-            db.audit(user["upn"], "user.license", "ok", tenant=tenant["domain"], target=upn,
-                     detail=f"added {len(license_ids)}")
-        except GraphError as e:
-            license_error = e.message
-            db.audit(user["upn"], "user.license", "failed", tenant=tenant["domain"], target=upn, detail=e.message)
+        skus = await sku_map(g)
+        pending = [i for i in license_ids if i in skus and skus[i]["used"] >= skus[i]["total"]]
+        ready = [i for i in license_ids if i not in pending]
+        if ready:
+            license_error = await assign_licenses(g, tenant, user, created["id"], upn, ready)
+        pending_info = [{"id": i, "name": skus[i]["name"]} for i in pending]
+    else:
+        pending_info = []
 
     return render(request, "user_password.html", tenant=tenant, target=created, password=password,
-                  heading="User created", license_error=license_error)
+                  heading="User created", license_error=license_error, pending=pending_info,
+                  buy_url=BUY_URL)
 
 
 # ---------- detail ----------
@@ -195,6 +213,7 @@ async def user_page(request: Request, pk: int, uid: str, user=Depends(auth.curre
         request, "user.html", tenant=tenant, target=target, skus=skus,
         assigned_direct=direct, assigned_group=by_group,
         fields=PROFILE_FIELDS, value=field_value,
+        buy_url=BUY_URL,
         missing=missing_fields(target, settings["required_fields"]) if settings["enabled"] else [],
         wrong=wrong_values(target, settings["expected_values"]) if settings["enabled"] else [],
         expected=settings["expected_values"] if settings["enabled"] else {},
@@ -249,7 +268,7 @@ async def user_reset_password(request: Request, pk: int, uid: str, user=Depends(
                          g.request("POST", f"/users/{uid}/revokeSignInSessions"),
                          "Signed the user out of all sessions.")
     return render(request, "user_password.html", tenant=tenant, target=target, password=password,
-                  heading="Password reset", license_error=None)
+                  heading="Password reset", license_error=None, pending=[], buy_url=BUY_URL)
 
 
 @router.post("/users/{uid}/revoke")
@@ -293,6 +312,29 @@ async def user_delete(request: Request, pk: int, uid: str, upn: str = Form(...),
     return RedirectResponse(f"/tenants/{pk}/users" if ok else f"/tenants/{pk}/users/{uid}", status_code=303)
 
 
+@router.post("/users/{uid}/retry-licenses")
+async def user_retry_licenses(request: Request, pk: int, uid: str, upn: str = Form(...),
+                              user=Depends(auth.current_user)):
+    tenant = connected_tenant(pk)
+    g = GraphClient(tenant["tenant_id"])
+    form = await request.form()
+    wanted = form.getlist("licenses")
+    skus = await sku_map(g)
+    still_short = [i for i in wanted if i in skus and skus[i]["used"] >= skus[i]["total"]]
+    if still_short:
+        target = {"id": uid, "userPrincipalName": upn, "displayName": form.get("displayName", upn)}
+        flash(request, "No free seats yet. Microsoft can take a few minutes to show newly bought licenses.", "error")
+        return render(request, "license_pending.html", tenant=tenant, target=target,
+                      pending=[{"id": i, "name": skus[i]["name"]} for i in wanted if i in skus],
+                      buy_url=BUY_URL)
+    error = await assign_licenses(g, tenant, user, uid, upn, wanted)
+    if error:
+        flash(request, f"License change failed: {error}", "error")
+    else:
+        flash(request, "Licenses assigned: " + ", ".join(skus.get(i, {}).get("name", i) for i in wanted), "ok")
+    return back_to_user(pk, uid)
+
+
 @router.post("/users/{uid}/licenses")
 async def user_licenses(request: Request, pk: int, uid: str, user=Depends(auth.current_user)):
     tenant = connected_tenant(pk)
@@ -309,6 +351,20 @@ async def user_licenses(request: Request, pk: int, uid: str, user=Depends(auth.c
         loc = (form.get("usageLocation") or "US").upper()
         await g.request("PATCH", f"/users/{uid}", json={"usageLocation": loc})
     skus = await sku_map(g)
+    short = [i for i in add if i in skus and skus[i]["used"] >= skus[i]["total"]]
+    if short:
+        if remove:  # do the removals now; the additions wait for seats
+            await run_action(request, tenant, user["upn"], "user.license", target["userPrincipalName"],
+                             g.request("POST", f"/users/{uid}/assignLicense",
+                                       json={"addLicenses": [], "removeLicenses": list(remove)}),
+                             "Removed licenses.")
+        ready = [i for i in add if i not in short]
+        if ready:
+            err = await assign_licenses(g, tenant, user, uid, target["userPrincipalName"], ready)
+            flash(request, f"License change failed: {err}" if err else "Assigned the licenses that had free seats.",
+                  "error" if err else "ok")
+        return render(request, "license_pending.html", tenant=tenant, target=target,
+                      pending=[{"id": i, "name": skus[i]["name"]} for i in short], buy_url=BUY_URL)
     names = lambda ids: ", ".join(skus.get(i, {}).get("name", i) for i in ids)
     summary = "; ".join(filter(None, [add and f"added {names(add)}", remove and f"removed {names(remove)}"]))
     await run_action(request, tenant, user["upn"], "user.license", target["userPrincipalName"],
@@ -369,9 +425,10 @@ async def tenant_settings_save(request: Request, pk: int, user=Depends(auth.curr
     expected = {f: form.get(f"expected_{f}", "").strip() for f, _ in PROFILE_FIELDS
                 if form.get(f"expected_{f}", "").strip()}
     db.set_data_check_settings(pk, enabled, required, form.get("licensed_only") == "on", expected)
+    if form.get("billing") in ("csp", "direct"):
+        db.set_billing(pk, form["billing"])
     db.audit(user["upn"], "tenant.settings", "ok", tenant=tenant["domain"],
-             detail=f"data check {'on' if enabled else 'off'}: required {','.join(required)};"
+             detail=f"billing {form.get('billing')}; data check {'on' if enabled else 'off'}: required {','.join(required)};"
                     f" expected {expected}")
     flash(request, "Settings saved.", "ok")
-    return RedirectResponse(f"/tenants/{pk}/data-check" if enabled else f"/tenants/{pk}/settings",
-                            status_code=303)
+    return RedirectResponse(f"/tenants/{pk}/settings", status_code=303)

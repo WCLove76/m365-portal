@@ -17,8 +17,9 @@
   <fieldset class="full">
     <legend>Licenses</legend>
     {% for id, s in skus.items() %}
-    <label class="check"><input type="checkbox" name="licenses" value="{{ id }}" {% if s.used >= s.total %}disabled{% endif %}>
-      {{ s.name }} <span class="muted">({{ s.total - s.used }} available)</span></label>
+    <label class="check"><input type="checkbox" name="licenses" value="{{ id }}">
+      {{ s.name }} {% if s.used >= s.total %}<span class="warn">(none left: the user is created first, then you can buy a seat and retry)</span>
+      {% else %}<span class="muted">({{ s.total - s.used }} available)</span>{% endif %}</label>
     {% else %}<p class="muted">No subscriptions found.</p>{% endfor %}
   </fieldset>
   <p class="full muted">A random password is generated and shown once on the next page. The user must change it at first sign-in.</p>

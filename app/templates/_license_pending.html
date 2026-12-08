@@ -1,0 +1,19 @@
+<section class="card pending">
+  <h2>Waiting for license seats</h2>
+  <p>No free seats for: <strong>{% for p in pending %}{{ p.name }}{% if not loop.last %}, {% endif %}{% endfor %}</strong>.</p>
+  {% if tenant.billing == "direct" %}
+  <p>{{ tenant.name }} pays Microsoft directly, so seats are bought in their admin center. Sign in as their admin (a private window helps),
+     open the subscription and choose <em>Buy licenses</em>.</p>
+  <p><a class="button secondary" href="{{ buy_url }}" target="_blank" rel="noopener">Open Your products in the admin center</a></p>
+  {% else %}
+  <p>{{ tenant.name }} is billed through CSP. Add a seat in Partner Center or your distributor's portal.</p>
+  {% endif %}
+  <p class="muted">New seats can take a few minutes to show up. Then:</p>
+  <form method="post" action="/tenants/{{ tenant.id }}/users/{{ target.id }}/retry-licenses">
+    <input type="hidden" name="upn" value="{{ target.userPrincipalName }}">
+    <input type="hidden" name="displayName" value="{{ target.displayName }}">
+    {% for p in pending %}<input type="hidden" name="licenses" value="{{ p.id }}">{% endfor %}
+    <button>Retry license</button>
+    <a href="/tenants/{{ tenant.id }}/users/{{ target.id }}">Skip for now</a>
+  </form>
+</section>

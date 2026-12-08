@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block content %}
+{% include "_tenant_nav.html" %}
+<h1>{{ target.displayName }}</h1>
+<p class="muted">{{ target.userPrincipalName }}</p>
+{% include "_license_pending.html" %}
+{% endblock %}
