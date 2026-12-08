@@ -18,6 +18,7 @@ from fastapi.responses import RedirectResponse
 
 from . import auth, db, exo
 from .config import get_settings
+from .emailsec_base import ProviderError
 from .graph import GraphClient, GraphError
 from .protection import role_holders
 from .web import flash, render, visible_tenants
@@ -34,6 +35,8 @@ KINDS = {
     "app_consent": ("App consent", "Someone consented to an app (could be a mail-stealing app)."),
     "risky_user": ("Risky user", "Microsoft flagged a user as at risk. Needs Entra ID P2."),
     "forwarding": ("External forwarding", "A mailbox started forwarding outside the company (checked hourly)."),
+    "email_threat": ("Email threats", "Serious threats caught by the tenant's email security product (phishing, malware, "
+                     "malicious link clicks, data leaks) and users asking to release quarantined mail. Check Point only for now."),
     "app_signin": ("Portal app used elsewhere", "The portal's own app signed in to a client tenant from an IP the portal "
                    "has never had. That would mean someone else is using its certificate. Needs Entra ID P1."),
 }
@@ -204,7 +207,12 @@ async def app_signins(g: GraphClient, tenant) -> list:
     return out
 
 
-COLLECTORS = {"admin_signin": admin_signins, "role_added": roles_added, "app_consent": app_consents,
+async def email_threats(g, tenant) -> list:
+    from . import emailsec
+    return await emailsec.alert_events(tenant)
+
+
+COLLECTORS = {"email_threat": email_threats, "admin_signin": admin_signins, "role_added": roles_added, "app_consent": app_consents,
               "risky_user": risky, "forwarding": forwarding, "app_signin": app_signins}
 
 
@@ -219,7 +227,7 @@ async def poll_tenant(tenant, kinds: set[str]) -> list[int]:
         except GraphError as e:
             set_status(tenant["id"], kind, _why(e))
             continue
-        except exo.ExoError as e:
+        except (exo.ExoError, ProviderError) as e:
             set_status(tenant["id"], kind, str(e)[:200])
             continue
         first_run = not db.kv_get(f"alerts:init:{tenant['id']}:{kind}")

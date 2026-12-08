@@ -7,6 +7,9 @@
   ("Security", base ~ "/security", p.startswith(base ~ "/security")),
   ("Email domains", base ~ "/domains", p.startswith(base ~ "/domains")),
   ("Sharing", base ~ "/sharing", p.startswith(base ~ "/sharing")),
+] %}
+{% if emailsec_on(tenant.id) or (user and user.is_admin) %}{% set tabs = tabs + [("Email security", base ~ "/email-security", p.startswith(base ~ "/email-security"))] %}{% endif %}
+{% set tabs = tabs + [
   ("Baseline", base ~ "/baseline", p.startswith(base ~ "/baseline")),
   ("Licenses", base, p == base or p.startswith(base ~ "/licenses")),
   ("Report", base ~ "/report", p.startswith(base ~ "/report")),

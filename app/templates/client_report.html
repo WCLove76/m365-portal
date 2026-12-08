@@ -97,6 +97,16 @@
   </section>
   {% endif %}
 
+  {% if threats %}
+  <section class="rp-sec">
+    <h2>Email threats stopped</h2>
+    {% if threats.total %}
+    <p>{{ threats.product }} caught <strong>{{ threats.total }}</strong> threat{{ "s" if threats.total != 1 }} in this period:</p>
+    <ul class="rp-list">{% for label, n in threats.by_type %}<li>{{ label }}: <strong>{{ n }}</strong></li>{% endfor %}</ul>
+    {% else %}<p>{{ threats.product }} found no threats in this period.</p>{% endif %}
+  </section>
+  {% endif %}
+
   {% if sharing %}
   <section class="rp-sec">
     <h2>File sharing outside the company</h2>

@@ -1,0 +1,15 @@
+{% if not cfg %}<p class="muted small">This tenant isn't linked to an email security product (Email security tab).</p>
+{% elif error %}<p class="error">{{ error }}</p>
+{% else %}
+{% if clicks %}<p class="error"><strong>{{ clicks|length }} malicious link click{{ "s" if clicks|length > 1 }}</strong> in the last 30 days:
+  {% for e in clicks[:5] %}<br>{{ e.created|localdt }} · {{ e.description }}{% endfor %}</p>{% endif %}
+{% if rows %}
+<p class="muted small">Threats sent to {{ upn }}, last {{ days }} days ({{ rows|length }}):</p>
+{% include "_es_rows.html" %}
+{% else %}<p class="muted small">No threats sent to {{ upn }} in the last {{ days }} days.</p>{% endif %}
+{% if sent %}
+<p class="warn small"><strong>{{ sent|length }} flagged message{{ "s" if sent|length > 1 }} sent by {{ upn }}</strong> (a compromised mailbox often sends phishing):</p>
+{% with rows = sent %}{% include "_es_rows.html" %}{% endwith %}
+{% endif %}
+<p class="small"><a href="/tenants/{{ tenant.id }}/email-security/search?recipient={{ upn|urlencode }}&days=30&show=all">All mail to {{ upn }}</a></p>
+{% endif %}

@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Allow / block lists · {{ tenant.name }}{% endblock %}
+{% block content %}
+{% include "_tenant_nav.html" %}
+{% set esbase = "/tenants/" ~ tenant.id ~ "/email-security" %}
+<p class="small"><a href="{{ esbase }}">← Email security</a></p>
+<h1>Allow / block lists</h1>
+{% if error %}<p class="error">{{ error }}</p>{% endif %}
+{% if user.is_admin %}
+<form method="post" action="{{ esbase }}/lists/add" class="card inline">
+  <label>List <select name="kind"><option value="block">Block</option><option value="allow">Allow</option></select></label>
+  <label>Sender or domain <input name="value" placeholder="name@example.com or example.com" required></label>
+  <label>Note <input name="comment" placeholder="why (optional)"></label>
+  <button>Add</button>
+</form>
+<p class="muted small">Allowing a sender skips Check Point's phishing checks for it. Prefer allowing one address over a whole domain.</p>
+{% else %}<p class="muted small">Only admins can change these lists.</p>{% endif %}
+{% for kind, label in (("block", "Blocked"), ("allow", "Allowed")) if kind in lists %}
+<section class="card"><h2>{{ label }} <span class="muted">({{ lists[kind]|length }})</span></h2>
+  {% if lists[kind] %}
+  <table><thead><tr><th>{{ "Sender / domain" }}</th><th>Note</th><th>Added by</th><th>Updated</th><th></th></tr></thead><tbody>
+  {% for x in lists[kind] %}
+    <tr><td><span class="tag">{{ x.field }}</span> {{ x.what }}</td><td class="muted small">{{ x.comment }}</td>
+      <td class="small">{{ x.added_by }}</td><td class="small nowrap">{{ x.updated }}</td>
+      <td class="actions">{% if user.is_admin and x.id %}<form method="post" action="{{ esbase }}/lists/delete" class="inline">
+        <input type="hidden" name="kind" value="{{ kind }}"><input type="hidden" name="exc_id" value="{{ x.id }}"><input type="hidden" name="what" value="{{ x.what }}">
+        <button class="btn-sm secondary" data-confirm="Remove {{ x.what }} from the {{ kind }} list?">Remove</button></form>{% endif %}</td></tr>
+  {% endfor %}</tbody></table>
+  {% else %}<p class="muted">Empty.</p>{% endif %}
+</section>
+{% endfor %}
+{% endblock %}

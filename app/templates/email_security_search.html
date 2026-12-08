@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Search mail · {{ tenant.name }}{% endblock %}
+{% block content %}
+{% include "_tenant_nav.html" %}
+{% set esbase = "/tenants/" ~ tenant.id ~ "/email-security" %}
+<p class="small"><a href="{{ esbase }}">← Email security</a></p>
+<h1>Search mail</h1>
+<form method="get" class="card inline">
+  <label>Sender <input name="sender" value="{{ q.sender }}" placeholder="contains"></label>
+  <label>Recipient <input name="recipient" value="{{ q.recipient }}" placeholder="contains"></label>
+  <label>Subject <input name="subject" value="{{ q.subject }}" placeholder="contains"></label>
+  <label>Last <select name="days">{% for d in (1, 3, 7, 14, 30) %}<option value="{{ d }}" {% if q.days == d %}selected{% endif %}>{{ d }} day{{ "s" if d > 1 }}</option>{% endfor %}</select></label>
+  <label>Show <select name="show">
+    {% for k, v in (("threats", "Threats and spam"), ("quarantined", "Quarantined"), ("restore", "Release requests"), ("all", "All mail")) %}
+    <option value="{{ k }}" {% if q.show == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>
+  <button data-busy>Search</button>
+</form>
+{% if error %}<p class="error">{{ error }}</p>{% endif %}
+{% if rows %}
+<p class="muted small">{{ rows|length }} message{{ "s" if rows|length != 1 }}{% if rows|length >= 300 %} (first 300; narrow the search){% endif %}.</p>
+{% include "_es_rows.html" %}
+{% elif not error %}<p class="muted">Nothing found.</p>{% endif %}
+{% endblock %}

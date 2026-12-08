@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}Email security · {{ tenant.name }}{% endblock %}
+{% block content %}
+{% include "_tenant_nav.html" %}
+{% set esbase = "/tenants/" ~ tenant.id ~ "/email-security" %}
+<h1>Email security</h1>
+{% if cfg and cfg.secret_ok %}
+<p class="muted small">{{ providers[cfg.provider] }} · last 30 days ·
+  <a href="{{ esbase }}/search">Search mail</a> · <a href="{{ esbase }}/lists">Allow / block lists</a></p>
+{% include "_updated.html" %}
+{% if error %}<p class="error">{{ error }}</p>{% endif %}
+{% if data %}
+{% set s = data.summary %}
+<div class="tiles">
+  <div class="tile {{ 'bad' if s.serious_7d }}"><span class="n">{{ s.serious_7d }}</span>serious threats, last 7 days</div>
+  <div class="tile {{ 'warn' if s.restore_pending }}"><span class="n">{{ s.restore_pending }}</span>release requests waiting</div>
+  <div class="tile {{ 'bad' if s.clicks }}"><span class="n">{{ s.clicks }}</span>malicious links clicked</div>
+  <div class="tile"><span class="n">{{ s.total }}</span>threat events, 30 days</div>
+</div>
+
+{% if data.restore %}
+<section class="card">
+  <h2>Release requests <span class="muted">({{ data.restore|length }})</span></h2>
+  <p class="muted small">Users asked for these quarantined messages. Release or decline them here.</p>
+  {% with rows = data.restore, next = esbase %}{% include "_es_rows.html" %}{% endwith %}
+</section>
+{% endif %}
+
+<section class="card">
+  <h2>Threat events</h2>
+  {% if s.by_type %}
+  <div class="subtabs">
+    <a href="{{ esbase }}" class="{{ 'active' if not type }}">All ({{ s.total }})</a>
+    {% for label, n in s.by_type %}{% set key = (data.events|selectattr("type_label", "equalto", label)|first).type %}
+    <a href="{{ esbase }}?type={{ key }}" class="{{ 'active' if type == key }}">{{ label }} ({{ n }})</a>{% endfor %}
+  </div>
+  <table class="es">
+    <thead><tr><th>When</th><th>Type</th><th>Severity</th><th>What happened</th><th>State</th></tr></thead>
+    <tbody>
+    {% for e in events %}
+      <tr>
+        <td class="nowrap">{{ e.created|localdt("%b %-d %-I:%M %p") }}</td>
+        <td class="nowrap">{{ e.type_label }}</td>
+        <td><span class="pill {{ 'p-critical' if e.severity >= 5 else 'p-high' if e.severity == 4 else 'p-medium' if e.severity == 3 else 'p-cleanup' }}">{{ e.severity_label or "?" }}</span></td>
+        <td>{% if e.entity_id and e.entity_id.strip("0") %}<a href="{{ esbase }}/email/{{ e.entity_id }}">{{ e.description }}</a>{% else %}{{ e.description }}{% endif %}</td>
+        <td class="small">{{ e.state|capitalize }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p class="muted">No threats in the last 30 days.</p>{% endif %}
+</section>
+{% endif %}
+{% elif cfg and not cfg.secret_ok %}
+<p class="error">The saved API key can't be read (the portal's SESSION_SECRET changed). An admin needs to enter it again below.</p>
+{% else %}
+<p class="muted">Not linked to an email security product yet.{% if not user.is_admin %} Ask an admin to connect it.{% endif %}</p>
+{% endif %}
+
+{% if user.is_admin %}
+<section class="card" id="connection">
+  <h2>Connection</h2>
+  {% if cfg %}<p class="muted small">{{ providers[cfg.provider] }} · region {{ regions[cfg.region][0] if cfg.region in regions else cfg.region }} · Client ID {{ cfg.client_id }} · added by {{ cfg.added_by }} {{ cfg.added|localdt }}</p>{% endif %}
+  <p class="muted small">Check Point: in this client's Infinity Portal open <strong>Settings → API Keys → New</strong>, choose service
+    <strong>Email &amp; Collaboration</strong>, and copy the Client ID and Secret. The region is in the portal's address
+    (e.g. us.portal.checkpoint.com = United States). The secret is stored encrypted.</p>
+  <form method="post" action="{{ esbase }}/connect" class="inline">
+    <label>Product <select name="provider">{% for k, v in providers.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
+    <label>Region <select name="region">{% for k, r in regions.items() %}<option value="{{ k }}" {% if cfg and cfg.region == k %}selected{% endif %}>{{ r[0] }}</option>{% endfor %}</select></label>
+    <label>Client ID <input name="client_id" value="{{ cfg.client_id if cfg else '' }}" autocomplete="off" required></label>
+    <label>Secret <input name="secret" type="password" autocomplete="new-password" placeholder="{{ 'unchanged' if cfg and cfg.secret_ok else '' }}"></label>
+    <button>{{ "Save and test" if cfg else "Connect" }}</button>
+  </form>
+  {% if cfg %}
+  <form method="post" action="{{ esbase }}/disconnect" class="inline" style="margin-top:8px">
+    <button class="btn-sm secondary" data-confirm="Unlink {{ tenant.name }} from its email security product and delete the API key from the portal?">Unlink</button>
+  </form>{% endif %}
+</section>
+{% endif %}
+{% endblock %}

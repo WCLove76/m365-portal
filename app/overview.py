@@ -68,6 +68,14 @@ async def refresh_tenant(tenant) -> None:
         except Exception:
             log.exception("domain check failed for %s", tenant["domain"])
             out["domains"] = None
+        out["emailsec"] = None
+        try:
+            from . import emailsec
+            from .emailsec_base import connected
+            if connected(tenant["id"]):
+                out["emailsec"] = (await emailsec.overview_data(tenant["id"], refresh=True))["summary"]
+        except Exception:
+            log.exception("email security check failed for %s", tenant["domain"])
         try:
             from . import baseline
             await baseline.refresh(tenant)
@@ -76,7 +84,7 @@ async def refresh_tenant(tenant) -> None:
         db.kv_set(f"overview:{tenant['id']}", json.dumps(out, default=str))
         try:
             from . import baseline
-            snap = {k: out.get(k) for k in ("sev", "mfa_gaps", "risky", "blocked_licensed", "unused_total", "forwarding", "score")}
+            snap = {k: out.get(k) for k in ("sev", "mfa_gaps", "risky", "blocked_licensed", "unused_total", "forwarding", "score", "emailsec")}
             snap["baseline"] = baseline.score(tenant["id"], baseline.cached(tenant["id"]))
             snap["findings"] = [{"title": f["title"], "severity": f["severity"], "n": len(f.get("items") or [])}
                                 for f in s["findings"]]

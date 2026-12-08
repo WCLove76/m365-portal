@@ -20,9 +20,10 @@ HELP_FOR_SECTION = {
     "users": "users", "message-trace": "exchange", "security": "security", "sharing": "sharing",
     "domains": "email-domains", "baseline": "baseline", "settings": "tenant-settings", "data-check": "data-check",
     "offboard": "offboarding", "investigate": "investigate", "": "licenses", "licenses": "licenses",
-    "new": "new-users", "import": "new-users", "report": "client-report", "onedrive-archive": "offboarding",
+    "new": "new-users", "import": "new-users", "report": "client-report", "email-security": "email-security", "onedrive-archive": "offboarding",
 }
 templates.env.globals["help_article"] = lambda sec: HELP_FOR_SECTION.get(sec, "getting-started")
+templates.env.globals["emailsec_on"] = lambda pk: __import__("app.emailsec_base", fromlist=["x"]).connected(pk)
 templates.env.globals["data_check_on"] = lambda pk: db.get_data_check_settings(pk, [])["enabled"]
 
 

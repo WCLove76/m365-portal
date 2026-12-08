@@ -1,0 +1,31 @@
+{# rows: list of normalized messages; next: where actions return to #}
+{% set esbase = "/tenants/" ~ tenant.id ~ "/email-security" %}
+<table class="es">
+  <thead><tr><th>Received</th><th>From / subject</th><th>To</th><th>Verdict</th><th>Status</th><th class="actions"></th></tr></thead>
+  <tbody>
+  {% for m in rows %}
+    <tr>
+      <td class="nowrap">{{ m.received|localdt("%b %-d %-I:%M %p") }}</td>
+      <td><a href="{{ esbase }}/email/{{ m.id }}">{{ m.subject or "(no subject)" }}</a><br><span class="muted">{{ m.from_name ~ " " if m.from_name }}{{ m.from }}</span></td>
+      <td class="muted small">{{ m.recipients[:2]|join(", ") }}{% if m.recipients|length > 2 %} +{{ m.recipients|length - 2 }}{% endif %}</td>
+      <td>{% set v = m.verdict %}<span class="pill {{ 'p-critical' if v in ('phishing','malware') else 'p-high' if 'suspected' in v or v == 'dlp' else 'p-medium' if v == 'spam' else 'p-ok' if v == 'clean' else 'p-cleanup' }}">{{ v }}</span></td>
+      <td class="small">{% if m.restored %}Released{% elif m.restore_requested and not m.restore_declined %}<strong>User asked to release</strong>{% elif m.restore_declined %}Request declined{% elif m.quarantined %}Quarantined{% else %}Delivered{% endif %}</td>
+      <td class="actions nowrap">
+        {% if m.quarantined and not m.restored %}
+          {% if m.verdict not in ('phishing', 'malware') or user.is_admin %}
+          <form method="post" action="{{ esbase }}/action" class="inline"><input type="hidden" name="eid" value="{{ m.id }}"><input type="hidden" name="action" value="release"><input type="hidden" name="next" value="{{ next }}">
+            <button class="btn-sm secondary" data-confirm="Release &quot;{{ m.subject[:60] }}&quot; from {{ m.from }} to the inbox?{% if m.verdict in ('phishing','malware') %} Check Point marked it {{ m.verdict }}.{% endif %}">Release</button></form>
+          {% else %}<span class="muted small" title="Only admins can release phishing or malware">Admin only</span>{% endif %}
+          {% if m.restore_requested and not m.restore_declined %}
+          <form method="post" action="{{ esbase }}/action" class="inline"><input type="hidden" name="eid" value="{{ m.id }}"><input type="hidden" name="action" value="decline"><input type="hidden" name="next" value="{{ next }}">
+            <button class="btn-sm secondary" data-confirm="Decline the user's request to release this message?">Decline</button></form>
+          {% endif %}
+        {% elif not m.quarantined %}
+          <form method="post" action="{{ esbase }}/action" class="inline"><input type="hidden" name="eid" value="{{ m.id }}"><input type="hidden" name="action" value="quarantine"><input type="hidden" name="next" value="{{ next }}">
+            <button class="btn-sm secondary" data-confirm="Pull &quot;{{ m.subject[:60] }}&quot; out of the mailbox into quarantine?">Quarantine</button></form>
+        {% endif %}
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>

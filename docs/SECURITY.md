@@ -40,6 +40,7 @@ Held up: access control (0 bypasses), CSRF, XSS (0 of 33 pages), CSV export, hea
 | Info | Bandit: SHA-1 certificate thumbprint. | Required by Microsoft (x5t); not a weakness. |
 
 ## Accepted / remaining
+- Email security API keys (Check Point, per tenant) are stored in the portal database encrypted with a key derived from SESSION_SECRET. Someone with both the database and the stack's SESSION_SECRET can read them. Limit each key to Email & Collaboration in the client's Infinity Portal.
 - **The certificate's private key is the master key** to every connected tenant (app sign-ins skip MFA/CA). Protect the server: key `chmod 600`, SSH keys only, Portainer not exposed, disk encryption, encrypted backups. Rotate yearly. The "Portal app used elsewhere" alert catches use from other IPs (needs P1).
 - Users are identified by UPN (preferred_username) within your tenant. Renaming a UPN means updating ALLOWED_USERS / Portal users.
 - The audit log lives in the portal's SQLite file; someone with server access could edit it.

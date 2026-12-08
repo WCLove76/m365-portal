@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Message · {{ tenant.name }}{% endblock %}
+{% block content %}
+{% include "_tenant_nav.html" %}
+{% set esbase = "/tenants/" ~ tenant.id ~ "/email-security" %}
+<p class="small"><a href="{{ esbase }}">← Email security</a></p>
+{% if error %}<p class="error">{{ error }}</p>{% else %}
+<h1>{{ m.subject or "(no subject)" }}</h1>
+<section class="card">
+  <table class="kv">
+    <tr><th>From</th><td>{{ m.from_name ~ " " if m.from_name }}{{ m.from }}{% if m.reply_to and m.reply_to|lower != m.from|lower %} <span class="warn">(replies go to {{ m.reply_to }})</span>{% endif %}</td></tr>
+    <tr><th>To</th><td>{{ m.recipients|join(", ") }}</td></tr>
+    <tr><th>Received</th><td>{{ m.received|localdt }} · {{ m.direction }}</td></tr>
+    <tr><th>Verdict</th><td><strong>{{ m.verdict }}</strong> · SPF {{ m.spf or "?" }}</td></tr>
+    <tr><th>Status</th><td>{% if m.restored %}Released{% elif m.restore_requested and not m.restore_declined %}Quarantined, user asked to release{% elif m.restore_declined %}Quarantined, release declined{% elif m.quarantined %}Quarantined{% else %}Delivered{% endif %}</td></tr>
+    {% if m.attachments %}<tr><th>Attachments</th><td>{{ m.attachments|join(", ") }}</td></tr>{% endif %}
+    {% if m.message_id %}<tr><th>Message ID</th><td class="mono small">{{ m.message_id }}</td></tr>{% endif %}
+  </table>
+</section>
+{% if m.reasons %}
+<section class="card"><h2>Why Check Point flagged it</h2>
+  <ul>{% for r in m.reasons %}<li>{{ r }}</li>{% endfor %}</ul></section>
+{% endif %}
+{% if m.links %}
+<section class="card"><h2>Links in the message <span class="muted">({{ m.links|length }})</span></h2>
+  <ul class="mono small">{% for l in m.links[:50] %}<li>{{ l }}</li>{% endfor %}</ul>
+  <p class="muted small">Shown as text only. Don't open them from here.</p></section>
+{% endif %}
+<section class="card"><h2>Actions</h2>
+  {% with rows = [m], next = esbase ~ "/email/" ~ m.id %}{% include "_es_rows.html" %}{% endwith %}
+  {% if user.is_admin and m.from %}
+  {% set dom = m.from.split("@")[-1] %}
+  <div class="inline" style="margin-top:10px">
+    {% for kind, label in (("block", "Block"), ("allow", "Allow")) %}
+    {% for value in (m.from, dom) %}
+    <form method="post" action="{{ esbase }}/lists/add" class="inline">
+      <input type="hidden" name="kind" value="{{ kind }}"><input type="hidden" name="value" value="{{ value }}">
+      <input type="hidden" name="comment" value="From message: {{ m.subject[:80] }}"><input type="hidden" name="next" value="{{ esbase }}/email/{{ m.id }}">
+      <button class="btn-sm secondary" data-confirm="{{ label }} all mail from {{ value }} for {{ tenant.name }}?">{{ label }} {{ value }}</button>
+    </form>{% endfor %}{% endfor %}
+  </div>{% endif %}
+</section>
+{% endif %}
+{% endblock %}

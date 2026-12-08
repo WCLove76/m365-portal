@@ -2,6 +2,16 @@
 
 The version shows next to "M365 Portal" in the header and at `/healthz`.
 
+## 0.28.0 — Email security (Check Point)
+- New **Email security** tab per tenant, linked to the client's Check Point Harmony Email & Collaboration (Infinity Portal API key, stored encrypted):
+  threat tiles, release requests (Release / Decline), 30 days of threat events by type, mail search (sender, recipient, subject;
+  threats, quarantined, release requests or all mail), message page with Check Point's reasons, links and attachments, Release /
+  Quarantine, Block / Allow sender or domain, and allow / block list management.
+- **User** and **Investigate** pages show phishing sent to the person, malicious links they clicked and flagged mail they sent.
+- **Dashboard** column "Email threats", new alert type "Email threats", and "Email threats stopped" in the client report.
+- Technicians can release spam/suspicious mail, quarantine and decline; releasing phishing/malware, list changes and connecting are admin only.
+- Built so Proofpoint Essentials and AppRiver can plug into the same tab.
+
 ## 0.27.2
 - Adding Pax8 seats is now admin-only. Technicians see a note to ask an admin.
 

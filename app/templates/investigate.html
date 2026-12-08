@@ -28,6 +28,19 @@
   </script>
 </section>
 
+{% if emailsec_on(tenant.id) %}
+<section class="card">
+  <h2>Email threats</h2>
+  <p class="muted small">Phishing sent to this user, links they clicked, and anything flagged that they sent.</p>
+  <div id="emailthreats"><p class="muted"><span class="spinner"></span> Loading from the email security product…</p></div>
+  <script nonce="{{ request.state.csp_nonce }}">
+    fetch("/tenants/{{ tenant.id }}/users/{{ target.id }}/email-threats").then(r => r.text())
+      .then(h => document.getElementById("emailthreats").innerHTML = h)
+      .catch(() => document.getElementById("emailthreats").innerHTML = '<p class="error">Could not load email threats.</p>');
+  </script>
+</section>
+{% endif %}
+
 <section class="card" id="mfa">
   <h2>MFA methods</h2>
   {% if methods_err %}<p class="error">{{ methods_err }}</p>

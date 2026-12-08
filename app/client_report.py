@@ -28,6 +28,8 @@ WORK = [
                                       "exchange.mailbox_type"}),
     ("Group and profile updates", {"user.groups_add", "user.groups_remove", "user.update"}),
     ("Email delivery checks", {"exchange.message_trace"}),
+    ("Quarantined email handled", {"emailsec.release", "emailsec.quarantine", "emailsec.decline", "emailsec.allow_add",
+                                   "emailsec.block_add"}),
 ]
 
 
@@ -170,8 +172,16 @@ async def client_report(request: Request, pk: int, month: str | None = None, nam
     sh = sharing_state(pk)
     sharing = summarize(sh["events"]) if sh.get("events") else None
 
+    threats = None
+    try:
+        from .emailsec import period_summary
+        threats = await period_summary(pk, datetime.combine(start, datetime.min.time(), timezone.utc),
+                                       datetime.combine(end + timedelta(days=1), datetime.min.time(), timezone.utc))
+    except Exception as e:
+        notes.append(f"Email security: {e}")
+
     s = get_settings()
-    return render(request, "client_report.html", tenant=tenant, label=label, month=month or "",
+    return render(request, "client_report.html", threats=threats, tenant=tenant, label=label, month=month or "",
                   months=month_options(), start=start, end=end, notes=notes, open_issues=open_issues, passed=passed,
                   fixed=fixed, score=score, users=users, bl=bl, domains=domains, sharing=sharing,
                   sharing_days=sh.get("result_days"), work=work_done(tenant, start, end), show_names=bool(names),

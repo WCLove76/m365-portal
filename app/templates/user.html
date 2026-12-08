@@ -63,6 +63,18 @@
   </script>
 </section>
 
+{% if emailsec_on(tenant.id) %}
+<section class="card">
+  <h2>Email threats</h2>
+  <div id="emailthreats"><p class="muted"><span class="spinner"></span> Loading from the email security product…</p></div>
+  <script nonce="{{ request.state.csp_nonce }}">
+    fetch("/tenants/{{ tenant.id }}/users/{{ target.id }}/email-threats").then(r => r.text())
+      .then(h => document.getElementById("emailthreats").innerHTML = h)
+      .catch(() => document.getElementById("emailthreats").innerHTML = '<p class="error">Could not load email threats.</p>');
+  </script>
+</section>
+{% endif %}
+
 <section class="card">
   <h2>Licenses</h2>
   <form method="post" action="{{ target.id }}/licenses"><fieldset class="plain" {% if not can_edit %}disabled{% endif %}>

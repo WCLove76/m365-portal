@@ -24,7 +24,7 @@
 
 <section class="card flush">
   <table class="overview">
-    <thead><tr><th>Tenant</th><th>Findings</th><th title="Licensed users with no MFA method">No MFA</th><th title="Flagged by Microsoft in the last 30 days">At risk</th><th title="Mailboxes forwarding outside the company">Ext. forwarding</th><th title="SPF, DKIM and DMARC on the tenant's email domains">Email DNS</th><th title="Paid seats not assigned to anyone">Unused seats</th><th title="Settings matching your baseline">Baseline</th><th>Secure Score</th><th>Checked</th></tr></thead>
+    <thead><tr><th>Tenant</th><th>Findings</th><th title="Licensed users with no MFA method">No MFA</th><th title="Flagged by Microsoft in the last 30 days">At risk</th><th title="Mailboxes forwarding outside the company">Ext. forwarding</th><th title="SPF, DKIM and DMARC on the tenant's email domains">Email DNS</th><th title="Serious threats in the last 7 days / release requests waiting (Check Point etc.)">Email threats</th><th title="Paid seats not assigned to anyone">Unused seats</th><th title="Settings matching your baseline">Baseline</th><th>Secure Score</th><th>Checked</th></tr></thead>
     <tbody>
     {% for r in rows %}{% set t = r.t %}{% set c = r.c %}{% set sec = "/tenants/" ~ t.id ~ "/security" %}
       <tr>
@@ -32,9 +32,9 @@
           {% if t.admin_only %}<span class="tag">Admins only</span>{% endif %}
           <br><span class="muted small">{{ t.domain }}</span></td>
         {% if not t.tenant_id %}
-          <td colspan="9"><span class="warn">Needs consent</span>{% if user.is_admin %} · <a href="/tenants/{{ t.id }}/consent">Grant consent</a>{% endif %}</td>
+          <td colspan="10"><span class="warn">Needs consent</span>{% if user.is_admin %} · <a href="/tenants/{{ t.id }}/consent">Grant consent</a>{% endif %}</td>
         {% elif not c or not c.sev or c.error %}
-          <td colspan="8" class="muted">{% if r.running %}<span class="spinner"></span> Checking…{% elif c and (c.error or c.refresh_error) %}<span class="error">Check failed: {{ c.error or c.refresh_error }}</span>{% if user.is_admin %} · <a href="/tenants/{{ t.id }}/consent">Re-consent</a>{% endif %}{% else %}Not checked yet{% endif %}</td>
+          <td colspan="9" class="muted">{% if r.running %}<span class="spinner"></span> Checking…{% elif c and (c.error or c.refresh_error) %}<span class="error">Check failed: {{ c.error or c.refresh_error }}</span>{% if user.is_admin %} · <a href="/tenants/{{ t.id }}/consent">Re-consent</a>{% endif %}{% else %}Not checked yet{% endif %}</td>
           <td class="muted small">{% if c and c.checked %}<time data-ago datetime="{{ c.checked }}">{{ c.checked[:16]|replace("T"," ") }}</time>{% endif %}</td>
         {% else %}
           <td><a href="{{ sec }}" class="pills" title="{% for x in c.top %}{{ x.title }} ({{ x.n }})&#10;{% endfor %}">
@@ -45,6 +45,8 @@
           <td class="num">{% if c.forwarding is none %}<span class="muted" title="Exchange check failed">?</span>{% elif c.forwarding %}<a href="{{ sec }}" class="bad">{{ c.forwarding }}</a>{% else %}<span class="zero">0</span>{% endif %}</td>
           <td class="num">{% if c.domains is none %}<span class="muted">?</span>{% else %}{% set bad = c.domains|selectattr("worst", "equalto", "bad")|list %}{% set warn = c.domains|selectattr("worst", "equalto", "warn")|list %}
             <a href="/tenants/{{ t.id }}/domains" title="{% for x in c.domains %}{{ x.domain }}: {{ x.worst }}&#10;{% endfor %}">{% if bad %}<span class="pill p-critical">{{ bad|length }} bad</span>{% elif warn %}<span class="pill p-medium">{{ warn|length }} weak</span>{% else %}<span class="pill p-ok">✓</span>{% endif %}</a>{% endif %}</td>
+          <td class="num">{% if c.emailsec is not defined or c.emailsec is none %}<span class="muted" title="No email security product linked">—</span>{% else %}{% set es = c.emailsec %}
+            <a href="/tenants/{{ t.id }}/email-security" title="{{ es.serious_7d }} serious threats in 7 days, {{ es.restore_pending }} release requests waiting, {{ es.clicks }} malicious link clicks (30 days)">{% if es.clicks %}<span class="pill p-critical">{{ es.clicks }} click{{ "s" if es.clicks > 1 }}</span> {% endif %}{% if es.serious_7d %}<span class="bad">{{ es.serious_7d }}</span>{% else %}<span class="zero">0</span>{% endif %}{% if es.restore_pending %} <span class="pill p-medium">{{ es.restore_pending }} to release</span>{% endif %}</a>{% endif %}</td>
           <td class="num">{% if c.unused_total %}<a href="/tenants/{{ t.id }}" title="{% for u in c.unused %}{{ u.name }}: {{ u.free }}&#10;{% endfor %}">{{ c.unused_total }}</a>{% else %}<span class="zero">0</span>{% endif %}</td>
           <td class="num">{% if r.bl and r.bl.total and (r.bl.pass + r.bl.fail) %}<a href="/tenants/{{ t.id }}/baseline" class="{{ 'warnnum' if r.bl.fail else 'okn' }}" title="{{ r.bl.fail }} not matching">{{ r.bl.pass }}/{{ r.bl.total }}</a>{% else %}<span class="muted">—</span>{% endif %}</td>
           <td>{% if c.score and c.score.max %}{% set pct = (100 * c.score.current / c.score.max)|round|int %}

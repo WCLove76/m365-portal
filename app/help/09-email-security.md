@@ -1,0 +1,36 @@
+# Email security (Check Point)
+<!-- group: Tenant pages -->
+Tenant → **Email security** shows what the client's email security product caught, without opening its own console.
+Check Point Harmony Email & Collaboration (formerly Avanan) is supported now. Proofpoint Essentials and AppRiver are next.
+
+## Connect a client (admin)
+1. In the client's **Infinity Portal**: **Settings → API Keys → New**, service **Email & Collaboration**. Copy the Client ID and Secret (the secret is only shown once).
+2. In the portal: tenant → **Email security** → **Connection**. Pick the region (it's in the Infinity Portal address, e.g. `us.portal.checkpoint.com` is United States), paste the ID and secret, **Connect**. The portal tests the key before saving.
+
+The secret is stored encrypted with a key derived from `SESSION_SECRET`. If you ever change `SESSION_SECRET`, enter the keys again. **Unlink** deletes the key from the portal (also delete it in the Infinity Portal).
+
+## What you get
+- **Tiles**: serious threats in the last 7 days, release requests waiting, malicious links clicked, all threat events in 30 days.
+- **Release requests**: messages users asked to get out of quarantine. **Release** or **Decline** them here.
+- **Threat events**: everything Check Point detected in 30 days, filterable by type. Click one to see the message.
+- **Search mail**: by sender, recipient or subject, over 1–30 days. Show threats, quarantined mail, release requests, or all mail.
+- **Message page**: why Check Point flagged it, its links (as text) and attachments, Release / Quarantine, and Block or Allow the sender or domain.
+- **Allow / block lists**: view, add and remove senders and domains.
+- **User page** and **Investigate**: phishing sent to that person, malicious links they clicked, and flagged mail they sent (a sign of a compromised mailbox).
+- **Dashboard**: an "Email threats" column. **Alerts**: "Email threats" for serious detections and new release requests. **Client report**: "Email threats stopped".
+
+## Who can do what
+| Action | Technician | Admin |
+|---|---|---|
+| View, search | ✓ | ✓ |
+| Release spam or suspicious mail, quarantine mail, decline requests | ✓ | ✓ |
+| Release mail marked **phishing** or **malware** | | ✓ |
+| Change allow / block lists | | ✓ |
+| Connect / unlink (asks you to sign in again) | | ✓ |
+
+Every action goes in the audit log with the sender and subject.
+
+## Notes
+- Releases and quarantines are done by Check Point in the background; they show in the mailbox within a minute or two.
+- The page refreshes from Check Point every 15 minutes (or **Refresh now**).
+- Allowing a sender skips Check Point's phishing checks for it. Prefer one address over a whole domain.
