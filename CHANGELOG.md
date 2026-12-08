@@ -7,7 +7,7 @@ The version shows next to "M365 Portal" in the header and at `/healthz`.
   client tenants (groups, inbox rules, users) could previously break out of the confirm text and run script.
 - CSP: scripts only from the portal or nonce-tagged blocks (`'unsafe-inline'` removed for scripts), `object-src 'none'`.
 - OneDrive archive respects protected accounts; Turn on DKIM is admin-only.
-- Graph object ids validated; consent tenant id must be a GUID; `/openapi.json` off; SESSION_SECRET must be 32+ chars.
+- Graph object ids validated; consent tenant id must be a GUID; `/openapi.json` off; Dashboard warns if SESSION_SECRET is under 32 chars.
 - Offboarding: apostrophes in names no longer break the distribution-list lookup.
 - docs/SECURITY.md: what protects the portal, findings, and what's left.
 

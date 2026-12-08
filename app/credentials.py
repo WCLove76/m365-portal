@@ -25,8 +25,11 @@ def certificate_expiry():
 
 
 def key_file_warning() -> str | None:
-    """Warn when the private key can be read by other accounts on the server."""
+    """Warn about a weak session secret, or a private key other accounts on the server can read."""
     import stat
+    if len(get_settings().session_secret) < 32:
+        return ("SESSION_SECRET is shorter than 32 characters. Set it to the output of `openssl rand -hex 32` "
+                "in the stack's environment variables and redeploy (everyone will need to sign in again).")
     try:
         mode = get_settings().key_path.stat().st_mode
     except OSError:

@@ -1,7 +1,6 @@
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -28,13 +27,6 @@ class Settings(BaseSettings):
     pax8_client_id: str = ""
     pax8_client_secret: str = ""
     uriports_api_key: str = ""
-
-    @field_validator("session_secret")
-    @classmethod
-    def _long_secret(cls, v: str) -> str:
-        if len(v) < 32:
-            raise ValueError("SESSION_SECRET must be at least 32 characters (use: openssl rand -hex 32)")
-        return v
 
     @property
     def allowed_user_set(self) -> set[str]:
