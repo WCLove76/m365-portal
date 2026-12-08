@@ -24,6 +24,21 @@ Review done 2026-12-08 (v0.20.0). What protects the portal, what was fixed, and 
 | Medium | (0.26) The 8 h session limit was only the cookie age, which renewed on every click, and sessions could not be ended remotely. | Hard limit stored in the session and checked server-side; per-user session epoch for Sign out everywhere; step-up sign-in for dangerous actions. |
 | Low | Distribution-list lookup in offboarding broke on names with apostrophes. | Escaped. |
 
+## Stress test 2026-12-08 (v0.27.1)
+What was tried: all 88 routes as signed out, technician (normal and admin-only tenant) and admin; CSRF with a foreign or missing Origin; script payloads in every field that comes from a client tenant (names, inbox rules, audit log, sharing events, javascript: links) across 33 pages; CSV formula injection; open redirects; session idle/hard/"sign out everywhere"; security headers; PowerShell argument handling; pip-audit and bandit.
+
+Held up: access control (0 bypasses), CSRF, XSS (0 of 33 pages), CSV export, headers, PowerShell (no shell, no Invoke-Expression), sessions.
+
+| Severity | Finding | Fix |
+|---|---|---|
+| Medium | Saving a user profile followed the form's `next` value anywhere (open redirect, useful for phishing from a trusted link). | Only same-tenant paths; backslashes rejected everywhere. |
+| Medium | dnspython 2.8.0 had two published vulnerabilities. | 2.9.2. |
+| Low | An absolute URL passed to the Graph client would have received the tenant token. Not reachable today (only Graph paging links), but one bad change away. | Token only goes to graph.microsoft.com. |
+| Low | Delete confirmation compared against the UPN in the form, so the audit could record a different name than the account deleted. | Looks up the real UPN first. |
+| Low | Technicians could dismiss risk on protected accounts. | Blocked and audited. |
+| Low | UPNs with `#` or `?` broke some links. | Fully encoded. |
+| Info | Bandit: SHA-1 certificate thumbprint. | Required by Microsoft (x5t); not a weakness. |
+
 ## Accepted / remaining
 - **The certificate's private key is the master key** to every connected tenant (app sign-ins skip MFA/CA). Protect the server: key `chmod 600`, SSH keys only, Portainer not exposed, disk encryption, encrypted backups. Rotate yearly. The "Portal app used elsewhere" alert catches use from other IPs (needs P1).
 - Users are identified by UPN (preferred_username) within your tenant. Renaming a UPN means updating ALLOWED_USERS / Portal users.

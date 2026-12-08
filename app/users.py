@@ -96,7 +96,7 @@ async def assign_licenses(g, tenant, actor, uid, upn, sku_ids) -> str | None:
 
 def back_to_user(pk: int, uid: str, next: str = ""):
     # Only follow "next" within this tenant, never to another site.
-    if next and next.startswith(f"/tenants/{pk}/") and "//" not in next:
+    if next and next.startswith(f"/tenants/{pk}/") and "//" not in next and "\\" not in next:
         return RedirectResponse(next, status_code=303)
     return RedirectResponse(f"/tenants/{pk}/users/{uid}", status_code=303)
 
@@ -293,7 +293,7 @@ async def user_profile(request: Request, pk: int, uid: str, user=Depends(auth.cu
     await run_action(request, tenant, user["upn"], "user.update", current["userPrincipalName"],
                      g.request("PATCH", f"/users/{uid}", json=patch),
                      f"Updated {', '.join(FIELD_LABELS.get(k, k) for k in patch)}.")
-    return RedirectResponse(form.get("next") or f"/tenants/{pk}/users/{uid}", status_code=303)
+    return back_to_user(pk, uid, form.get("next", ""))
 
 
 # ---------- actions ----------
@@ -383,10 +383,12 @@ async def user_remove_licenses(request: Request, pk: int, uid: str, next: str = 
 async def user_delete(request: Request, pk: int, uid: str, upn: str = Form(...), confirm: str = Form(""),
                       user=Depends(auth.recent_auth)):
     tenant = connected_tenant(pk, user)
+    g = GraphClient(tenant["tenant_id"])
+    # confirm against the account Microsoft says this is, not the name the browser sent
+    upn = (await g.get(f"/users/{uid}", params={"$select": "userPrincipalName"}))["userPrincipalName"]
     if confirm.strip().lower() != upn.lower():
         flash(request, "Type the user's sign-in name exactly to confirm deletion.", "error")
         return back_to_user(pk, uid)
-    g = GraphClient(tenant["tenant_id"])
     if (denied := await guard(request, tenant, user, g, uid, "user.delete")):
         return denied
     ok = await run_action(request, tenant, user["upn"], "user.delete", upn,

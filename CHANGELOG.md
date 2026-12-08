@@ -2,6 +2,14 @@
 
 The version shows next to "M365 Portal" in the header and at `/healthz`.
 
+## 0.27.1 — Security stress test
+- Graph calls refuse to send the tenant token to any address that isn't graph.microsoft.com.
+- Saving a user's profile no longer follows a "next" link to another site (open redirect). Redirect checks also reject backslashes.
+- Deleting a user compares the typed confirmation with the real account name from Microsoft, not the form.
+- Technicians can no longer dismiss the risk flag on protected accounts.
+- User names in links are fully encoded (forwarding list, OneDrive archive).
+- dnspython 2.9.2 (two published vulnerabilities in 2.8.0).
+
 ## 0.27.0 — Client report
 - New **Report** tab per tenant: a printable summary for the client (last 30 days or a calendar month). It has headline
   numbers (Secure Score, MFA coverage, standards met, open items), Secure Score and MFA trend charts, what was fixed during

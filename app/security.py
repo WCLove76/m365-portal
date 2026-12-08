@@ -293,7 +293,7 @@ async def forwarding_fragment(request: Request, pk: int, refresh: int = 0, user=
         g = GraphClient(tenant["tenant_id"])
         for r in rows:
             try:
-                u = await g.get(f"/users/{quote(r['upn'])}", params={"$select": "id"})
+                u = await g.get(f"/users/{quote(r['upn'], safe='')}", params={"$select": "id"})
                 uids[r["upn"]] = u["id"]
             except GraphError:
                 pass
@@ -326,6 +326,23 @@ async def dismiss_risk(request: Request, pk: int, uids: list[str] = Form(...), u
     tenant = connected_tenant(pk, user)
     g = GraphClient(tenant["tenant_id"])
     uids = [u for u in uids if u][:60]
+    if not user["is_admin"]:
+        from .protection import protection_reason
+        keep = []
+        for uid in uids:
+            try:
+                t = await g.get(f"/users/{uid}", params={"$select": "id,userPrincipalName"})
+            except GraphError:
+                continue
+            if await protection_reason(tenant, t["id"], t["userPrincipalName"]):
+                db.audit(user["upn"], "security.dismiss_risk", "denied", tenant=tenant["domain"],
+                         target=t["userPrincipalName"], detail="protected account")
+                flash(request, f"{t['userPrincipalName']} is a protected account; only an admin can dismiss its risk flag.", "error")
+            else:
+                keep.append(uid)
+        uids = keep
+        if not uids:
+            return RedirectResponse(f"/tenants/{pk}/security", status_code=303)
     try:
         await g.request("POST", "/identityProtection/riskyUsers/dismiss", json={"userIds": uids})
         db.audit(user["upn"], "security.dismiss_risk", "ok", tenant=tenant["domain"], detail=f"{len(uids)} user(s)")

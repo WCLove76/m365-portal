@@ -46,6 +46,9 @@ class GraphClient:
         if not path.startswith("https://") and (".." in path or any(ch in path for ch in "?#\\\r\n")):
             # ids come from URLs; never let one walk to another Graph path or smuggle a query string
             raise GraphError(400, "Invalid object id")
+        if path.startswith("https://") and not path.startswith("https://graph.microsoft.com/"):
+            # absolute URLs only come from Graph paging links; never send the token anywhere else
+            raise GraphError(400, "Refusing to send the Graph token to a non-Graph address")
         token = await _token(self.tenant_id)
         hdrs = {"Authorization": f"Bearer {token}", **(headers or {})}
         url = path if path.startswith("https://") else f"{GRAPH}{path}"

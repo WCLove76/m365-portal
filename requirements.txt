@@ -7,5 +7,5 @@ msal==1.39.0
 httpx==0.29.0
 cryptography>=46,<51
 pydantic-settings==2.16.4
-dnspython==2.8.0
+dnspython==2.9.2
 markdown==3.11.4

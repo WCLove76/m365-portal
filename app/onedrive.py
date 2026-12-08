@@ -77,7 +77,7 @@ async def _monitor(url: str) -> dict:
 async def ensure_folder(g: GraphClient, drive_id: str, parent_id: str, name: str, rename: bool) -> dict:
     if not rename:
         try:
-            return await g.get(f"/drives/{drive_id}/items/{parent_id}:/{quote(name)}")
+            return await g.get(f"/drives/{drive_id}/items/{parent_id}:/{quote(name, safe='')}")
         except GraphError as e:
             if e.status != 404:
                 raise

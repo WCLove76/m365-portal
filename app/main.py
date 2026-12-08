@@ -75,7 +75,7 @@ async def _reauth_required(request: Request, exc):
         ref = request.headers.get("referer", "")
         base = settings.base_url.rstrip("/")
         nxt = ref[len(base):] if ref.startswith(base + "/") else "/"
-    if not nxt.startswith("/") or nxt.startswith("//"):
+    if not nxt.startswith("/") or nxt.startswith("//") or "\\" in nxt:
         nxt = "/"
     request.session["reauth_next"] = nxt
     return RedirectResponse("/login/start?reauth=1", status_code=303)
