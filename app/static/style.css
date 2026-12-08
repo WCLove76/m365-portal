@@ -107,7 +107,7 @@ form.grid label.pick, fieldset.plain.grid label.pick { flex-direction:row; font-
 .topbar { display:flex; gap:20px; align-items:center; padding:10px 24px; background:#fff; border-bottom:1px solid var(--line); position:sticky; top:0; z-index:10; }
 .brand { display:flex; align-items:center; gap:8px; font-weight:600; color:var(--fg); }
 .brand:hover { text-decoration:none; }
-.logo { width:26px; height:26px; border-radius:7px; background:var(--accent); color:#fff; display:grid; place-items:center; font-size:14px; font-weight:700; }
+.logo { width:28px; height:28px; display:block; }
 .version { color:var(--muted); font-size:12px; margin-left:-12px; }
 .mainnav { display:flex; gap:6px; align-items:center; flex:1; }
 .mainnav > a, details.menu > summary { color:#344054; padding:6px 10px; border-radius:7px; font-size:14px; font-weight:500; }
