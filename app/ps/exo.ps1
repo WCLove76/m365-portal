@@ -19,6 +19,8 @@ try {
         'messageTraceDetail' { @('Get-MessageTraceDetailV2') }
         'getMailbox'         { @('Get-Mailbox', 'Get-MailboxStatistics') }
         'setMailboxType'     { @('Set-Mailbox', 'Get-Mailbox') }
+        'forwarding'         { @('Get-Mailbox', 'Get-AcceptedDomain') }
+        'removeForwarding'   { @('Set-Mailbox') }
         default              { throw "Unknown action $($req.action)" }
     }
 
@@ -71,6 +73,29 @@ try {
             Set-Mailbox -Identity $a.identity -Type $type
             $mb = Get-Mailbox -Identity $a.identity
             Out-Result @{ ok = $true; data = @{ type = "$($mb.RecipientTypeDetails)" } }
+        }
+        'forwarding' {
+            $domains = @(Get-AcceptedDomain | ForEach-Object { "$($_.DomainName)".ToLower() })
+            $rows = @(Get-Mailbox -ResultSize Unlimited -Filter "ForwardingSmtpAddress -ne `$null -or ForwardingAddress -ne `$null" |
+                ForEach-Object {
+                    $smtp = "$($_.ForwardingSmtpAddress)" -replace '^smtp:',''
+                    $target = if ($smtp) { $smtp } else { "$($_.ForwardingAddress)" }
+                    $external = $false
+                    if ($smtp -and $smtp.Contains('@')) { $external = -not ($domains -contains $smtp.Split('@')[1].ToLower()) }
+                    @{
+                        upn        = "$($_.UserPrincipalName)"
+                        name       = "$($_.DisplayName)"
+                        type       = "$($_.RecipientTypeDetails)"
+                        forwardTo  = $target
+                        external   = $external
+                        keepCopy   = [bool]$_.DeliverToMailboxAndForward
+                    }
+                })
+            Out-Result @{ ok = $true; data = $rows }
+        }
+        'removeForwarding' {
+            Set-Mailbox -Identity $a.identity -ForwardingSmtpAddress $null -ForwardingAddress $null -DeliverToMailboxAndForward $false
+            Out-Result @{ ok = $true; data = $null }
         }
     }
 }

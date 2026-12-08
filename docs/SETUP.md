@@ -43,7 +43,10 @@ After it's created:
      - `LicenseAssignment.ReadWrite.All` (assign and remove licenses)
      - `Organization.Read.All` (tenant info and license counts)
      - `Directory.Read.All` (groups, roles, managers)
-     - `AuditLog.Read.All` (last sign-in times)
+     - `AuditLog.Read.All` (last sign-in times, MFA registration)
+     - `Policy.Read.All` (security defaults and Conditional Access, read-only)
+     - `IdentityRiskyUser.Read.All` (risky users, needs Entra ID P2)
+     - `SecurityEvents.Read.All` (Secure Score)
    - **APIs my organization uses → Office 365 Exchange Online → Application:**
      - `Exchange.ManageAsApp` (Exchange tasks in step 3)
 

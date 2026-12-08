@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Security · {{ tenant.name }}{% endblock %}
+{% block content %}
+{% include "_tenant_nav.html" %}
+<h1>Security</h1>
+<p class="muted">
+  {% if secure_score %}Microsoft Secure Score: <strong>{{ secure_score.current }} / {{ secure_score.max }}</strong>
+    ({{ (100 * secure_score.current / secure_score.max)|round|int if secure_score.max else 0 }}%, {{ secure_score.date }}) ·
+  {% elif secure_score_error %}Secure Score unavailable: {{ secure_score_error }} · {% endif %}
+  Checked just now. Refresh the page to re-run.</p>
+
+{% set here = "/tenants/" ~ tenant.id ~ "/security" %}
+{% for f in findings if f.severity != "ok" and f.severity != "unavailable" %}
+<section class="card finding sev-{{ f.severity }}">
+  <h2><span class="sev">{{ f.severity|capitalize }}</span> {{ f.title }}{% if f["items"] %} <span class="muted">({{ f["items"]|length }})</span>{% endif %}</h2>
+  <p>{{ f.detail }}</p>
+  {% if f["items"] %}
+  <table>
+    <tbody>
+    {% for i in f["items"] %}
+      <tr>
+        <td>{% if i.uid %}<a href="/tenants/{{ tenant.id }}/users/{{ i.uid }}">{{ i.name }}</a>{% else %}{{ i.name }}{% endif %}
+            <br><span class="muted">{{ i.upn }}</span></td>
+        <td class="muted">{{ i.extra }}</td>
+        <td class="actions">
+        {% if i.uid and f.action == "block" %}
+          <form method="post" action="/tenants/{{ tenant.id }}/users/{{ i.uid }}/enabled">
+            <input type="hidden" name="upn" value="{{ i.upn }}"><input type="hidden" name="enable" value="0">
+            <input type="hidden" name="next" value="{{ here }}">
+            <button class="danger-bg" onclick="return confirm('Block sign-in for {{ i.upn }}?')">Block sign-in</button></form>
+        {% elif i.uid and f.action == "compromised" %}
+          <form method="post" action="/tenants/{{ tenant.id }}/users/{{ i.uid }}/reset-password">
+            <input type="hidden" name="force_change" value="on"><input type="hidden" name="revoke" value="on">
+            <button class="danger-bg" onclick="return confirm('Sign {{ i.upn }} out everywhere and reset their password?')">Sign out + reset password</button></form>
+        {% elif i.uid and f.action == "remove_licenses" %}
+          <form method="post" action="/tenants/{{ tenant.id }}/users/{{ i.uid }}/remove-licenses">
+            <input type="hidden" name="next" value="{{ here }}">
+            <button onclick="return confirm('Remove all directly assigned licenses from {{ i.upn }}?')">Remove licenses</button></form>
+        {% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+</section>
+{% endfor %}
+
+<section class="card finding">
+  <h2>Mail forwarding</h2>
+  <div id="fwd"><p class="muted">Checking mailboxes in Exchange… (can take 20–30 seconds)</p></div>
+  <script>
+    fetch("/tenants/{{ tenant.id }}/security/forwarding").then(r => r.text())
+      .then(h => document.getElementById("fwd").innerHTML = h)
+      .catch(() => document.getElementById("fwd").innerHTML = '<p class="error">Could not check forwarding.</p>');
+  </script>
+</section>
+
+<section class="card">
+  <h2>Looks good</h2>
+  <ul class="oklist">
+  {% for f in findings if f.severity == "ok" %}<li><span class="ok">✓</span> <strong>{{ f.title }}:</strong> {{ f.detail }}</li>
+  {% else %}<li class="muted">Nothing yet.</li>{% endfor %}
+  </ul>
+  {% set na = findings|selectattr("severity", "equalto", "unavailable")|list %}
+  {% if na %}
+  <h2>Couldn't check</h2>
+  <ul class="oklist">{% for f in na %}<li><span class="muted">–</span> <strong>{{ f.title }}:</strong> {{ f.detail }}</li>{% endfor %}</ul>
+  {% endif %}
+</section>
+{% endblock %}

@@ -91,7 +91,10 @@ async def assign_licenses(g, tenant, actor, uid, upn, sku_ids) -> str | None:
     return None
 
 
-def back_to_user(pk: int, uid: str):
+def back_to_user(pk: int, uid: str, next: str = ""):
+    # Only follow "next" within this tenant, never to another site.
+    if next and next.startswith(f"/tenants/{pk}/") and "//" not in next:
+        return RedirectResponse(next, status_code=303)
     return RedirectResponse(f"/tenants/{pk}/users/{uid}", status_code=303)
 
 
@@ -296,7 +299,7 @@ async def user_revoke(request: Request, pk: int, uid: str, upn: str = Form(...),
 
 @router.post("/users/{uid}/enabled")
 async def user_enabled(request: Request, pk: int, uid: str, upn: str = Form(...), enable: str = Form(...),
-                       user=Depends(auth.current_user)):
+                       next: str = Form(""), user=Depends(auth.current_user)):
     tenant = connected_tenant(pk, user)
     g = GraphClient(tenant["tenant_id"])
     if (denied := await guard(request, tenant, user, g, uid, "user.enable")):
@@ -309,7 +312,26 @@ async def user_enabled(request: Request, pk: int, uid: str, upn: str = Form(...)
         await run_action(request, tenant, user["upn"], "user.revoke_sessions", upn,
                          g.request("POST", f"/users/{uid}/revokeSignInSessions"),
                          "Signed the user out of all sessions.")
-    return back_to_user(pk, uid)
+    return back_to_user(pk, uid, next)
+
+
+@router.post("/users/{uid}/remove-licenses")
+async def user_remove_licenses(request: Request, pk: int, uid: str, next: str = Form(""),
+                               user=Depends(auth.current_user)):
+    tenant = connected_tenant(pk, user)
+    g = GraphClient(tenant["tenant_id"])
+    if (denied := await guard(request, tenant, user, g, uid, "user.license")):
+        return denied
+    target = await get_user(g, uid)
+    direct = [s["skuId"] for s in target.get("licenseAssignmentStates", []) if not s.get("assignedByGroup")]
+    if not direct:
+        flash(request, f"{target['userPrincipalName']} has no directly assigned licenses to remove.")
+    else:
+        await run_action(request, tenant, user["upn"], "user.license", target["userPrincipalName"],
+                         g.request("POST", f"/users/{uid}/assignLicense",
+                                   json={"addLicenses": [], "removeLicenses": direct}),
+                         f"Removed {len(direct)} license(s) from {target['userPrincipalName']}.")
+    return back_to_user(pk, uid, next)
 
 
 @router.post("/users/{uid}/delete")

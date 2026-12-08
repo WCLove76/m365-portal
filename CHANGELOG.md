@@ -2,6 +2,14 @@
 
 The version shows next to "M365 Portal" in the header and at `/healthz`.
 
+## 0.5.0 — Security page
+- Per-tenant **Security** page with findings by severity and one-click fixes:
+  MFA enforcement (security defaults / Conditional Access), admins and users without MFA, risky users,
+  Global Admin count, inactive accounts and guests (90+ days), blocked users still licensed,
+  third-party apps with mail/file access, external mail forwarding, Secure Score.
+- Fixes: block sign-in, sign out + reset password, remove licenses, remove forwarding (all respect protected accounts).
+- **New Graph permissions** (re-consent each tenant): Policy.Read.All, IdentityRiskyUser.Read.All, SecurityEvents.Read.All.
+
 ## 0.4.0 — Roles and protected accounts
 - Admin and Technician roles. Admins come from `ALLOWED_USERS`; everyone else is added on the new **Portal users** page.
 - Per-tenant **Admins only** switch hides a tenant (e.g. your own) from technicians entirely.

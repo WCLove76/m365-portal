@@ -1,0 +1,20 @@
+{% if error %}<p class="error">{{ error }}</p>
+{% else %}
+  {% set ext = rows|selectattr("external")|list %}
+  {% if not rows %}<p class="ok">✓ No mailboxes forward mail.</p>
+  {% else %}
+  {% if ext %}<p><span class="sev sev-high-inline">High</span> {{ ext|length }} mailbox(es) forward mail <strong>outside the organization</strong>.
+     Attackers set this up to quietly copy mail. Remove anything you didn't set up on purpose.</p>
+  {% else %}<p class="muted">Only internal forwarding found.</p>{% endif %}
+  <table><tbody>
+  {% for r in rows %}
+    <tr><td>{{ r.name }}<br><span class="muted">{{ r.upn }}</span></td>
+        <td>→ {{ r.forwardTo }} {% if r.external %}<span class="tag lock">External</span>{% else %}<span class="tag">Internal</span>{% endif %}
+            <br><span class="muted">{{ "Keeps a copy" if r.keepCopy else "Doesn't keep a copy" }}</span></td>
+        <td>{% if uids.get(r.upn) %}<form method="post" action="/tenants/{{ tenant.id }}/users/{{ uids[r.upn] }}/remove-forwarding">
+          <button onclick="return confirm('Remove forwarding from {{ r.upn }}?')">Remove forwarding</button></form>{% endif %}</td></tr>
+  {% endfor %}
+  </tbody></table>
+  {% endif %}
+  <p class="muted">Checks mailbox-level forwarding. Inbox rules that forward mail aren't checked yet.</p>
+{% endif %}
