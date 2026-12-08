@@ -220,3 +220,6 @@ select { background-color:#fff; color:var(--fg); }
 #loading .pill { position:fixed; top:70px; left:50%; transform:translateX(-50%); background:#fff; border:1px solid var(--line); border-radius:999px; padding:8px 16px; box-shadow:0 8px 24px rgba(16,24,40,.12); font-size:14px; color:#344054; display:flex; gap:10px; align-items:center; }
 #loading[hidden] { display:none; }
 p.updated { font-size:13px; margin:4px 0 12px; }
+/* data check: values prefilled from "must match" settings */
+input.suggested { background:#f3f7ff; border-color:#a9c1f0; font-style:italic; }
+.suggested-key { background:#f3f7ff; border:1px solid #a9c1f0; border-radius:4px; padding:0 4px; font-style:italic; }

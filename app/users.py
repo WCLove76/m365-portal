@@ -1,4 +1,5 @@
 """Step 2: user management and the user data check."""
+import json
 import secrets
 import string
 
@@ -476,6 +477,9 @@ async def data_check(request: Request, pk: int, user=Depends(auth.current_user))
     users = [u for u in users if u.get("userType") == "Member" and u.get("accountEnabled")]
     if settings["licensed_only"]:
         users = [u for u in users if u.get("assignedLicenses")]
+    skipped = data_check_skips(pk)
+    skipped_users = sorted((u for u in users if u["id"] in skipped), key=lambda u: (u.get("displayName") or "").lower())
+    users = [u for u in users if u["id"] not in skipped]
     rows = []
     expected = settings["expected_values"]
     for u in users:
@@ -485,7 +489,32 @@ async def data_check(request: Request, pk: int, user=Depends(auth.current_user))
             rows.append({"user": u, "missing": miss, "wrong": wrong})
     rows.sort(key=lambda r: (-len(r["missing"]) - len(r["wrong"]), (r["user"].get("displayName") or "").lower()))
     return render(request, "data_check.html", tenant=tenant, rows=rows, settings=settings, expected=expected,
-                  fields=PROFILE_FIELDS, labels=FIELD_LABELS, checked=len(users), value=field_value)
+                  fields=PROFILE_FIELDS, labels=FIELD_LABELS, checked=len(users), value=field_value,
+                  skipped_users=skipped_users, user=user)
+
+
+def data_check_skips(pk: int) -> dict:
+    """Users left out of the data check for this tenant: {user id: UPN}."""
+    try:
+        return json.loads(db.kv_get(f"datacheck:skip:{pk}") or "{}")
+    except ValueError:
+        return {}
+
+
+@router.post("/data-check/skip")
+async def data_check_skip(request: Request, pk: int, uid: str = Form(...), upn: str = Form(""),
+                          skip: str = Form("1"), user=Depends(auth.require_admin)):
+    tenant = db.get_tenant(pk)
+    skips = data_check_skips(pk)
+    if skip == "1":
+        skips[uid] = upn[:256]
+    else:
+        skips.pop(uid, None)
+    db.kv_set(f"datacheck:skip:{pk}", json.dumps(skips))
+    db.audit(user["upn"], "datacheck.skip" if skip == "1" else "datacheck.unskip", "ok",
+             tenant=tenant["domain"], target=upn or uid)
+    flash(request, f"{upn or 'User'} {'is no longer checked' if skip == '1' else 'is checked again'}.", "ok")
+    return RedirectResponse(f"/tenants/{pk}/data-check", status_code=303)
 
 
 # ---------- tenant settings ----------

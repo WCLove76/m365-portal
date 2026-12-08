@@ -14,7 +14,7 @@
   {% if not rows %}
     <p class="ok">All {{ checked }} users have every required field and matching values.</p>
   {% else %}
-  <p><strong>{{ rows|length }}</strong> of {{ checked }} users need attention.</p>
+  <p><strong>{{ rows|length }}</strong> of {{ checked }} users need attention.{% if expected %} <span class="muted">Boxes shown <span class="suggested-key">like this</span> are filled in with your "must match" value; click Save to apply.</span>{% endif %}</p>
   <table>
     <thead><tr><th>User</th><th>Fix</th><th></th></tr></thead>
     <tbody>
@@ -25,16 +25,37 @@
           <form method="post" action="/tenants/{{ tenant.id }}/users/{{ r.user.id }}/profile" class="fix" id="fix-{{ loop.index }}">
             <input type="hidden" name="next" value="/tenants/{{ tenant.id }}/data-check">
             {% for f in r.wrong %}<label class="fixfield">{{ labels[f] }}: <span class="error">"{{ value(r.user, f) }}"</span>
-              <input name="{{ f }}" value="{{ expected[f] }}"></label>{% endfor %}
+              <input name="{{ f }}" value="{{ expected[f] }}" class="suggested" title="Suggested from your settings"></label>{% endfor %}
             {% for f in r.missing %}<label class="fixfield">{{ labels[f] }}: <span class="muted">blank</span>
-              <input name="{{ f }}" value="{{ expected.get(f, '') }}" placeholder="{{ labels[f] }}"></label>{% endfor %}
+              <input name="{{ f }}" value="{{ expected.get(f, '') }}" placeholder="{{ labels[f] }}"{% if expected.get(f) %} class="suggested" title="Suggested from your settings"{% endif %}></label>{% endfor %}
           </form>
         </td>
-        <td><button form="fix-{{ loop.index }}">Save</button></td>
+        <td class="actions"><button form="fix-{{ loop.index }}">Save</button>
+          {% if user and user.is_admin %}<form method="post" action="/tenants/{{ tenant.id }}/data-check/skip">
+            <input type="hidden" name="uid" value="{{ r.user.id }}"><input type="hidden" name="upn" value="{{ r.user.userPrincipalName }}">
+            <button class="secondary" title="Stop checking this account (service, shared or test accounts)">Don't check</button></form>{% endif %}</td>
       </tr>
     {% endfor %}
     </tbody>
   </table>
   {% endif %}
 </section>
+
+{% if skipped_users %}
+<section class="card">
+  <details>
+    <summary><strong>Not checked ({{ skipped_users|length }})</strong> <span class="muted">accounts you chose to leave out</span></summary>
+    <table>
+      <tbody>
+      {% for u in skipped_users %}
+        <tr><td><a href="/tenants/{{ tenant.id }}/users/{{ u.id }}">{{ u.displayName }}</a> <span class="muted">{{ u.userPrincipalName }}</span></td>
+          <td class="actions">{% if user and user.is_admin %}<form method="post" action="/tenants/{{ tenant.id }}/data-check/skip">
+            <input type="hidden" name="uid" value="{{ u.id }}"><input type="hidden" name="upn" value="{{ u.userPrincipalName }}">
+            <input type="hidden" name="skip" value="0"><button class="secondary">Check again</button></form>{% endif %}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </details>
+</section>
+{% endif %}
 {% endblock %}

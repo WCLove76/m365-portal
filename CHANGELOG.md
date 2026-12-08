@@ -2,6 +2,10 @@
 
 The version shows next to "M365 Portal" in the header and at `/healthz`.
 
+## 0.22.0
+- Data check: "Don't check" button (admin) leaves service, shared and test accounts out of a tenant's data check. A "Not checked" list at the bottom lets you add them back. Both are audited.
+- Data check: boxes prefilled from a "must match" value are tinted and labelled as suggestions, so a blank field no longer looks filled in.
+
 ## 0.21.0 — Faster pages
 - Loading indicator: when a page takes more than a quarter second (live Microsoft data), a bar and
   "Getting live data from Microsoft…" appear. Spinners on the Exchange sections that load in after the page.
