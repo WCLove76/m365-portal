@@ -8,7 +8,7 @@ from fastapi.responses import RedirectResponse
 from . import auth, db
 from .fields import (
     DEFAULT_REQUIRED, FIELD_LABELS, PROFILE_FIELDS, USER_SELECT,
-    field_value, missing_fields, to_graph_patch,
+    field_value, missing_fields, to_graph_patch, wrong_values,
 )
 from .graph import GraphClient, GraphError
 from .skus import friendly
@@ -128,6 +128,8 @@ async def user_new_page(request: Request, pk: int, user=Depends(auth.current_use
     )
     return render(request, "user_new.html", tenant=tenant, domains=domains,
                   skus=await sku_map(g), fields=PROFILE_FIELDS,
+                  expected=(lambda st: st["expected_values"] if st["enabled"] else {})(
+                      db.get_data_check_settings(pk, DEFAULT_REQUIRED)),
                   usage_location=org.get("countryLetterCode") or "US")
 
 
@@ -194,6 +196,8 @@ async def user_page(request: Request, pk: int, uid: str, user=Depends(auth.curre
         assigned_direct=direct, assigned_group=by_group,
         fields=PROFILE_FIELDS, value=field_value,
         missing=missing_fields(target, settings["required_fields"]) if settings["enabled"] else [],
+        wrong=wrong_values(target, settings["expected_values"]) if settings["enabled"] else [],
+        expected=settings["expected_values"] if settings["enabled"] else {},
         labels=FIELD_LABELS,
     )
 
@@ -335,12 +339,14 @@ async def data_check(request: Request, pk: int, user=Depends(auth.current_user))
     if settings["licensed_only"]:
         users = [u for u in users if u.get("assignedLicenses")]
     rows = []
+    expected = settings["expected_values"]
     for u in users:
         miss = missing_fields(u, settings["required_fields"])
-        if miss:
-            rows.append({"user": u, "missing": miss})
-    rows.sort(key=lambda r: (-len(r["missing"]), (r["user"].get("displayName") or "").lower()))
-    return render(request, "data_check.html", tenant=tenant, rows=rows, settings=settings,
+        wrong = wrong_values(u, expected)
+        if miss or wrong:
+            rows.append({"user": u, "missing": miss, "wrong": wrong})
+    rows.sort(key=lambda r: (-len(r["missing"]) - len(r["wrong"]), (r["user"].get("displayName") or "").lower()))
+    return render(request, "data_check.html", tenant=tenant, rows=rows, settings=settings, expected=expected,
                   fields=PROFILE_FIELDS, labels=FIELD_LABELS, checked=len(users), value=field_value)
 
 
@@ -360,9 +366,12 @@ async def tenant_settings_save(request: Request, pk: int, user=Depends(auth.curr
     form = await request.form()
     enabled = form.get("data_check_enabled") == "on"
     required = [f for f, _ in PROFILE_FIELDS if f in form.getlist("required")]
-    db.set_data_check_settings(pk, enabled, required, form.get("licensed_only") == "on")
+    expected = {f: form.get(f"expected_{f}", "").strip() for f, _ in PROFILE_FIELDS
+                if form.get(f"expected_{f}", "").strip()}
+    db.set_data_check_settings(pk, enabled, required, form.get("licensed_only") == "on", expected)
     db.audit(user["upn"], "tenant.settings", "ok", tenant=tenant["domain"],
-             detail=f"data check {'on' if enabled else 'off'}: {','.join(required)}")
+             detail=f"data check {'on' if enabled else 'off'}: required {','.join(required)};"
+                    f" expected {expected}")
     flash(request, "Settings saved.", "ok")
     return RedirectResponse(f"/tenants/{pk}/data-check" if enabled else f"/tenants/{pk}/settings",
                             status_code=303)

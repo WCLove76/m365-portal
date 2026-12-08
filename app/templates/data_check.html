@@ -3,19 +3,20 @@
 {% block content %}
 {% include "_tenant_nav.html" %}
 <h1>User data check</h1>
-<p class="muted">Active members{% if settings.licensed_only %} with a license{% endif %} who are missing any required field. Fill gaps in place and save each row.</p>
+<p class="muted">Active members{% if settings.licensed_only %} with a license{% endif %} who are missing a required field or have a value that doesn't match. Fix in place and save each row.</p>
 {% if error %}<p class="error">{{ error }}</p>{% endif %}
 
-<p class="muted">Checking: {% for f in settings.required_fields %}{{ labels[f] }}{% if not loop.last %}, {% endif %}{% else %}no fields{% endfor %} ·
+<p class="muted">Required: {% for f in settings.required_fields %}{{ labels[f] }}{% if not loop.last %}, {% endif %}{% else %}none{% endfor %}
+  {% if expected %}· Must match: {% for f, v in expected.items() %}{{ labels[f] }} = "{{ v }}"{% if not loop.last %}, {% endif %}{% endfor %}{% endif %} ·
   <a href="/tenants/{{ tenant.id }}/settings">Change in Settings</a></p>
 
 <section class="card">
   {% if not rows %}
-    <p class="ok">All {{ checked }} users have every required field.</p>
+    <p class="ok">All {{ checked }} users have every required field and matching values.</p>
   {% else %}
-  <p><strong>{{ rows|length }}</strong> of {{ checked }} users are missing data.</p>
+  <p><strong>{{ rows|length }}</strong> of {{ checked }} users need attention.</p>
   <table>
-    <thead><tr><th>User</th><th>Missing</th><th></th></tr></thead>
+    <thead><tr><th>User</th><th>Fix</th><th></th></tr></thead>
     <tbody>
     {% for r in rows %}
       <tr>
@@ -23,7 +24,10 @@
         <td>
           <form method="post" action="/tenants/{{ tenant.id }}/users/{{ r.user.id }}/profile" class="fix" id="fix-{{ loop.index }}">
             <input type="hidden" name="next" value="/tenants/{{ tenant.id }}/data-check">
-            {% for f in r.missing %}<input name="{{ f }}" placeholder="{{ labels[f] }}">{% endfor %}
+            {% for f in r.wrong %}<label class="fixfield">{{ labels[f] }}: <span class="error">"{{ value(r.user, f) }}"</span>
+              <input name="{{ f }}" value="{{ expected[f] }}"></label>{% endfor %}
+            {% for f in r.missing %}<label class="fixfield">{{ labels[f] }}: <span class="muted">blank</span>
+              <input name="{{ f }}" value="{{ expected.get(f, '') }}" placeholder="{{ labels[f] }}"></label>{% endfor %}
           </form>
         </td>
         <td><button form="fix-{{ loop.index }}">Save</button></td>

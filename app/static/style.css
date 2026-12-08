@@ -52,3 +52,7 @@ code.password { font-size:20px; background:#f2f4f7; padding:6px 10px; border-rad
 details summary { cursor:pointer; }
 form.fix { display:flex; flex-wrap:wrap; gap:6px; }
 form.fix input { min-width:160px; padding:6px 8px; }
+table.settings input[type=text], table.settings td input:not([type]) { min-width:0; width:100%; }
+table.settings td:nth-child(2) { width:90px; }
+label.fixfield { display:flex; flex-direction:column; font-size:13px; color:var(--muted); }
+label small { color:var(--warn); }

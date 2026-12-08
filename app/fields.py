@@ -52,3 +52,13 @@ def to_graph_patch(form: dict, current: dict) -> dict:
         else:
             patch[field] = new or None
     return patch
+
+
+def wrong_values(user: dict, expected: dict[str, str]) -> list[str]:
+    """Fields that have a value which doesn't exactly match the tenant's expected value."""
+    out = []
+    for f, want in expected.items():
+        have = field_value(user, f).strip()
+        if want and have and have != want:
+            out.append(f)
+    return out

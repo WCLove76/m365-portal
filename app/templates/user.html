@@ -7,7 +7,8 @@
   · {% if target.accountEnabled %}<span class="ok">Sign-in allowed</span>{% else %}<span class="warn">Sign-in blocked</span>{% endif %}
   {% if target.signInActivity and target.signInActivity.lastSignInDateTime %} · Last sign-in {{ target.signInActivity.lastSignInDateTime[:10] }}{% endif %}
   · Created {{ (target.createdDateTime or "")[:10] }}</p>
-{% if missing %}<p class="warn">Missing for signatures: {% for f in missing %}{{ labels[f] }}{% if not loop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+{% if wrong %}<p class="warn">Doesn't match the client standard: {% for f in wrong %}{{ labels[f] }} should be "{{ expected[f] }}"{% if not loop.last %}; {% endif %}{% endfor %}</p>{% endif %}
+{% if missing %}<p class="warn">Missing required data: {% for f in missing %}{{ labels[f] }}{% if not loop.last %}, {% endif %}{% endfor %}</p>{% endif %}
 
 <section class="card">
   <h2>Actions</h2>
@@ -66,7 +67,9 @@
     <label>Display name <input name="displayName" value="{{ target.displayName or '' }}"></label>
     <label>Usage location <input name="usageLocation" value="{{ target.usageLocation or '' }}" maxlength="2"></label>
     {% for f, label in fields %}
-    <label class="{% if f in missing %}missing{% endif %}">{{ label }} <input name="{{ f }}" value="{{ value(target, f) }}"></label>
+    <label class="{% if f in missing or f in wrong %}missing{% endif %}">{{ label }} <input name="{{ f }}" value="{{ value(target, f) }}"
+      {% if expected.get(f) %}placeholder="{{ expected[f] }}"{% endif %}>
+      {% if f in wrong %}<small>Should be "{{ expected[f] }}"</small>{% endif %}</label>
     {% endfor %}
     <div class="full"><button>Save profile</button></div>
   </form>

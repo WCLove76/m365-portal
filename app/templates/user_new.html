@@ -12,7 +12,7 @@
   <label>Usage location <input name="usageLocation" value="{{ usage_location }}" maxlength="2" required>
     <small class="muted">Two-letter country code, required for licenses.</small></label>
   {% for f, label in fields %}
-  <label>{{ label }} <input name="{{ f }}"></label>
+  <label>{{ label }} <input name="{{ f }}" value="{{ expected.get(f, '') }}"></label>
   {% endfor %}
   <fieldset class="full">
     <legend>Licenses</legend>

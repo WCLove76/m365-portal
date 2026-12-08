@@ -19,7 +19,8 @@ CREATE TABLE IF NOT EXISTS tenant_settings (
     tenant_pk INTEGER PRIMARY KEY REFERENCES tenants(id) ON DELETE CASCADE,
     required_fields TEXT NOT NULL,
     licensed_only INTEGER NOT NULL DEFAULT 1,
-    data_check_enabled INTEGER NOT NULL DEFAULT 0
+    data_check_enabled INTEGER NOT NULL DEFAULT 0,
+    expected_values TEXT NOT NULL DEFAULT '{}'
 );
 CREATE TABLE IF NOT EXISTS audit_log (
     id INTEGER PRIMARY KEY,
@@ -57,6 +58,8 @@ def init():
         cols = {r["name"] for r in c.execute("PRAGMA table_info(tenant_settings)")}
         if "data_check_enabled" not in cols:  # upgrade from the first step 2 release
             c.execute("ALTER TABLE tenant_settings ADD COLUMN data_check_enabled INTEGER NOT NULL DEFAULT 0")
+        if "expected_values" not in cols:
+            c.execute("ALTER TABLE tenant_settings ADD COLUMN expected_values TEXT NOT NULL DEFAULT '{}'")
 
 
 def list_tenants():
@@ -96,22 +99,28 @@ def get_data_check_settings(pk: int, default_fields: list[str]) -> dict:
     with connect() as c:
         row = c.execute("SELECT * FROM tenant_settings WHERE tenant_pk = ?", (pk,)).fetchone()
     if not row:
-        return {"enabled": False, "required_fields": list(default_fields), "licensed_only": True}
+        return {"enabled": False, "required_fields": list(default_fields), "licensed_only": True,
+                "expected_values": {}}
     return {
         "enabled": bool(row["data_check_enabled"]),
         "required_fields": json.loads(row["required_fields"]),
         "licensed_only": bool(row["licensed_only"]),
+        "expected_values": json.loads(row["expected_values"] or "{}"),
     }
 
 
-def set_data_check_settings(pk: int, enabled: bool, required_fields: list[str], licensed_only: bool):
+def set_data_check_settings(pk: int, enabled: bool, required_fields: list[str], licensed_only: bool,
+                            expected_values: dict | None = None):
     with connect() as c:
         c.execute(
-            "INSERT INTO tenant_settings (tenant_pk, data_check_enabled, required_fields, licensed_only)"
-            " VALUES (?, ?, ?, ?)"
+            "INSERT INTO tenant_settings"
+            " (tenant_pk, data_check_enabled, required_fields, licensed_only, expected_values)"
+            " VALUES (?, ?, ?, ?, ?)"
             " ON CONFLICT(tenant_pk) DO UPDATE SET data_check_enabled = excluded.data_check_enabled,"
-            " required_fields = excluded.required_fields, licensed_only = excluded.licensed_only",
-            (pk, int(enabled), json.dumps(required_fields), int(licensed_only)),
+            " required_fields = excluded.required_fields, licensed_only = excluded.licensed_only,"
+            " expected_values = excluded.expected_values",
+            (pk, int(enabled), json.dumps(required_fields), int(licensed_only),
+             json.dumps(expected_values or {})),
         )
 
 

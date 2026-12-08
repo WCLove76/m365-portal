@@ -10,12 +10,20 @@
   <label class="check"><input type="checkbox" name="data_check_enabled" id="dc-on" {% if settings.enabled %}checked{% endif %}
     onchange="document.getElementById('dc-opts').hidden = !this.checked"> <strong>Check user data for this tenant</strong></label>
   <div id="dc-opts" {% if not settings.enabled %}hidden{% endif %}>
-    <p>Required fields:</p>
-    <div class="checks">
-    {% for f, label in fields %}
-      <label class="check"><input type="checkbox" name="required" value="{{ f }}" {% if f in settings.required_fields %}checked{% endif %}> {{ label }}</label>
-    {% endfor %}
-    </div>
+    <p class="muted">Tick a field to flag users who leave it blank. Fill in "Must be exactly" to also flag users whose value is
+    different, such as a misspelled company name. New users created in the portal start with these values filled in.</p>
+    <table class="settings">
+      <thead><tr><th>Field</th><th>Required</th><th>Must be exactly (optional)</th></tr></thead>
+      <tbody>
+      {% for f, label in fields %}
+        <tr>
+          <td>{{ label }}</td>
+          <td><input type="checkbox" name="required" value="{{ f }}" {% if f in settings.required_fields %}checked{% endif %}></td>
+          <td><input name="expected_{{ f }}" value="{{ settings.expected_values.get(f, '') }}"></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
     <label class="check"><input type="checkbox" name="licensed_only" {% if settings.licensed_only %}checked{% endif %}> Only check licensed users (skips shared mailboxes and service accounts)</label>
   </div>
   <p><button>Save settings</button></p>
