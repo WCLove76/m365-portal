@@ -20,5 +20,18 @@ services:
       - portal-data:/data
       - ${CERTS_DIR:-./certs}:/certs:ro   # host folder holding portal.crt and portal.key
 
+  # Remote access through Cloudflare Tunnel (see docs/REMOTE-ACCESS.md).
+  # Only starts when COMPOSE_PROFILES=tunnel and TUNNEL_TOKEN are set in the stack's environment.
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: m365-portal-tunnel
+    profiles: ["tunnel"]
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
+    depends_on:
+      - portal
+
 volumes:
   portal-data:
