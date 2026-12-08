@@ -2,6 +2,12 @@
 
 The version shows next to "M365 Portal" in the header and at `/healthz`.
 
+## 0.13.0 — All-tenants overview
+- Dashboard shows every tenant side by side: finding counts by severity, users without MFA (or "No policy"),
+  users at risk (30 days), external forwarding, unused seats, Secure Score, last checked. Worst tenant first.
+- Summary tiles across all tenants. Checks run in the background every 4 hours (one tenant at a time);
+  **Refresh now** re-runs them. Failed checks show the error with a Re-consent link.
+
 ## 0.12.0 — UI cleanup
 - New top bar: tenant switcher (keeps you on the same section), admin pages under **⚙ Admin**, sign-out under your name.
 - Tenant pages use a tab bar that highlights where you are.

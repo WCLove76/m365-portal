@@ -9,7 +9,7 @@ from starlette.middleware.sessions import SessionMiddleware
 
 import asyncio
 
-from . import auth, db, digest, exchange, investigate, offboard, pax8, security, users
+from . import auth, db, digest, exchange, investigate, offboard, overview, pax8, security, users
 from .hardening import HardeningMiddleware
 from .config import get_settings
 from .credentials import certificate_expiry
@@ -36,12 +36,14 @@ app.include_router(offboard.router)
 app.include_router(investigate.router)
 app.include_router(digest.router)
 app.include_router(pax8.router)
+app.include_router(overview.router)
 
 
 @app.on_event("startup")
 async def _startup():
     db.init()
     app.state.digest_task = asyncio.create_task(digest.scheduler())
+    app.state.overview_task = asyncio.create_task(overview.scheduler())
 
 
 @app.exception_handler(auth.LoginRequired)
@@ -90,6 +92,8 @@ def dashboard(request: Request, user=Depends(auth.current_user)):
     return render(
         request, "index.html",
         tenants=visible_tenants(user),
+        rows=(rows := overview.rows_for(user)),
+        totals=overview.totals(rows),
         cert_expiry=certificate_expiry(),
     )
 

@@ -1,24 +1,61 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>Dashboard</h1>
-<p class="muted">App certificate expires {{ cert_expiry.strftime("%b %d, %Y") }}.</p>
-<section class="card">
-  <h2>Client tenants</h2>
-  {% if tenants %}
-  <table>
-    <thead><tr><th>Name</th><th>Domain</th><th>Status</th></tr></thead>
+<div class="pagehead">
+  <div>
+    <h1>Dashboard</h1>
+    <p class="muted small">All tenants at a glance. Checks refresh every 4 hours in the background.
+      App certificate expires {{ cert_expiry.strftime("%b %d, %Y") }}.</p>
+  </div>
+  {% if rows %}
+  <form method="post" action="/overview/refresh">
+    <button class="secondary" {% if totals.running %}disabled{% endif %}>{{ "Refreshing…" if totals.running else "Refresh now" }}</button>
+  </form>
+  {% endif %}
+</div>
+
+{% if rows %}
+<div class="tiles">
+  <div class="tile {{ 'bad' if totals.attention }}"><span class="n">{{ totals.attention }}</span><span>tenant{{ "s" if totals.attention != 1 }} need attention</span></div>
+  <div class="tile {{ 'bad' if totals.risky }}"><span class="n">{{ totals.risky }}</span><span>users at risk (30 days)</span></div>
+  <div class="tile {{ 'warn' if totals.mfa_gaps }}"><span class="n">{{ totals.mfa_gaps }}</span><span>users without MFA</span></div>
+  <div class="tile"><span class="n">{{ totals.unused }}</span><span>unused license seats</span></div>
+</div>
+
+<section class="card flush">
+  <table class="overview">
+    <thead><tr><th>Tenant</th><th>Findings</th><th title="Licensed users with no MFA method">No MFA</th><th title="Flagged by Microsoft in the last 30 days">At risk</th><th title="Mailboxes forwarding outside the company">Ext. forwarding</th><th title="Paid seats not assigned to anyone">Unused seats</th><th>Secure Score</th><th>Checked</th></tr></thead>
     <tbody>
-    {% for t in tenants %}
+    {% for r in rows %}{% set t = r.t %}{% set c = r.c %}{% set sec = "/tenants/" ~ t.id ~ "/security" %}
       <tr>
-        <td><a href="/tenants/{{ t.id }}{% if t.tenant_id %}/users{% endif %}">{{ t.name }}</a></td>
-        <td>{{ t.domain }}{% if t.admin_only %} <span class="tag">Admins only</span>{% endif %}</td>
-        <td>{% if t.tenant_id %}<span class="ok">Connected</span>{% else %}<span class="warn">Needs consent</span>{% endif %}</td>
+        <td><a href="/tenants/{{ t.id }}{% if t.tenant_id %}/users{% endif %}" class="strong">{{ t.name }}</a>
+          {% if t.admin_only %}<span class="tag">Admins only</span>{% endif %}
+          <br><span class="muted small">{{ t.domain }}</span></td>
+        {% if not t.tenant_id %}
+          <td colspan="7"><span class="warn">Needs consent</span>{% if user.is_admin %} · <a href="/tenants/{{ t.id }}/consent">Grant consent</a>{% endif %}</td>
+        {% elif not c or not c.sev or c.error %}
+          <td colspan="6" class="muted">{% if r.running %}Checking…{% elif c and (c.error or c.refresh_error) %}<span class="error">Check failed: {{ c.error or c.refresh_error }}</span>{% if user.is_admin %} · <a href="/tenants/{{ t.id }}/consent">Re-consent</a>{% endif %}{% else %}Not checked yet{% endif %}</td>
+          <td class="muted small">{% if c and c.checked %}<time data-ago datetime="{{ c.checked }}">{{ c.checked[:16]|replace("T"," ") }}</time>{% endif %}</td>
+        {% else %}
+          <td><a href="{{ sec }}" class="pills" title="{% for x in c.top %}{{ x.title }} ({{ x.n }})&#10;{% endfor %}">
+            {% for k in ["critical", "high", "medium", "cleanup"] if c.sev[k] %}<span class="pill p-{{ k }}">{{ c.sev[k] }} {{ k }}</span>{% else %}<span class="pill p-ok">✓ clean</span>{% endfor %}</a>
+</td>
+          <td class="num">{% if c.no_mfa_policy %}<a href="{{ sec }}" class="bad" title="Nothing enforces MFA in this tenant">No policy</a>{% elif c.mfa_gaps %}<a href="{{ sec }}" class="warnnum">{{ c.mfa_gaps }}</a>{% else %}<span class="zero">0</span>{% endif %}</td>
+          <td class="num">{% if c.risky %}<a href="{{ sec }}" class="bad">{{ c.risky }}</a>{% else %}<span class="zero">0</span>{% endif %}</td>
+          <td class="num">{% if c.forwarding is none %}<span class="muted" title="Exchange check failed">?</span>{% elif c.forwarding %}<a href="{{ sec }}" class="bad">{{ c.forwarding }}</a>{% else %}<span class="zero">0</span>{% endif %}</td>
+          <td class="num">{% if c.unused_total %}<a href="/tenants/{{ t.id }}" title="{% for u in c.unused %}{{ u.name }}: {{ u.free }}&#10;{% endfor %}">{{ c.unused_total }}</a>{% else %}<span class="zero">0</span>{% endif %}</td>
+          <td>{% if c.score and c.score.max %}{% set pct = (100 * c.score.current / c.score.max)|round|int %}
+            <div class="meter" title="{{ c.score.current }} / {{ c.score.max }}"><span style="width:{{ pct }}%" class="{{ 'm-bad' if pct < 40 else 'm-mid' if pct < 70 else 'm-good' }}"></span></div><span class="small">{{ pct }}%</span>
+            {% else %}<span class="muted">—</span>{% endif %}</td>
+          <td class="muted small">{% if r.running %}Checking…{% else %}<time data-ago datetime="{{ c.checked }}">{{ c.checked[:16]|replace("T"," ") }} UTC</time>{% endif %}</td>
+        {% endif %}
       </tr>
     {% endfor %}
     </tbody>
   </table>
-  {% else %}
-  <p>No tenants yet.{% if user.is_admin %} <a href="/tenants">Add your first client tenant.</a>{% endif %}</p>
-  {% endif %}
 </section>
+{% else %}
+<section class="card">
+  <p>No tenants yet.{% if user.is_admin %} <a href="/tenants">Add your first client tenant.</a>{% endif %}</p>
+</section>
+{% endif %}
 {% endblock %}

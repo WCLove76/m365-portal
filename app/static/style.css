@@ -144,3 +144,29 @@ td.actions.right { text-align:right; }
 .finding h2 .muted { font-weight:400; }
 form.bulk { float:right; margin:-6px 0 6px 12px; }
 .finding p.muted { margin-top:0; }
+/* dashboard overview */
+.pagehead { display:flex; justify-content:space-between; align-items:flex-start; gap:16px; }
+.pagehead p { margin:0; }
+.tiles { display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:12px; margin:18px 0 4px; }
+.tile { background:#fff; border:1px solid var(--line); border-radius:10px; padding:14px 18px; box-shadow:var(--shadow); display:flex; flex-direction:column; color:var(--muted); font-size:13px; }
+.tile .n { font-size:28px; font-weight:600; color:var(--fg); line-height:1.2; }
+.tile.bad .n { color:var(--err); } .tile.warn .n { color:var(--warn); }
+.card.flush { padding:4px 0; }
+.card.flush table th:first-child, .card.flush table td:first-child { padding-left:20px; }
+.card.flush table th:last-child, .card.flush table td:last-child { padding-right:20px; }
+table.overview td { vertical-align:middle; }
+table.overview th { white-space:nowrap; }
+.strong { font-weight:600; }
+td.num { text-align:center; } table.overview th:nth-child(n+3):nth-child(-n+6) { text-align:center; }
+.zero { color:#c4c9d2; }
+a.bad { color:var(--err); font-weight:600; } a.warnnum { color:var(--warn); font-weight:600; }
+.pills { display:inline-flex; gap:4px; flex-wrap:wrap; }
+.pills:hover { text-decoration:none; }
+.pill { font-size:12px; padding:1px 8px; border-radius:999px; font-weight:500; white-space:nowrap; }
+.p-critical { background:#fde7e5; color:#b42318; } .p-high { background:#fdebe1; color:#c2410c; }
+.p-medium { background:#fdf0d5; color:#8a5a00; } .p-cleanup { background:#eef0f3; color:#475467; }
+.p-ok { background:#e7f6ec; color:#147a3d; }
+.meter { display:inline-block; width:60px; height:6px; background:#eef0f3; border-radius:3px; overflow:hidden; vertical-align:middle; margin-right:6px; }
+.meter span { display:block; height:100%; }
+.m-bad { background:#d92d20; } .m-mid { background:#f79009; } .m-good { background:#12b76a; }
+button[disabled] { opacity:.55; cursor:default; }

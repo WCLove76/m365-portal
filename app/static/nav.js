@@ -12,3 +12,11 @@ document.querySelectorAll("[data-tenant-switcher]").forEach(sel => {
 document.addEventListener("click", e => {
   document.querySelectorAll("details.menu[open]").forEach(d => { if (!d.contains(e.target)) d.open = false; });
 });
+// "3h ago" style times
+document.querySelectorAll("time[data-ago]").forEach(t => {
+  const d = new Date(t.getAttribute("datetime"));
+  if (isNaN(d)) return;
+  const m = Math.round((Date.now() - d) / 60000);
+  t.title = d.toLocaleString();
+  t.textContent = m < 1 ? "just now" : m < 60 ? m + " min ago" : m < 1440 ? Math.round(m / 60) + " h ago" : Math.round(m / 1440) + " d ago";
+});
