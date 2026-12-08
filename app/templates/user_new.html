@@ -17,10 +17,20 @@
   <fieldset class="full">
     <legend>Licenses</legend>
     {% for id, s in skus.items() %}
-    <label class="check"><input type="checkbox" name="licenses" value="{{ id }}">
+    <label class="check"><input type="checkbox" name="licenses" value="{{ id }}" {% if id in default_licenses %}checked{% endif %}>
       {{ s.name }} {% if s.used >= s.total %}<span class="warn">(none left: the user is created first, then you can buy a seat and retry)</span>
       {% else %}<span class="muted">({{ s.total - s.used }} available)</span>{% endif %}</label>
     {% else %}<p class="muted">No subscriptions found.</p>{% endfor %}
+  </fieldset>
+  <fieldset class="full">
+    <legend>Groups and Teams</legend>
+    {% if default_groups %}<p class="muted">This client's standard groups are ticked. Set them in Settings → New user defaults.</p>{% endif %}
+    <div class="checks">
+    {% for grp in groups %}
+      <label class="check"><input type="checkbox" name="groups" value="{{ grp.id }}" {% if grp.id in default_groups %}checked{% endif %}>
+        {{ grp.displayName }} <span class="muted">· {{ grp.kind_label }}</span></label>
+    {% else %}<p class="muted">No groups found.</p>{% endfor %}
+    </div>
   </fieldset>
   <p class="full muted">A random password is generated and shown once on the next page. The user must change it at first sign-in.</p>
   <div class="full"><button>Create user</button></div>

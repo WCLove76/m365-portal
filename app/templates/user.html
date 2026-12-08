@@ -78,6 +78,30 @@
 </section>
 
 <section class="card">
+  <h2>Groups and Teams</h2>
+  {% if member_of is none %}<p class="muted">Couldn't load group memberships.</p>
+  {% else %}
+  <table><tbody>
+  {% for m in member_of %}
+    <tr><td>{{ m.displayName }}</td><td class="muted">{{ m.kind_label }}</td>
+      <td>{% if can_edit and m.kind != "readonly" %}<form method="post" action="{{ target.id }}/groups/remove">
+        <input type="hidden" name="group_id" value="{{ m.id }}">
+        <button class="link danger" onclick="return confirm('Remove from {{ m.displayName }}?')">Remove</button></form>{% endif %}</td></tr>
+  {% else %}<tr><td class="muted">Not a member of any groups.</td></tr>{% endfor %}
+  </tbody></table>
+  {% if can_edit and addable_groups %}
+  <form method="post" action="{{ target.id }}/groups/add" class="inline" style="margin-top:10px">
+    <select name="groups" multiple size="5" style="min-width:320px">
+      {% for grp in addable_groups %}<option value="{{ grp.id }}">{{ grp.displayName }} · {{ grp.kind_label }}</option>{% endfor %}
+    </select>
+    <button>Add to selected</button>
+  </form>
+  <p class="muted">Hold Ctrl (or Cmd) to pick several.</p>
+  {% endif %}
+  {% endif %}
+</section>
+
+<section class="card">
   <h2>Profile</h2>
   <form method="post" action="{{ target.id }}/profile"><fieldset class="plain grid" {% if not can_edit %}disabled{% endif %}>
     <label>Display name <input name="displayName" value="{{ target.displayName or '' }}"></label>

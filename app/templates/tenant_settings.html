@@ -41,6 +41,26 @@
 <p><button>Save settings</button></p>
 </form>
 
+<form method="post" action="/tenants/{{ tenant.id }}/onboarding" class="card" id="onboarding">
+  <h2>New user defaults</h2>
+  {% if not ob_domains %}<p class="muted">Connect this tenant first.</p>{% else %}
+  <p class="muted">Pre-selected on the New user form for this client. You can still change them per user.</p>
+  <div class="inline">
+    <label>Domain <select name="domain">{% for d in ob_domains %}<option {% if d == onboarding.domain %}selected{% endif %}>{{ d }}</option>{% endfor %}</select></label>
+    <label>Usage location <input name="usageLocation" value="{{ onboarding.usageLocation or 'US' }}" maxlength="2" style="min-width:60px;width:60px"></label>
+  </div>
+  <p><strong>Licenses</strong></p>
+  <div class="checks">{% for id, s in ob_skus.items() %}
+    <label class="check"><input type="checkbox" name="licenses" value="{{ id }}" {% if id in onboarding.licenses %}checked{% endif %}> {{ s.name }}</label>
+  {% endfor %}</div>
+  <p><strong>Groups every new employee gets</strong></p>
+  <div class="checks">{% for grp in ob_groups %}
+    <label class="check"><input type="checkbox" name="groups" value="{{ grp.id }}" {% if grp.id in ob_group_ids %}checked{% endif %}> {{ grp.displayName }} <span class="muted">· {{ grp.kind_label }}</span></label>
+  {% endfor %}</div>
+  <p><button>Save new user defaults</button></p>
+  {% endif %}
+</form>
+
 <section class="card">
   <h2>Protected accounts</h2>
   <p class="muted">Technicians can view these accounts but can't change them. Accounts holding any Entra admin role

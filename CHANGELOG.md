@@ -2,6 +2,13 @@
 
 The version shows next to "M365 Portal" in the header and at `/healthz`.
 
+## 0.7.0 — Onboarding defaults and group management
+- Settings → **New user defaults** per client: domain, usage location, licenses and the groups every new employee gets.
+  The New user form pre-selects them, and creating the user adds the groups (Teams/M365, security and distribution lists).
+  Distribution lists can fail for a few minutes while Exchange creates the mailbox; a Retry button handles that.
+- **Groups and Teams** section on every user page: see memberships, add to groups, remove from groups.
+- Optional Cloudflare Tunnel service in the compose file; see docs/REMOTE-ACCESS.md.
+
 ## 0.6.0 — Offboarding wizard
 - "Offboard this user…" on every user page: block sign-in, sign out, random password, convert to shared,
   Full Access for the manager (prefilled from Entra), optional forwarding and auto-reply, hide from address book,

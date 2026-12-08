@@ -5,12 +5,13 @@ import string
 from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import RedirectResponse
 
-from . import auth, db
+from . import auth, db, exo
 from .fields import (
     DEFAULT_REQUIRED, FIELD_LABELS, PROFILE_FIELDS, USER_SELECT,
     field_value, missing_fields, to_graph_patch, wrong_values,
 )
 from .graph import GraphClient, GraphError
+from .groups import KIND_LABEL, add_to_groups, kind as group_kind, tenant_groups
 from .skus import friendly
 from .protection import guard, protected_ids, protection_reason
 from .web import connected_tenant, flash, render
@@ -152,11 +153,23 @@ async def user_new_page(request: Request, pk: int, user=Depends(auth.current_use
         (d["name"] for d in org.get("verifiedDomains", [])),
         key=lambda d: (d.endswith(".onmicrosoft.com"), d),
     )
+    onboarding = db.get_onboarding(pk)
+    if onboarding.get("domain") in domains:
+        domains.remove(onboarding["domain"])
+        domains.insert(0, onboarding["domain"])
+    try:
+        groups = [x for x in await tenant_groups(g) if x["kind"] != "readonly"]
+    except GraphError:
+        groups = []
+    default_groups = {x["id"] for x in onboarding.get("groups", [])}
+    groups.sort(key=lambda x: (x["id"] not in default_groups, (x.get("displayName") or "").lower()))
     return render(request, "user_new.html", tenant=tenant, domains=domains,
+                  groups=groups, default_groups=default_groups,
+                  default_licenses=set(onboarding.get("licenses", [])),
                   skus=await sku_map(g), fields=PROFILE_FIELDS,
                   expected=(lambda st: st["expected_values"] if st["enabled"] else {})(
                       db.get_data_check_settings(pk, DEFAULT_REQUIRED)),
-                  usage_location=org.get("countryLetterCode") or "US")
+                  usage_location=onboarding.get("usageLocation") or org.get("countryLetterCode") or "US")
 
 
 @router.post("/users/new")
@@ -196,9 +209,21 @@ async def user_create(request: Request, pk: int, user=Depends(auth.current_user)
     else:
         pending_info = []
 
+    group_results = []
+    group_ids = form.getlist("groups")
+    if group_ids:
+        all_groups = {x["id"]: x for x in await tenant_groups(g)}
+        chosen = [all_groups[i] for i in group_ids if i in all_groups]
+        group_results = await add_to_groups(tenant, g, created["id"], upn, chosen)
+        failed = [r for r in group_results if not r["ok"]]
+        db.audit(user["upn"], "user.groups_add", "ok" if not failed else "partial", tenant=tenant["domain"],
+                 target=upn, detail=", ".join(r["name"] + ("" if r["ok"] else " (failed)") for r in group_results))
+    retry_groups = [gid for gid in group_ids if gid in all_groups and all_groups[gid]["displayName"] in
+                    {r["name"] for r in group_results if not r["ok"]}] if group_ids else []
+
     return render(request, "user_password.html", tenant=tenant, target=created, password=password,
                   heading="User created", license_error=license_error, pending=pending_info,
-                  buy_url=BUY_URL)
+                  buy_url=BUY_URL, group_results=group_results, retry_groups=retry_groups)
 
 
 # ---------- detail ----------
@@ -217,9 +242,21 @@ async def user_page(request: Request, pk: int, uid: str, user=Depends(auth.curre
     direct = {s["skuId"] for s in target.get("licenseAssignmentStates", []) if not s.get("assignedByGroup")}
     settings = db.get_data_check_settings(pk, DEFAULT_REQUIRED)
     reason = await protection_reason(tenant, target["id"], target["userPrincipalName"])
+    try:
+        member_of = await g.get_all(f"/users/{uid}/memberOf/microsoft.graph.group",
+                                    params={"$select": "id,displayName,groupTypes,mailEnabled,membershipRule,onPremisesSyncEnabled,mail"})
+        for m in member_of:
+            m["kind"] = group_kind(m)
+            m["kind_label"] = KIND_LABEL[m["kind"]]
+        member_of.sort(key=lambda x: (x.get("displayName") or "").lower())
+        mine = {m["id"] for m in member_of}
+        addable = [x for x in await tenant_groups(g) if x["kind"] != "readonly" and x["id"] not in mine]
+    except GraphError:
+        member_of, addable = None, []
     return render(
         request, "user.html", tenant=tenant, target=target, skus=skus,
         protected_reason=reason, can_edit=user["is_admin"] or not reason,
+        member_of=member_of, addable_groups=addable,
         assigned_direct=direct, assigned_group=by_group,
         fields=PROFILE_FIELDS, value=field_value,
         buy_url=BUY_URL,
@@ -281,7 +318,8 @@ async def user_reset_password(request: Request, pk: int, uid: str, user=Depends(
                          g.request("POST", f"/users/{uid}/revokeSignInSessions"),
                          "Signed the user out of all sessions.")
     return render(request, "user_password.html", tenant=tenant, target=target, password=password,
-                  heading="Password reset", license_error=None, pending=[], buy_url=BUY_URL)
+                  heading="Password reset", license_error=None, pending=[], buy_url=BUY_URL,
+                  group_results=[], retry_groups=[])
 
 
 @router.post("/users/{uid}/revoke")
@@ -453,7 +491,19 @@ async def data_check(request: Request, pk: int, user=Depends(auth.current_user))
 @router.get("/settings")
 async def tenant_settings(request: Request, pk: int, user=Depends(auth.require_admin)):
     tenant = db.get_tenant(pk)
+    onboarding, ob_groups, ob_skus, ob_domains = db.get_onboarding(pk), [], {}, []
+    if tenant["tenant_id"]:
+        g = GraphClient(tenant["tenant_id"])
+        try:
+            ob_groups = [x for x in await tenant_groups(g) if x["kind"] != "readonly"]
+            ob_skus = await sku_map(g)
+            org = (await g.get("/organization"))["value"][0]
+            ob_domains = sorted(d["name"] for d in org.get("verifiedDomains", []))
+        except GraphError:
+            pass
     return render(request, "tenant_settings.html", tenant=tenant, protected=db.list_protected(pk),
+                  onboarding=onboarding, ob_groups=ob_groups, ob_skus=ob_skus, ob_domains=ob_domains,
+                  ob_group_ids={x["id"] for x in onboarding.get("groups", [])},
                   settings=db.get_data_check_settings(pk, DEFAULT_REQUIRED),
                   fields=PROFILE_FIELDS)
 
@@ -494,3 +544,79 @@ async def protected_remove(request: Request, pk: int, upn: str = Form(...), user
     db.audit(user["upn"], "tenant.unprotect", "ok", tenant=tenant["domain"], target=upn)
     flash(request, f"{upn} removed from the protected list.", "ok")
     return RedirectResponse(f"/tenants/{pk}/settings", status_code=303)
+
+
+@router.post("/onboarding")
+async def onboarding_save(request: Request, pk: int, user=Depends(auth.require_admin)):
+    tenant = db.get_tenant(pk)
+    form = await request.form()
+    g = GraphClient(tenant["tenant_id"])
+    all_groups = {x["id"]: x for x in await tenant_groups(g)}
+    data = {
+        "domain": form.get("domain", ""),
+        "usageLocation": (form.get("usageLocation") or "").strip().upper()[:2],
+        "licenses": form.getlist("licenses"),
+        "groups": [{"id": i, "name": all_groups[i]["displayName"]} for i in form.getlist("groups") if i in all_groups],
+    }
+    db.set_onboarding(pk, data)
+    db.audit(user["upn"], "tenant.onboarding", "ok", tenant=tenant["domain"],
+             detail=f"groups: {', '.join(x['name'] for x in data['groups'])}; licenses: {len(data['licenses'])}")
+    flash(request, "New user defaults saved.", "ok")
+    return RedirectResponse(f"/tenants/{pk}/settings#onboarding", status_code=303)
+
+
+# ---------- group membership on the user page ----------
+
+@router.post("/users/{uid}/groups/add")
+async def user_groups_add(request: Request, pk: int, uid: str, user=Depends(auth.current_user)):
+    tenant = connected_tenant(pk, user)
+    g = GraphClient(tenant["tenant_id"])
+    if (denied := await guard(request, tenant, user, g, uid, "user.groups_add")):
+        return denied
+    form = await request.form()
+    target = await g.get(f"/users/{uid}", params={"$select": "userPrincipalName"})
+    all_groups = {x["id"]: x for x in await tenant_groups(g)}
+    chosen = [all_groups[i] for i in form.getlist("groups") if i in all_groups]
+    if not chosen:
+        flash(request, "Pick at least one group.")
+        return back_to_user(pk, uid)
+    results = await add_to_groups(tenant, g, uid, target["userPrincipalName"], chosen)
+    ok = [r["name"] for r in results if r["ok"]]
+    bad = [f"{r['name']} ({r['detail']})" for r in results if not r["ok"]]
+    db.audit(user["upn"], "user.groups_add", "ok" if not bad else "partial", tenant=tenant["domain"],
+             target=target["userPrincipalName"], detail=f"added: {', '.join(ok)}; failed: {'; '.join(bad)}")
+    if ok:
+        flash(request, "Added to " + ", ".join(ok) + ".", "ok")
+    if bad:
+        flash(request, "Couldn't add to " + "; ".join(bad) + ". New mailboxes can take a few minutes to "
+              "appear in Exchange; try again shortly.", "error")
+    return back_to_user(pk, uid, form.get("next", ""))
+
+
+@router.post("/users/{uid}/groups/remove")
+async def user_groups_remove(request: Request, pk: int, uid: str, group_id: str = Form(...),
+                             user=Depends(auth.current_user)):
+    tenant = connected_tenant(pk, user)
+    g = GraphClient(tenant["tenant_id"])
+    if (denied := await guard(request, tenant, user, g, uid, "user.groups_remove")):
+        return denied
+    target = await g.get(f"/users/{uid}", params={"$select": "userPrincipalName"})
+    grp = await g.get(f"/groups/{group_id}", params={"$select": "id,displayName,groupTypes,mailEnabled,membershipRule,onPremisesSyncEnabled,mail"})
+    k = group_kind(grp)
+    upn = target["userPrincipalName"]
+    try:
+        if k == "readonly":
+            raise GraphError(400, "Dynamic or synced group; membership is managed elsewhere")
+        if k == "distribution":
+            await exo.run(tenant["tenant_id"], "removeFromDistributionGroup", identity=upn, group=grp.get("mail") or group_id)
+        else:
+            await g.request("DELETE", f"/groups/{group_id}/members/{uid}/$ref")
+    except (GraphError, exo.ExoError) as e:
+        msg = getattr(e, "message", str(e))
+        db.audit(user["upn"], "user.groups_remove", "failed", tenant=tenant["domain"], target=upn,
+                 detail=f"{grp['displayName']}: {msg}")
+        flash(request, f"Couldn't remove from {grp['displayName']}: {msg}", "error")
+        return back_to_user(pk, uid)
+    db.audit(user["upn"], "user.groups_remove", "ok", tenant=tenant["domain"], target=upn, detail=grp["displayName"])
+    flash(request, f"Removed from {grp['displayName']}.", "ok")
+    return back_to_user(pk, uid)

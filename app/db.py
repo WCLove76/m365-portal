@@ -36,6 +36,10 @@ CREATE TABLE IF NOT EXISTS protected_accounts (
     note TEXT,
     PRIMARY KEY (tenant_pk, upn)
 );
+CREATE TABLE IF NOT EXISTS tenant_onboarding (
+    tenant_pk INTEGER PRIMARY KEY,
+    data TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS audit_log (
     id INTEGER PRIMARY KEY,
     ts TEXT NOT NULL,
@@ -158,6 +162,18 @@ def remove_protected(pk: int, upn: str):
         c.execute("DELETE FROM protected_accounts WHERE tenant_pk = ? AND upn = ?", (pk, upn.lower()))
 
 
+def get_onboarding(pk: int) -> dict:
+    with connect() as c:
+        row = c.execute("SELECT data FROM tenant_onboarding WHERE tenant_pk = ?", (pk,)).fetchone()
+    return json.loads(row["data"]) if row else {"licenses": [], "groups": [], "domain": "", "usageLocation": ""}
+
+
+def set_onboarding(pk: int, data: dict):
+    with connect() as c:
+        c.execute("INSERT INTO tenant_onboarding (tenant_pk, data) VALUES (?, ?)"
+                  " ON CONFLICT(tenant_pk) DO UPDATE SET data = excluded.data", (pk, json.dumps(data)))
+
+
 def set_billing(pk: int, billing: str):
     with connect() as c:
         c.execute("UPDATE tenants SET billing = ? WHERE id = ?", (billing, pk))
@@ -167,6 +183,7 @@ def delete_tenant(pk: int):
     with connect() as c:
         c.execute("DELETE FROM tenant_settings WHERE tenant_pk = ?", (pk,))
         c.execute("DELETE FROM protected_accounts WHERE tenant_pk = ?", (pk,))
+        c.execute("DELETE FROM tenant_onboarding WHERE tenant_pk = ?", (pk,))
         c.execute("DELETE FROM tenants WHERE id = ?", (pk,))
 
 

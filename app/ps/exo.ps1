@@ -21,6 +21,8 @@ try {
         'setMailboxType'     { @('Set-Mailbox', 'Get-Mailbox') }
         'forwarding'         { @('Get-Mailbox', 'Get-AcceptedDomain') }
         'removeForwarding'   { @('Set-Mailbox') }
+        'addToDistributionGroups'      { @('Add-DistributionGroupMember') }
+        'removeFromDistributionGroup'  { @('Remove-DistributionGroupMember') }
         'offboard'           { @('Get-Mailbox', 'Get-MailboxStatistics', 'Set-Mailbox', 'Add-MailboxPermission',
                                  'Set-MailboxAutoReplyConfiguration', 'Get-Recipient', 'Remove-DistributionGroupMember') }
         default              { throw "Unknown action $($req.action)" }
@@ -147,6 +149,23 @@ try {
                 }
             }
             Out-Result @{ ok = $true; data = @{ steps = $steps; needsLicense = $needsLicense; sizeText = ($sizeStr -replace ' \(.*','') } }
+        }
+        'addToDistributionGroups' {
+            $results = @(foreach ($grp in $a.groups) {
+                try {
+                    Add-DistributionGroupMember -Identity $grp.id -Member $a.identity -BypassSecurityGroupManagerCheck -ErrorAction Stop
+                    @{ id = $grp.id; name = $grp.name; ok = $true; detail = '' }
+                } catch {
+                    $m = "$($_.Exception.Message)"
+                    $ok = $m -match 'already a member'
+                    @{ id = $grp.id; name = $grp.name; ok = $ok; detail = $(if ($ok) { 'Already a member' } else { $m }) }
+                }
+            })
+            Out-Result @{ ok = $true; data = $results }
+        }
+        'removeFromDistributionGroup' {
+            Remove-DistributionGroupMember -Identity $a.group -Member $a.identity -BypassSecurityGroupManagerCheck -Confirm:$false
+            Out-Result @{ ok = $true; data = $null }
         }
         'removeForwarding' {
             Set-Mailbox -Identity $a.identity -ForwardingSmtpAddress $null -ForwardingAddress $null -DeliverToMailboxAndForward $false
