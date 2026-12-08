@@ -16,6 +16,8 @@ services:
       DATA_DIR: /data
       DIGEST_TO: ${DIGEST_TO:-}
       DIGEST_FROM: ${DIGEST_FROM:-}
+      ALERT_EMAIL_TO: ${ALERT_EMAIL_TO:-}
+      ALERT_TEAMS_WEBHOOK: ${ALERT_TEAMS_WEBHOOK:-}
       DIGEST_DAY: ${DIGEST_DAY:-mon}
       DIGEST_HOUR: ${DIGEST_HOUR:-7}
       TZ: ${TZ:-America/New_York}

@@ -20,3 +20,9 @@ document.querySelectorAll("time[data-ago]").forEach(t => {
   t.title = d.toLocaleString();
   t.textContent = m < 1 ? "just now" : m < 60 ? m + " min ago" : m < 1440 ? Math.round(m / 60) + " h ago" : Math.round(m / 1440) + " d ago";
 });
+document.querySelectorAll("time[data-local]").forEach(t => {
+  const d = new Date(t.getAttribute("datetime"));
+  if (!isNaN(d)) t.textContent = d.toLocaleString([], {month: "short", day: "numeric", hour: "numeric", minute: "2-digit"});
+});
+document.querySelectorAll(".kinds label.pick input").forEach(cb =>
+  cb.addEventListener("change", () => cb.closest("label").classList.toggle("on", cb.checked)));

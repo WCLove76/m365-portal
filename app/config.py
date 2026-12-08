@@ -18,6 +18,8 @@ class Settings(BaseSettings):
     # Weekly security digest (optional). Sent through Graph from DIGEST_FROM, a mailbox in your own tenant.
     digest_to: str = ""
     digest_from: str = ""
+    alert_email_to: str = ""       # defaults to digest_to
+    alert_teams_webhook: str = ""  # Teams Workflows "post to a channel when a webhook request is received" URL
     digest_day: str = "mon"        # mon..sun
     digest_hour: int = 7           # local hour, see TZ
     tz: str = "America/New_York"

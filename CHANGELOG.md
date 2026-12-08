@@ -2,6 +2,12 @@
 
 The version shows next to "M365 Portal" in the header and at `/healthz`.
 
+## 0.15.0 — Alerts
+- New **Alerts** page and background check every 5 minutes for: admin sign-ins (every one, success or failure),
+  new admin roles, app consents, risky users, and new external mail forwarding (hourly).
+- Delivered by email (digest sender) and/or a Teams channel webhook. Choose alert types, send a test, check now.
+- Setup: docs/ALERTS.md. New env vars `ALERT_EMAIL_TO`, `ALERT_TEAMS_WEBHOOK`.
+
 ## 0.14.0 — Email domain health
 - New **Email domains** tab per tenant: live MX, SPF (incl. the 10-lookup limit), DKIM and DMARC check for every
   verified domain, with plain-English advice. **Turn on DKIM signing** button when the DNS records are already published.

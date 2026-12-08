@@ -9,7 +9,7 @@ from starlette.middleware.sessions import SessionMiddleware
 
 import asyncio
 
-from . import auth, db, digest, domains, exchange, investigate, offboard, overview, pax8, security, users
+from . import alerts, auth, db, digest, domains, exchange, investigate, offboard, overview, pax8, security, users
 from .hardening import HardeningMiddleware
 from .config import get_settings
 from .credentials import certificate_expiry
@@ -38,6 +38,7 @@ app.include_router(digest.router)
 app.include_router(pax8.router)
 app.include_router(overview.router)
 app.include_router(domains.router)
+app.include_router(alerts.router)
 
 
 @app.on_event("startup")
@@ -45,6 +46,7 @@ async def _startup():
     db.init()
     app.state.digest_task = asyncio.create_task(digest.scheduler())
     app.state.overview_task = asyncio.create_task(overview.scheduler())
+    app.state.alerts_task = asyncio.create_task(alerts.scheduler())
 
 
 @app.exception_handler(auth.LoginRequired)

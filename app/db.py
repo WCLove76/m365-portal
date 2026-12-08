@@ -45,6 +45,22 @@ CREATE TABLE IF NOT EXISTS kv (
     k TEXT PRIMARY KEY,
     v TEXT
 );
+CREATE TABLE IF NOT EXISTS alerts (
+    id INTEGER PRIMARY KEY,
+    ts TEXT NOT NULL,
+    tenant_id INTEGER,
+    tenant TEXT,
+    kind TEXT NOT NULL,
+    title TEXT NOT NULL,
+    detail TEXT,
+    delivered TEXT
+);
+CREATE TABLE IF NOT EXISTS alert_seen (
+    tenant_id INTEGER NOT NULL,
+    key TEXT NOT NULL,
+    ts TEXT NOT NULL,
+    PRIMARY KEY (tenant_id, key)
+);
 CREATE TABLE IF NOT EXISTS audit_log (
     id INTEGER PRIMARY KEY,
     ts TEXT NOT NULL,
@@ -254,3 +270,38 @@ def recent_audit(limit: int = 100):
         return c.execute(
             "SELECT * FROM audit_log ORDER BY id DESC LIMIT ?", (limit,)
         ).fetchall()
+
+
+# ---------- alerts ----------
+
+def alert_seen(tenant_id: int, key: str) -> bool:
+    with connect() as c:
+        return c.execute("SELECT 1 FROM alert_seen WHERE tenant_id = ? AND key = ?", (tenant_id, key)).fetchone() is not None
+
+
+def mark_alert_seen(tenant_id: int, key: str):
+    with connect() as c:
+        c.execute("INSERT OR IGNORE INTO alert_seen (tenant_id, key, ts) VALUES (?, ?, ?)", (tenant_id, key, _now()))
+
+
+def prune_alert_seen(days: int = 14):
+    with connect() as c:
+        c.execute("DELETE FROM alert_seen WHERE ts < datetime('now', ?)", (f"-{days} days",))
+
+
+def add_alert(tenant_id, tenant, kind, title, detail) -> int:
+    with connect() as c:
+        cur = c.execute("INSERT INTO alerts (ts, tenant_id, tenant, kind, title, detail) VALUES (?, ?, ?, ?, ?, ?)",
+                        (_now(), tenant_id, tenant, kind, title, detail))
+        return cur.lastrowid
+
+
+def set_alert_delivered(ids: list[int], how: str):
+    with connect() as c:
+        c.executemany("UPDATE alerts SET delivered = ? WHERE id = ?", [(how, i) for i in ids])
+
+
+def list_alerts(limit: int = 200, visible_ids: set | None = None):
+    with connect() as c:
+        rows = c.execute("SELECT * FROM alerts ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
+    return [r for r in rows if visible_ids is None or r["tenant_id"] in visible_ids or r["tenant_id"] is None]

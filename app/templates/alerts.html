@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Alerts{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div><h1>Alerts</h1>
+  <p class="muted small">Checked every 5 minutes. Sign-in logs can reach Microsoft's API 5–15 minutes after the event.</p></div>
+  {% if user.is_admin %}
+  <div class="toolbar">
+    <form method="post" action="/alerts/check-now"><button class="secondary">Check now</button></form>
+    <form method="post" action="/alerts/test"><button class="secondary">Send test alert</button></form>
+  </div>
+  {% endif %}
+</div>
+
+{% if user.is_admin %}
+<section class="card">
+  <h2>Delivery</h2>
+  <p class="small">
+    <span class="dot d-{{ 'ok' if channels.email else 'info' }}"></span>Email:
+    {% if channels.email %}to {{ email_to|join(", ") }}{% else %}<span class="muted">not set up (needs DIGEST_FROM and ALERT_EMAIL_TO or DIGEST_TO)</span>{% endif %}
+    &nbsp;&nbsp;
+    <span class="dot d-{{ 'ok' if channels.teams else 'info' }}"></span>Teams:
+    {% if channels.teams %}webhook set{% else %}<span class="muted">not set up (ALERT_TEAMS_WEBHOOK)</span>{% endif %}
+    · <span class="muted">See docs/ALERTS.md</span>
+  </p>
+  <form method="post" action="/alerts/settings">
+    <div class="kinds">
+    {% for k, (label, help) in kinds.items() %}
+      <label class="pick {{ 'on' if k in enabled }}"><input type="checkbox" name="kinds" value="{{ k }}" {% if k in enabled %}checked{% endif %}>
+        <span><strong>{{ label }}</strong><br><span class="muted small">{{ help }}</span></span></label>
+    {% endfor %}
+    </div>
+    <p><button>Save alert types</button></p>
+  </form>
+</section>
+{% endif %}
+
+{% if status %}
+<section class="card">
+  <h2>Can't check everything</h2>
+  <table><tbody>
+  {% for s in status %}
+    <tr><td class="strong">{{ s.tenant.name }}</td>
+      <td>{% for k, msg in s.issues.items() %}<div class="small"><strong>{{ kinds[k][0] }}:</strong> <span class="muted">{{ msg }}</span></div>{% endfor %}</td></tr>
+  {% endfor %}
+  </tbody></table>
+</section>
+{% endif %}
+
+<section class="card flush">
+  <table>
+    <thead><tr><th>When</th><th>Tenant</th><th>Alert</th><th>Sent via</th></tr></thead>
+    <tbody>
+    {% for a in alerts %}
+      <tr>
+        <td class="small nowrap"><time data-local datetime="{{ a.ts }}">{{ a.ts[:16]|replace("T", " ") }}</time></td>
+        <td>{% if a.tenant_id %}<a href="/tenants/{{ a.tenant_id }}/users">{{ a.tenant }}</a>{% else %}{{ a.tenant }}{% endif %}</td>
+        <td><span class="pill p-{{ 'critical' if a.kind in ('risky_user', 'role_added') or 'FAILED' in a.title else 'medium' if a.kind in ('app_consent', 'forwarding') else 'cleanup' }}">{{ kinds.get(a.kind, (a.kind,))[0] }}</span>
+          <strong>{{ a.title }}</strong><div class="advice">{{ a.detail }}</div></td>
+        <td class="small muted">{{ a.delivered or "pending" }}</td>
+      </tr>
+    {% else %}
+      <tr><td colspan="4" class="muted">No alerts yet. The first check after startup only records what already exists, so you won't get a flood of old events.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}
