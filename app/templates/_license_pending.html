@@ -11,7 +11,7 @@
   <form method="post" action="/tenants/{{ tenant.id }}/users/{{ target.id }}/pax8-add-seat" class="inline">
     <input type="hidden" name="sku_id" value="{{ p.id }}"><input type="hidden" name="upn" value="{{ target.userPrincipalName }}">
     <input type="hidden" name="display_name" value="{{ target.displayName }}">
-    <button class="secondary-solid" onclick="return confirm('Add 1 seat of {{ p.name }} for {{ tenant.name }} in Pax8? On NCE subscriptions the extra seat is committed until the term ends (you can only reduce within 7 days).')">Add 1 seat of {{ p.name }} via Pax8</button>
+    <button class="secondary-solid" data-confirm="Add 1 seat of {{ p.name }} for {{ tenant.name }} in Pax8? On NCE subscriptions the extra seat is committed until the term ends (you can only reduce within 7 days).">Add 1 seat of {{ p.name }} via Pax8</button>
   </form>
   {% endfor %}
   {% else %}

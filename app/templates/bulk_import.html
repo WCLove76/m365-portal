@@ -35,7 +35,7 @@
     <textarea name="payload" hidden>{{ payload }}</textarea>
     <label class="check"><input type="checkbox" name="defaults" checked> Apply this tenant's new-user defaults
       <span class="muted small">({% set ln = [] %}{% for s in ob.licenses or [] if s in skus %}{% set _ = ln.append(skus[s].name) %}{% endfor %}{{ ln|join(", ") or "no licenses" }}, {{ group_count }} group{{ "s" if group_count != 1 }})</span></label>
-    <p><button onclick="return confirm('Create {{ good|length }} user{{ "s" if good|length != 1 }} in {{ tenant.name }}?')">Create {{ good|length }} user{{ "s" if good|length != 1 }}</button>
+    <p><button data-confirm="Create {{ good|length }} user{{ "s" if good|length != 1 }} in {{ tenant.name }}?">Create {{ good|length }} user{{ "s" if good|length != 1 }}</button>
       <a href="/tenants/{{ tenant.id }}/users/import">Start over</a>
       {% if good|length < rows|length %}<span class="muted small">Rows with problems are skipped.</span>{% endif %}</p>
   </form>

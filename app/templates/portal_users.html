@@ -12,7 +12,7 @@
     {% endfor %}
     {% for u in users if u.upn not in server_admins %}
       <tr><td>{{ u.upn }}</td><td>{{ u.role|capitalize }}</td><td class="muted">{{ u.added_at[:10] }} by {{ u.added_by }}</td>
-        <td><form method="post" action="/portal-users/remove" onsubmit="return confirm('Remove {{ u.upn }} from the portal?')">
+        <td><form method="post" action="/portal-users/remove" data-confirm="Remove {{ u.upn }} from the portal?">
           <input type="hidden" name="upn" value="{{ u.upn }}"><button class="link danger">Remove</button></form></td></tr>
     {% endfor %}
     </tbody>

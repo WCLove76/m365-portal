@@ -43,6 +43,9 @@ class GraphClient:
         self.tenant_id = tenant_id
 
     async def request(self, method: str, path: str, *, params=None, json=None, headers=None):
+        if not path.startswith("https://") and (".." in path or any(ch in path for ch in "?#\\\r\n")):
+            # ids come from URLs; never let one walk to another Graph path or smuggle a query string
+            raise GraphError(400, "Invalid object id")
         token = await _token(self.tenant_id)
         hdrs = {"Authorization": f"Bearer {token}", **(headers or {})}
         url = path if path.startswith("https://") else f"{GRAPH}{path}"

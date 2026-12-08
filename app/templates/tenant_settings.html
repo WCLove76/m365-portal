@@ -19,7 +19,7 @@
   <p class="muted">Flags users who are missing profile fields, for example the ones an email signature tool like CodeTwo pulls in.
   When it's off, this tenant has no data check page and user pages don't show missing-field warnings.</p>
   <label class="check"><input type="checkbox" name="data_check_enabled" id="dc-on" {% if settings.enabled %}checked{% endif %}
-    onchange="document.getElementById('dc-opts').hidden = !this.checked"> <strong>Check user data for this tenant</strong></label>
+    data-toggle-hidden="dc-opts"> <strong>Check user data for this tenant</strong></label>
   <div id="dc-opts" {% if not settings.enabled %}hidden{% endif %}>
     <p class="muted">Tick a field to flag users who leave it blank. Fill in "Must be exactly" to also flag users whose value is
     different, such as a misspelled company name. New users created in the portal start with these values filled in.</p>

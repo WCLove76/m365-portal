@@ -12,7 +12,7 @@
         <td>→ {{ r.forwardTo }} {% if r.external %}<span class="tag lock">External</span>{% else %}<span class="tag">Internal</span>{% endif %}
             <br><span class="muted">{{ "Keeps a copy" if r.keepCopy else "Doesn't keep a copy" }}</span></td>
         <td>{% if uids.get(r.upn) %}<form method="post" action="/tenants/{{ tenant.id }}/users/{{ uids[r.upn] }}/remove-forwarding">
-          <button onclick="return confirm('Remove forwarding from {{ r.upn }}?')">Remove forwarding</button></form>{% endif %}</td></tr>
+          <button data-confirm="Remove forwarding from {{ r.upn }}?">Remove forwarding</button></form>{% endif %}</td></tr>
   {% endfor %}
   </tbody></table>
   {% endif %}

@@ -2,6 +2,15 @@
 
 The version shows next to "M365 Portal" in the header and at `/healthz`.
 
+## 0.20.0 — Security review fixes
+- **High:** removed every inline JavaScript handler; confirmations now use `data-confirm` and `nav.js`. Names from
+  client tenants (groups, inbox rules, users) could previously break out of the confirm text and run script.
+- CSP: scripts only from the portal or nonce-tagged blocks (`'unsafe-inline'` removed for scripts), `object-src 'none'`.
+- OneDrive archive respects protected accounts; Turn on DKIM is admin-only.
+- Graph object ids validated; consent tenant id must be a GUID; `/openapi.json` off; SESSION_SECRET must be 32+ chars.
+- Offboarding: apostrophes in names no longer break the distribution-list lookup.
+- docs/SECURITY.md: what protects the portal, findings, and what's left.
+
 ## 0.19.0 — Certificate safety
 - New alert **Portal app used elsewhere**: the portal's own app signing in to a client tenant from an IP the portal
   has never had (it tracks its own changing home IP, IPv4 and IPv6, for 30 days). Needs Entra ID P1 in the tenant.

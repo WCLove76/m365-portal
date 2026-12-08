@@ -23,7 +23,7 @@
     </tbody>
   </table>
 </section>
-<script>
+<script nonce="{{ request.state.csp_nonce }}">
 (() => {
   const rows = {{ ok|map(attribute="upn")|list|tojson }}.map((u, i) => [u, {{ ok|map(attribute="password")|list|tojson }}[i]]);
   const b = document.getElementById("dl");

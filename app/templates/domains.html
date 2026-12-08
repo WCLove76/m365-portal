@@ -20,10 +20,10 @@
         <td class="st"><span class="dot d-{{ c.status }}" title="{{ c.status }}"></span><strong>{{ c.name }}</strong></td>
         <td><span class="mono val">{{ c.value }}</span>
           {% if c.advice %}<div class="advice">{{ c.advice }}</div>{% endif %}
-          {% if c.fix == "enable_dkim" %}
+          {% if c.fix == "enable_dkim" and user.is_admin %}
           <form method="post" action="/tenants/{{ tenant.id }}/domains/enable-dkim" class="fixbtn">
             <input type="hidden" name="domain" value="{{ d.domain }}">
-            <button class="btn-sm secondary" onclick="return confirm('Turn on DKIM signing for {{ d.domain }}?')">Turn on DKIM signing</button>
+            <button class="btn-sm secondary" data-confirm="Turn on DKIM signing for {{ d.domain }}?">Turn on DKIM signing</button>
           </form>{% endif %}
         </td>
       </tr>

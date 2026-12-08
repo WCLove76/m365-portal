@@ -8,6 +8,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 
 import asyncio
+import re
 
 from . import alerts, auth, baseline, bulk, db, onedrive, digest, domains, exchange, investigate, offboard, overview, pax8, security, users
 from .hardening import HardeningMiddleware
@@ -19,7 +20,7 @@ from .web import VERSION, flash, render, visible_tenant, visible_tenants
 BASE = Path(__file__).parent
 settings = get_settings()
 
-app = FastAPI(title="M365 Portal", version=VERSION, docs_url=None, redoc_url=None)
+app = FastAPI(title="M365 Portal", version=VERSION, docs_url=None, redoc_url=None, openapi_url=None)
 app.add_middleware(
     SessionMiddleware,
     secret_key=settings.session_secret,
@@ -147,7 +148,9 @@ async def tenants_consent_callback(request: Request, user=Depends(auth.require_a
         db.audit(user["upn"], "tenant.consent", "failed", tenant=tenant["domain"], detail=detail)
         return RedirectResponse("/tenants?" + urlencode({"msg": f"Consent failed: {detail}"}))
 
-    tenant_id = q.get("tenant")
+    tenant_id = q.get("tenant") or ""
+    if not re.fullmatch(r"[0-9a-fA-F-]{36}", tenant_id):
+        return RedirectResponse("/tenants?" + urlencode({"msg": "Consent returned an invalid tenant ID."}))
     try:
         summary = await tenant_summary(tenant_id)
     except GraphError as e:

@@ -12,7 +12,7 @@
         <input type="hidden" name="rule" value="{{ r.id }}"><input type="hidden" name="op" value="disable"><button class="link">Disable</button></form>{% endif %}
       <form method="post" action="/tenants/{{ tenant.id }}/users/{{ target.id }}/inbox-rules/change">
         <input type="hidden" name="rule" value="{{ r.id }}"><input type="hidden" name="op" value="remove">
-        <button class="link danger" onclick="return confirm('Delete the rule {{ r.name }}?')">Delete</button></form>
+        <button class="link danger" data-confirm="Delete the rule {{ r.name }}?">Delete</button></form>
     {% endif %}</td>
   </tr>
 {% endfor %}

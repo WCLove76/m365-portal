@@ -24,7 +24,7 @@
           {% if user.is_admin %}
             {% if v and v.status == "fail" and ch[3] and k not in ex %}
             <form method="post" action="/tenants/{{ tenant.id }}/baseline/fix"><input type="hidden" name="item" value="{{ k }}">
-              <button onclick="return confirm({{ ('Change this in ' ~ tenant.name ~ ': ' ~ ch[0] ~ '?' ~ ('\n\n' ~ ch[4] if ch[4] else ''))|tojson|forceescape }})">Fix it</button></form>
+              <button data-confirm="{{ 'Change this in ' ~ tenant.name ~ ': ' ~ ch[0] ~ '?' ~ ('\n\n' ~ ch[4] if ch[4] else '') }}">Fix it</button></form>
             {% endif %}
             {% if k in ex %}
             <form method="post" action="/tenants/{{ tenant.id }}/baseline/exception"><input type="hidden" name="item" value="{{ k }}"><input type="hidden" name="remove" value="1">

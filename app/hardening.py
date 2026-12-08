@@ -1,12 +1,13 @@
 """App-level hardening: cross-site request protection and security headers."""
+import secrets
 from urllib.parse import urlparse
 
 from starlette.responses import PlainTextResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
 
-CSP = ("default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; "
+CSP = ("default-src 'self'; script-src 'self' 'nonce-{nonce}'; style-src 'self' 'unsafe-inline'; "
        "img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; "
-       "form-action 'self' https://login.microsoftonline.com")
+       "form-action 'self' https://login.microsoftonline.com; object-src 'none'")
 
 
 def _origin(url: str) -> str:
@@ -35,11 +36,15 @@ class HardeningMiddleware:
                     "If you're using a new address for the portal, update BASE_URL.", status_code=403)
                 return await resp(scope, receive, send)
 
+        # a fresh nonce per response: only <script nonce="..."> blocks the portal wrote itself can run
+        nonce = secrets.token_urlsafe(16)
+        scope.setdefault("state", {})["csp_nonce"] = nonce
+
         async def send_with_headers(message):
             if message["type"] == "http.response.start":
                 hdrs = list(message.get("headers", []))
                 extra = {
-                    b"content-security-policy": CSP.encode(),
+                    b"content-security-policy": CSP.format(nonce=nonce).encode(),
                     b"x-frame-options": b"DENY",
                     b"x-content-type-options": b"nosniff",
                     b"referrer-policy": b"same-origin",

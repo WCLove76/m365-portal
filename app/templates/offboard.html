@@ -4,7 +4,7 @@
 {% include "_tenant_nav.html" %}
 <h1>Offboard {{ target.displayName }}</h1>
 <p class="muted">{{ target.userPrincipalName }} · Untick anything you don't want. Steps run in the order shown.</p>
-<form method="post" class="card offboard" onsubmit="this.querySelector('button').disabled=true;this.querySelector('button').textContent='Working… (about a minute)'">
+<form method="post" class="card offboard" data-busy="Working… (about a minute)">
   <h2>Lock the account</h2>
   <label class="check"><input type="checkbox" name="block" checked> Block sign-in</label>
   <label class="check"><input type="checkbox" name="revoke" checked> Sign out of all devices and sessions</label>

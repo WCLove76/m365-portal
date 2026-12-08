@@ -237,7 +237,8 @@ try {
             if ($a.removeDistributionGroups) {
                 Step 'Remove from distribution lists' {
                     $dn = $mb.DistinguishedName
-                    $groups = @(Get-Recipient -ResultSize Unlimited -Filter "Members -eq '$dn'" -RecipientTypeDetails MailUniversalDistributionGroup, MailUniversalSecurityGroup)
+                    $dnq = $dn -replace "'", "''"  # escape quotes (e.g. O'Brien) inside the OPATH filter
+                    $groups = @(Get-Recipient -ResultSize Unlimited -Filter "Members -eq '$dnq'" -RecipientTypeDetails MailUniversalDistributionGroup, MailUniversalSecurityGroup)
                     $failed = @()
                     foreach ($g in $groups) {
                         try { Remove-DistributionGroupMember -Identity $g.Identity -Member $a.identity -BypassSecurityGroupManagerCheck -Confirm:$false }

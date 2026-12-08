@@ -15,6 +15,7 @@ from fastapi.responses import RedirectResponse
 
 from . import auth, db
 from .graph import GRAPH, GraphClient, GraphError, _token
+from .protection import guard
 from .web import connected_tenant, flash, render
 
 log = logging.getLogger("onedrive")
@@ -203,11 +204,13 @@ async def archive_user(request: Request, pk: int, uid: str, user=Depends(auth.cu
     if not archive_target(pk):
         flash(request, "Pick an archive library in Settings first.", "error")
         return RedirectResponse(f"/tenants/{pk}/users/{uid}", status_code=303)
+    g = GraphClient(tenant["tenant_id"])
+    if (denied := await guard(request, tenant, user, g, uid, "onedrive.archive")):
+        return denied
     j = job(pk, uid)
     if j and j.get("status") in ("starting", "copying"):
         flash(request, "A copy is already running for this user.", "error")
         return RedirectResponse(f"/tenants/{pk}/users/{uid}", status_code=303)
-    g = GraphClient(tenant["tenant_id"])
     t = await g.get(f"/users/{uid}", params={"$select": "userPrincipalName,displayName"})
     start(tenant, uid, t["userPrincipalName"], t["displayName"], user["upn"])
     flash(request, "OneDrive copy started. Progress shows on this page; large OneDrives can take hours.", "ok")

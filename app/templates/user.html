@@ -21,19 +21,19 @@
      <a class="button secondary" href="/tenants/{{ tenant.id }}/users/{{ target.id }}/offboard">Offboard this user…</a>
      {% if od_target and not (od_job and od_job.status in ("starting", "copying")) %}
      <form method="post" action="/tenants/{{ tenant.id }}/users/{{ target.id }}/onedrive-archive" style="display:inline">
-       <button class="secondary" onclick="return confirm('Copy {{ target.displayName }}\'s OneDrive to {{ od_target.siteName }} / {{ od_target.driveName }} / {{ od_target.folder }}?')">Copy OneDrive to archive…</button></form>{% endif %}</div>
+       <button class="secondary" data-confirm="Copy {{ target.displayName }}'s OneDrive to {{ od_target.siteName }} / {{ od_target.driveName }} / {{ od_target.folder }}?">Copy OneDrive to archive…</button></form>{% endif %}</div>
   <div class="actions-row">
     <form method="post" action="{{ target.id }}/reset-password" class="inline-box">
       <strong>Reset password</strong>
       <label class="check"><input type="checkbox" name="force_change" checked> Require change at next sign-in</label>
       <label class="check"><input type="checkbox" name="revoke" checked> Also sign out of all sessions</label>
-      <button onclick="return confirm('Reset the password for {{ target.userPrincipalName }}?')">Reset password</button>
+      <button data-confirm="Reset the password for {{ target.userPrincipalName }}?">Reset password</button>
     </form>
     <form method="post" action="{{ target.id }}/revoke" class="inline-box">
       <input type="hidden" name="upn" value="{{ target.userPrincipalName }}">
       <strong>Sign out everywhere</strong>
       <p class="muted">Revokes refresh tokens and sessions on all devices.</p>
-      <button onclick="return confirm('Sign {{ target.userPrincipalName }} out of all sessions?')">Sign out</button>
+      <button data-confirm="Sign {{ target.userPrincipalName }} out of all sessions?">Sign out</button>
     </form>
     <form method="post" action="{{ target.id }}/enabled" class="inline-box">
       <input type="hidden" name="upn" value="{{ target.userPrincipalName }}">
@@ -41,7 +41,7 @@
         <input type="hidden" name="enable" value="0">
         <strong>Block sign-in</strong>
         <p class="muted">Also signs the user out everywhere.</p>
-        <button class="danger-bg" onclick="return confirm('Block sign-in for {{ target.userPrincipalName }}?')">Block sign-in</button>
+        <button class="danger-bg" data-confirm="Block sign-in for {{ target.userPrincipalName }}?">Block sign-in</button>
       {% else %}
         <input type="hidden" name="enable" value="1">
         <strong>Allow sign-in</strong>
@@ -56,7 +56,7 @@
 <section class="card">
   <h2 id="mailbox">Mailbox</h2>
   <div id="mailbox"><p class="muted">Loading mailbox details from Exchange… (can take 15–20 seconds)</p></div>
-  <script>
+  <script nonce="{{ request.state.csp_nonce }}">
     fetch("/tenants/{{ tenant.id }}/users/{{ target.id }}/mailbox").then(r => r.text())
       .then(h => document.getElementById("mailbox").innerHTML = h)
       .catch(() => document.getElementById("mailbox").innerHTML = '<p class="error">Could not load mailbox details.</p>');
@@ -92,7 +92,7 @@
     <tr><td>{{ m.displayName }}</td><td class="muted">{{ m.kind_label }}</td>
       <td>{% if can_edit and m.kind != "readonly" %}<form method="post" action="{{ target.id }}/groups/remove">
         <input type="hidden" name="group_id" value="{{ m.id }}">
-        <button class="link danger" onclick="return confirm('Remove from {{ m.displayName }}?')">Remove</button></form>{% endif %}</td></tr>
+        <button class="link danger" data-confirm="Remove from {{ m.displayName }}?">Remove</button></form>{% endif %}</td></tr>
   {% else %}<tr><td class="muted">Not a member of any groups.</td></tr>{% endfor %}
   </tbody></table>
   {% if can_edit and addable_groups %}

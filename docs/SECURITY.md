@@ -1,0 +1,32 @@
+# Security notes
+
+Review done 2026-12-08 (v0.20.0). What protects the portal, what was fixed, and what's left.
+
+## Layers
+- Network: listens on 127.0.0.1 only; reached through Cloudflare Tunnel + Access (Microsoft sign-in, MFA via your Conditional Access).
+- Portal sign-in: Microsoft auth-code flow (state, nonce, PKCE via MSAL); only your tenant; only ALLOWED_USERS (admin) or Portal users (technician); role re-checked every request.
+- Sessions: signed cookie, Secure (https), SameSite=Lax, HttpOnly, 1 h idle / 8 h max; SESSION_SECRET must be 32+ chars.
+- Requests: state-changing requests must come from the portal's own origin (CSRF); security headers; strict CSP with a per-request nonce (no inline event handlers, no injected scripts).
+- Authorization: every route requires sign-in; tenant pages hide admin-only tenants from technicians; protected accounts and admins can't be changed by technicians; tenant-wide settings changes are admin-only.
+- Inputs: object ids are rejected if they contain path or query characters before calling Graph; PowerShell gets JSON arguments (no string building), OPATH filter values escaped.
+- Records: audit log of every change; alerts for admin sign-ins, new admin roles, app consents, risky users, external forwarding, and the portal's own app signing in from unknown IPs.
+
+## Fixed in this review
+| Severity | Finding | Fix |
+|---|---|---|
+| High | Confirmation pop-ups built JavaScript from names that come from client tenants (group names, inbox rule names, display names). HTML escaping doesn't protect inside `onclick`, so a crafted name (e.g. an inbox rule an attacker created) could run script in your portal session. | All inline handlers replaced with `data-confirm` attributes handled in `nav.js`; CSP now forbids inline script except nonce-tagged blocks. |
+| Medium | "Copy OneDrive to archive" didn't check protected accounts. | Same guard as other user actions. |
+| Medium | Technicians could turn on DKIM (a tenant-wide change). | Admin only. |
+| Low | Object ids from the URL went into Graph paths unchecked. | Rejected if they contain `..`, `?`, `#`, `\` or newlines. |
+| Low | Consent callback accepted any tenant id format. | Must be a GUID. |
+| Low | `/openapi.json` listed every route without sign-in. | Disabled. |
+| Low | Weak SESSION_SECRET possible. | Startup refuses under 32 characters. |
+| Low | Distribution-list lookup in offboarding broke on names with apostrophes. | Escaped. |
+
+## Accepted / remaining
+- **The certificate's private key is the master key** to every connected tenant (app sign-ins skip MFA/CA). Protect the server: key `chmod 600`, SSH keys only, Portainer not exposed, disk encryption, encrypted backups. Rotate yearly. The "Portal app used elsewhere" alert catches use from other IPs (needs P1).
+- Users are identified by UPN (preferred_username) within your tenant. Renaming a UPN means updating ALLOWED_USERS / Portal users.
+- The audit log lives in the portal's SQLite file; someone with server access could edit it.
+- Technicians can add Pax8 seats (spends money) and import users in bulk.
+- `style-src 'unsafe-inline'` remains (inline style attributes); low risk.
+- Exchange PowerShell actions haven't been run against a real tenant yet.

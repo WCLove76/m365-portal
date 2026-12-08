@@ -13,7 +13,7 @@
   <p>Sign them out everywhere and set a new password now, then check the inbox rules, MFA methods and sign-ins below for anything the attacker left behind.</p>
   <form method="post" action="/tenants/{{ tenant.id }}/users/{{ target.id }}/reset-password" class="inline">
     <input type="hidden" name="force_change" value="on"><input type="hidden" name="revoke" value="on">
-    <button class="danger-bg" onclick="return confirm('Sign {{ target.userPrincipalName }} out everywhere and reset the password?')">Sign out everywhere + reset password</button>
+    <button class="danger-bg" data-confirm="Sign {{ target.userPrincipalName }} out everywhere and reset the password?">Sign out everywhere + reset password</button>
   </form>
 </section>
 {% endif %}
@@ -21,7 +21,7 @@
 <section class="card">
   <h2>Inbox rules</h2>
   <div id="rules"><p class="muted">Loading from Exchange… (15–20 seconds)</p></div>
-  <script>
+  <script nonce="{{ request.state.csp_nonce }}">
     fetch("/tenants/{{ tenant.id }}/users/{{ target.id }}/inbox-rules").then(r => r.text())
       .then(h => document.getElementById("rules").innerHTML = h)
       .catch(() => document.getElementById("rules").innerHTML = '<p class="error">Could not load inbox rules.</p>');
@@ -42,7 +42,7 @@
   <p class="muted">A method added recently that the user doesn't recognise is a red flag: attackers register their own phone to keep access.</p>
   {% if can_edit %}
     <label class="check"><input type="checkbox" name="revoke" checked> Also sign out everywhere</label>
-    <button onclick="return confirm('Remove the selected MFA methods? The user will have to set MFA up again.')">Remove selected (reset MFA)</button>
+    <button data-confirm="Remove the selected MFA methods? The user will have to set MFA up again.">Remove selected (reset MFA)</button>
   {% endif %}
   </form>
   {% if can_edit %}

@@ -3,7 +3,7 @@
 {% block content %}
 {% include "_tenant_nav.html" %}
 <h1>Message trace</h1>
-<form method="get" class="card grid" onsubmit="this.querySelector('button').textContent='Searching… (can take 20–30 seconds)'">
+<form method="get" class="card grid" data-busy="Searching… (can take 20–30 seconds)">
   <input type="hidden" name="run" value="1">
   <label>Sender <input name="sender" value="{{ sender }}" placeholder="someone@example.com"></label>
   <label>Recipient <input name="recipient" value="{{ recipient }}" placeholder="user@{{ tenant.domain }}"></label>

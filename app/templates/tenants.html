@@ -24,7 +24,7 @@
         <td class="actions">
           <a href="/tenants/{{ t.id }}/settings">Settings</a>
           <a href="/tenants/{{ t.id }}/consent">{% if t.tenant_id %}Re-consent{% else %}Grant consent{% endif %}</a>
-          <form method="post" action="/tenants/{{ t.id }}/delete" onsubmit="return confirm('Remove {{ t.name }} from the portal? This does not change anything in their tenant.')">
+          <form method="post" action="/tenants/{{ t.id }}/delete" data-confirm="Remove {{ t.name }} from the portal? This does not change anything in their tenant.">
             <button class="link danger">Remove</button>
           </form>
         </td>

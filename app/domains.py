@@ -239,7 +239,7 @@ async def domains_page(request: Request, pk: int, user=Depends(auth.current_user
 
 
 @router.post("/domains/enable-dkim")
-async def enable_dkim(request: Request, pk: int, domain: str = Form(...), user=Depends(auth.current_user)):
+async def enable_dkim(request: Request, pk: int, domain: str = Form(...), user=Depends(auth.require_admin)):
     tenant = connected_tenant(pk, user)
     try:
         await exo.run(tenant["tenant_id"], "enableDkim", domain=domain)
