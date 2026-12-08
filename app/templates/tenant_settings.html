@@ -41,6 +41,24 @@
 <p><button>Save settings</button></p>
 </form>
 
+{% if tenant.billing != "direct" %}
+<form method="post" action="/tenants/{{ tenant.id }}/pax8/company" class="card" id="pax8">
+  <h2>Pax8</h2>
+  {% if not pax8_configured %}<p class="muted">Add PAX8_CLIENT_ID and PAX8_CLIENT_SECRET to the stack to buy seats from here (docs/PAX8.md).</p>
+  {% elif pax8_error %}<p class="error">{{ pax8_error }}</p>
+  {% else %}
+  <p class="muted">Which Pax8 company is {{ tenant.name }}? When a license runs out, the portal can then add a seat to their Pax8 subscription.</p>
+  <div class="inline">
+    <select name="company_id"><option value="">Not linked</option>
+      {% for c in pax8_companies %}<option value="{{ c.id }}" {% if c.id == pax8_selected %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
+    </select>
+    <button>Save</button>
+    {% if pax8_selected and not tenant.pax8_company_id %}<span class="muted">Suggested by name; click Save to confirm.</span>{% endif %}
+  </div>
+  {% endif %}
+</form>
+{% endif %}
+
 <form method="post" action="/tenants/{{ tenant.id }}/onboarding" class="card" id="onboarding">
   <h2>New user defaults</h2>
   {% if not ob_domains %}<p class="muted">Connect this tenant first.</p>{% else %}

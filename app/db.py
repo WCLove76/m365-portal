@@ -15,7 +15,8 @@ CREATE TABLE IF NOT EXISTS tenants (
     consented_at TEXT,
     created_at TEXT NOT NULL,
     billing TEXT NOT NULL DEFAULT 'csp',
-    admin_only INTEGER NOT NULL DEFAULT 0
+    admin_only INTEGER NOT NULL DEFAULT 0,
+    pax8_company_id TEXT
 );
 CREATE TABLE IF NOT EXISTS tenant_settings (
     tenant_pk INTEGER PRIMARY KEY REFERENCES tenants(id) ON DELETE CASCADE,
@@ -80,6 +81,8 @@ def init():
         tcols = {r["name"] for r in c.execute("PRAGMA table_info(tenants)")}
         if "billing" not in tcols:
             c.execute("ALTER TABLE tenants ADD COLUMN billing TEXT NOT NULL DEFAULT 'csp'")
+        if "pax8_company_id" not in tcols:
+            c.execute("ALTER TABLE tenants ADD COLUMN pax8_company_id TEXT")
         if "admin_only" not in tcols:
             c.execute("ALTER TABLE tenants ADD COLUMN admin_only INTEGER NOT NULL DEFAULT 0")
         cols = {r["name"] for r in c.execute("PRAGMA table_info(tenant_settings)")}
@@ -187,6 +190,11 @@ def kv_get(k: str) -> str | None:
 def kv_set(k: str, v: str):
     with connect() as c:
         c.execute("INSERT INTO kv (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v", (k, v))
+
+
+def set_pax8_company(pk: int, company_id: str | None):
+    with connect() as c:
+        c.execute("UPDATE tenants SET pax8_company_id = ? WHERE id = ?", (company_id or None, pk))
 
 
 def set_billing(pk: int, billing: str):

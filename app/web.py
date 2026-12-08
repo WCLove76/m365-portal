@@ -9,6 +9,12 @@ from . import db
 templates = Jinja2Templates(directory=Path(__file__).parent / "templates")
 VERSION = (Path(__file__).parent / "VERSION").read_text().strip()
 templates.env.globals["version"] = VERSION
+def _pax8_on():
+    from .pax8 import configured
+    return configured()
+
+
+templates.env.globals["pax8_on"] = _pax8_on
 templates.env.globals["data_check_on"] = lambda pk: db.get_data_check_settings(pk, [])["enabled"]
 
 

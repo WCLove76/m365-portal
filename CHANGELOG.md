@@ -2,6 +2,11 @@
 
 The version shows next to "M365 Portal" in the header and at `/healthz`.
 
+## 0.11.0 — Pax8 seat purchasing
+- Link each CSP tenant to its Pax8 company (Settings → Pax8; suggested by name).
+- When a license has no free seats, **Add 1 seat via Pax8** raises the matching subscription's quantity
+  (matched on the Microsoft SKU), then Retry license assigns it. Audited. Setup: docs/PAX8.md.
+
 ## 0.10.0 — Weekly security digest
 - Emails a cross-tenant summary weekly (default Monday 7 AM Eastern): critical/high findings, external forwarding,
   Secure Score and unassigned licenses, with links into the portal.

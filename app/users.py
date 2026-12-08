@@ -501,7 +501,17 @@ async def tenant_settings(request: Request, pk: int, user=Depends(auth.require_a
             ob_domains = sorted(d["name"] for d in org.get("verifiedDomains", []))
         except GraphError:
             pass
+    pax8_companies, pax8_error = [], None
+    from . import pax8
+    if pax8.configured():
+        try:
+            pax8_companies = await pax8.companies()
+        except pax8.Pax8Error as e:
+            pax8_error = str(e)
+    suggested = next((c["id"] for c in pax8_companies if (c.get("name") or "").lower() == tenant["name"].lower()), "")
     return render(request, "tenant_settings.html", tenant=tenant, protected=db.list_protected(pk),
+                  pax8_companies=pax8_companies, pax8_error=pax8_error, pax8_configured=pax8.configured(),
+                  pax8_selected=tenant["pax8_company_id"] or suggested,
                   onboarding=onboarding, ob_groups=ob_groups, ob_skus=ob_skus, ob_domains=ob_domains,
                   ob_group_ids={x["id"] for x in onboarding.get("groups", [])},
                   settings=db.get_data_check_settings(pk, DEFAULT_REQUIRED),

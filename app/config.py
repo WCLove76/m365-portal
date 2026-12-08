@@ -21,6 +21,9 @@ class Settings(BaseSettings):
     digest_day: str = "mon"        # mon..sun
     digest_hour: int = 7           # local hour, see TZ
     tz: str = "America/New_York"
+    # Pax8 partner API (optional), for adding seats to CSP subscriptions bought through Pax8.
+    pax8_client_id: str = ""
+    pax8_client_secret: str = ""
 
     @property
     def allowed_user_set(self) -> set[str]:

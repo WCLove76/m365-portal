@@ -5,8 +5,17 @@
   <p>{{ tenant.name }} pays Microsoft directly, so seats are bought in their admin center. Sign in as their admin (a private window helps),
      open the subscription and choose <em>Buy licenses</em>.</p>
   <p><a class="button secondary" href="{{ buy_url }}" target="_blank" rel="noopener">Open Your products in the admin center</a></p>
+  {% elif pax8_on() and tenant.pax8_company_id and pax8_ready is not defined %}
+  <p>{{ tenant.name }} is billed through Pax8. Add a seat now:</p>
+  {% for p in pending %}
+  <form method="post" action="/tenants/{{ tenant.id }}/users/{{ target.id }}/pax8-add-seat" class="inline">
+    <input type="hidden" name="sku_id" value="{{ p.id }}"><input type="hidden" name="upn" value="{{ target.userPrincipalName }}">
+    <input type="hidden" name="display_name" value="{{ target.displayName }}">
+    <button class="secondary-solid" onclick="return confirm('Add 1 seat of {{ p.name }} for {{ tenant.name }} in Pax8? On NCE subscriptions the extra seat is committed until the term ends (you can only reduce within 7 days).')">Add 1 seat of {{ p.name }} via Pax8</button>
+  </form>
+  {% endfor %}
   {% else %}
-  <p>{{ tenant.name }} is billed through CSP. Add a seat in Partner Center or your distributor's portal.</p>
+  <p>{{ tenant.name }} is billed through CSP. Add a seat in Partner Center or your distributor's portal{% if pax8_on() and not tenant.pax8_company_id %} (or link this tenant to its Pax8 company in Settings to do it from here){% endif %}.</p>
   {% endif %}
   <p class="muted">New seats can take a few minutes to show up. Then:</p>
   <form method="post" action="/tenants/{{ tenant.id }}/users/{{ target.id }}/retry-licenses">
