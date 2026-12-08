@@ -2,6 +2,9 @@
 
 The version shows next to "M365 Portal" in the header and at `/healthz`.
 
+## 0.26.3
+- Favicon: "365" in Office orange (#D83B01) on the white cloud.
+
 ## 0.26.2
 - Favicon: white cloud with "365" on Microsoft blue (#0078D4).
 
