@@ -24,6 +24,17 @@ HELP_FOR_SECTION = {
 }
 templates.env.globals["help_article"] = lambda sec: HELP_FOR_SECTION.get(sec, "getting-started")
 templates.env.globals["emailsec_on"] = lambda pk: __import__("app.emailsec_base", fromlist=["x"]).connected(pk)
+def _es_info(pk):
+    from .emailsec_base import caps, get_config, module
+    cfg = get_config(pk)
+    if not cfg:
+        return {"caps": set(), "name": "", "console": ""}
+    mod = module(cfg["provider"])
+    return {"caps": caps(cfg["provider"]), "name": mod.NAME,
+            "console": mod.console_url(cfg) if hasattr(mod, "console_url") else ""}
+
+
+templates.env.globals["emailsec_info"] = _es_info
 templates.env.globals["data_check_on"] = lambda pk: db.get_data_check_settings(pk, [])["enabled"]
 
 

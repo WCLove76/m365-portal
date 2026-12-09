@@ -2,6 +2,14 @@
 
 The version shows next to "M365 Portal" in the header and at `/healthz`.
 
+## 0.29.0 — Proofpoint Essentials
+- Email security now also connects to **Proofpoint Essentials**: threats blocked and delivered, malicious link clicks
+  (Threat API, polled; the portal keeps 30 days of history), message details with Proofpoint's scores and reasons, and the
+  org's safe / block sender lists (Admin API). Proofpoint has no API to release mail, so "Release in Proofpoint" opens its console.
+- The connection form in Settings → Email security is per product; secrets of all products are stored encrypted.
+- Pages only show the actions a product supports. "Open Check Point / Proofpoint" link on the Email security tab.
+- Alerts: serious threats from any state except dismissed/exception.
+
 ## 0.28.9
 - Email security: the connection (product, region, API key) moved to the tenant's **Settings** page.
 - Anomaly and Shadow IT events: the user is pulled out into the Mailbox column ("Geo-suspicious events: …", "Using box.com (Storage)").

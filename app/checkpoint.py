@@ -25,6 +25,16 @@ REGIONS = {
     "ae": ("UAE", "https://cloudinfra-gw.ae.portal.checkpoint.com"),
     "sg": ("Singapore", "https://cloudinfra-gw.sg.portal.checkpoint.com"),
 }
+FIELDS = [
+    {"name": "region", "label": "Region", "kind": "select", "options": {k: v[0] for k, v in REGIONS.items()}, "required": True},
+    {"name": "client_id", "label": "Client ID", "kind": "text", "required": True},
+    {"name": "secret", "label": "Secret", "kind": "secret", "required": True},
+]
+HELP = ("In this client's Infinity Portal open <strong>Settings → API Keys → New</strong>, choose <strong>Account API key</strong>, "
+        "service <strong>Email &amp; Collaboration</strong>, role Admin, and copy the Client ID and Secret. The region is in "
+        "the portal's address (us.portal.checkpoint.com = United States).")
+CAPS = {"release", "quarantine", "decline", "restore_requests", "search_all", "lists", "message_page"}
+NAME = "Check Point"
 SAAS = "office365_emails"
 ENTITY_TYPE = "office365_emails_email"
 SEVERITY = {5: "Critical", 4: "High", 3: "Medium", 2: "Low", 1: "Very low"}
@@ -97,6 +107,11 @@ async def call(cfg: dict, method: str, path: str, body: dict | None = None, para
 
 def _iso(dt: datetime) -> str:
     return dt.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S")
+
+
+def console_url(cfg: dict) -> str:
+    r = cfg.get("region") or "us"
+    return "https://portal.checkpoint.com" if r == "eu" else f"https://{r}.portal.checkpoint.com"
 
 
 # ---------- normalizing ----------

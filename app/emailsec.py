@@ -27,7 +27,7 @@ DANGEROUS = {"phishing", "malware"}
 
 def _cfg_or_none(pk: int) -> dict | None:
     cfg = get_config(pk)
-    return cfg if cfg and cfg.get("secret") else None
+    return cfg if cfg and cfg.get("_secrets_ok") else None
 
 
 def _need(pk: int) -> dict:
@@ -61,6 +61,7 @@ def summarize(events: list[dict], restore: list[dict]) -> dict:
         "open": sum(1 for e in events if e["state"] in ("new", "detected")),
         "restore_pending": len(restore),
         "clicks": sum(1 for e in events if e["type"] == "malicious_url_click"),
+        "delivered_7d": sum(1 for e in events if e["state"] == "delivered" and (e["created"] or "") >= week),
     }
 
 
@@ -72,8 +73,10 @@ async def overview_data(pk: int, refresh: bool = False) -> dict:
     cfg = _need(pk)
     mod = module(cfg["provider"])
     events = await mod.events(cfg, days=30)
-    restore = await mod.search(cfg, days=14, show="restore")
+    restore = await mod.search(cfg, days=14, show="restore") if "restore_requests" in getattr(mod, "CAPS", ()) else []
     data = {"events": events[:500], "restore": restore, "summary": summarize(events, restore)}
+    if getattr(mod, "syncing", lambda _: False)(pk):  # first load still running in the background: don't keep a partial result
+        return {**data, "updated": time.time()}
     return {**data, "updated": cache.put("emailsec", pk, data)["at"]}
 
 
@@ -137,12 +140,12 @@ async def page(request: Request, pk: int, refresh: int = 0, user=Depends(auth.cu
     types = {}
     for e in all_events:
         types.setdefault(e["type"], [e["type_label"], 0])[1] += 1
-    from .checkpoint import REGIONS
-    return render(request, "email_security.html", tenant=tenant, cfg=cfg, data=data, error=error,
+    syncing = bool(cfg and cfg.get("provider") == "proofpoint" and __import__("app.proofpoint", fromlist=["x"]).syncing(pk))
+    return render(request, "email_security.html", syncing=syncing, tenant=tenant, cfg=cfg, data=data, error=error,
                   events=events[:200], matched=len(events), f=f, tab=tab, tab_total=tab_total,
                   filtered=any(v for k, v in f.items() if not (tab and k == "types")),
                   types=sorted(types.items(), key=lambda x: -x[1][1]),
-                  states=sorted({e["state"] for e in all_events if e["state"]}), providers=PROVIDERS, regions=REGIONS,
+                  states=sorted({e["state"] for e in all_events if e["state"]}), providers=PROVIDERS,
                   updated=(data or {}).get("updated"))
 
 
@@ -258,7 +261,8 @@ async def lists_delete(request: Request, pk: int, kind: str = Form(...), exc_id:
     cfg = _need(pk)
     if kind not in ("allow", "block"):
         raise HTTPException(400, "Unknown list")
-    _check_eid(exc_id)
+    if not re.match(r"^[A-Za-z0-9@._+\-]{1,200}$", exc_id):
+        raise HTTPException(400, "Invalid list entry")
     try:
         await module(cfg["provider"]).delete_exception(cfg, kind, exc_id)
         db.audit(user["upn"], f"emailsec.{kind}_remove", "ok", tenant=tenant["domain"], target=what[:200])
@@ -272,24 +276,38 @@ async def lists_delete(request: Request, pk: int, kind: str = Form(...), exc_id:
 # ---------- connection ----------
 
 @router.post("/email-security/connect")
-async def connect(request: Request, pk: int, provider: str = Form(...), region: str = Form("us"),
-                  client_id: str = Form(...), secret: str = Form(""), user=Depends(auth.recent_admin)):
+async def connect(request: Request, pk: int, user=Depends(auth.recent_admin)):
     tenant = connected_tenant(pk, user)
+    form = await request.form()
+    provider = str(form.get("provider", ""))
     if provider not in PROVIDERS:
         raise HTTPException(400, "Unknown product")
-    old = get_config(pk)
-    secret = secret.strip() or (old or {}).get("secret") or ""  # blank secret keeps the saved one
-    cfg = {"provider": provider, "region": region, "client_id": client_id.strip(), "secret": secret}
+    mod = module(provider)
+    old = get_config(pk) or {}
+    same = old.get("provider") == provider
+    fields, secrets, cfg = {}, {}, {"provider": provider, "pk": pk}
     try:
-        if not cfg["client_id"] or not secret:
-            raise ProviderError("Enter the Client ID and Secret.")
-        msg = await module(provider).test(cfg)
+        for f in mod.FIELDS:
+            v = str(form.get(f["name"], "")).strip()[:500]
+            if f["kind"] == "secret":
+                v = v or (old.get(f["name"]) or "" if same else "")  # blank keeps the saved secret
+                secrets[f["name"]] = v
+            else:
+                if f["kind"] == "select" and v not in f["options"]:
+                    v = next(iter(f["options"]))
+                fields[f["name"]] = v
+            if f.get("required") and not v:
+                raise ProviderError(f"Enter {f['label']}.")
+            cfg[f["name"]] = v
+        msg = await mod.test(cfg)
     except ProviderError as e:
-        db.audit(user["upn"], "emailsec.connect", "failed", tenant=tenant["domain"], detail=str(e))
+        db.audit(user["upn"], "emailsec.connect", "failed", tenant=tenant["domain"], detail=f"{PROVIDERS[provider]}: {e}")
         flash(request, str(e), "error")
         return RedirectResponse(f"/tenants/{pk}/settings#emailsec", status_code=303)
-    save_config(pk, provider, region, cfg["client_id"], secret, user["upn"])
-    db.audit(user["upn"], "emailsec.connect", "ok", tenant=tenant["domain"], detail=f"{PROVIDERS[provider]} ({region})")
+    if not same and old:
+        cache.mark_dirty(pk)
+    save_config(pk, provider, fields, secrets, user["upn"])
+    db.audit(user["upn"], "emailsec.connect", "ok", tenant=tenant["domain"], detail=PROVIDERS[provider])
     flash(request, msg, "ok")
     return RedirectResponse(f"/tenants/{pk}/email-security?refresh=1", status_code=303)
 
@@ -341,7 +359,7 @@ async def alert_events(tenant: dict) -> list[tuple]:
     data = {"events": events, "restore": restore}
     out = []
     for e in data["events"]:
-        if e["serious"] and e["state"] in ("new", "detected", "remediated"):
+        if e["serious"] and e["state"] not in ("dismissed", "exception"):
             out.append((f"es:{e['id']}", f"{e['type_label']}" + (f" ({e['mailbox']})" if e.get("mailbox") else "") + f": {e['description'][:140]}",
                         f"Severity {e['severity_label'] or '?'}, state {e['state']}. Open Email security in the portal."))
     for m in data["restore"]:

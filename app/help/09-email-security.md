@@ -1,13 +1,30 @@
-# Email security (Check Point)
+# Email security (Check Point, Proofpoint)
 <!-- group: Tenant pages -->
 Tenant → **Email security** shows what the client's email security product caught, without opening its own console.
-Check Point Harmony Email & Collaboration (formerly Avanan) is supported now. Proofpoint Essentials and AppRiver are next.
+Supported: **Check Point Harmony Email & Collaboration** (formerly Avanan) and **Proofpoint Essentials**. AppRiver / OpenText has no public API, so it can't be connected.
 
 ## Connect a client (admin)
 1. In the client's **Infinity Portal**: **Settings → API Keys → New**, service **Email & Collaboration**. Copy the Client ID and Secret (the secret is only shown once).
 2. In the portal: tenant → **Settings** → **Email security**. Pick the region (it's in the Infinity Portal address, e.g. `us.portal.checkpoint.com` is United States), paste the ID and secret, **Connect**. The portal tests the key before saving.
 
 The secret is stored encrypted with a key derived from `SESSION_SECRET`. If you ever change `SESSION_SECRET`, enter the keys again. **Unlink** deletes the key from the portal (also delete it in the Infinity Portal).
+
+## Connect Proofpoint Essentials (admin)
+1. In Proofpoint Essentials create an **Integration key** (API Keys page; a partner-level key covers all your clients) and note its principal and secret.
+2. Optional, for sender lists: an admin login with API access (a dedicated API admin without interactive MFA works best).
+3. Tenant → **Settings** → **Email security** → **Proofpoint Essentials**: org domain (the client's primary domain), region, the key, and the optional login. **Connect** tests both.
+
+The first load reads the last 3 days in the background (Proofpoint's API only keeps 3 days); after that the portal keeps its own 30-day history.
+
+### What Proofpoint's API can and can't do
+| | Check Point | Proofpoint Essentials |
+|---|---|---|
+| Threats caught (phish, malware, impostor, spam) | ✓ | ✓ |
+| Threats that reached the inbox | ✓ | ✓ |
+| Malicious link clicks | ✓ | ✓ |
+| Search all mail | ✓ | threats only |
+| Release / quarantine / user release requests | ✓ | no API: **Release in Proofpoint** opens the console |
+| Allow / block lists | ✓ | org safe / block sender lists |
 
 ## What you get
 - **Tiles**: serious threats in the last 7 days, release requests waiting, malicious links clicked, all threat events in 30 days.

@@ -6,14 +6,20 @@
 <h1>Email security</h1>
 {% if cfg and cfg.secret_ok %}
 <p class="muted small">{{ providers[cfg.provider] }} · last 30 days ·
-  <a href="{{ esbase }}/search">Search mail</a> · <a href="{{ esbase }}/lists">Allow / block lists</a>{% if user.is_admin %} · <a href="/tenants/{{ tenant.id }}/settings#emailsec">Connection settings</a>{% endif %}</p>
+  {% set esi = emailsec_info(tenant.id) %}
+  <a href="{{ esbase }}/search">Search mail</a>{% if "lists" in esi.caps %} · <a href="{{ esbase }}/lists">Allow / block lists</a>{% endif %}{% if esi.console %} · <a href="{{ esi.console }}" target="_blank" rel="noopener">Open {{ esi.name }}</a>{% endif %}{% if user.is_admin %} · <a href="/tenants/{{ tenant.id }}/settings#emailsec">Connection settings</a>{% endif %}</p>
 {% include "_updated.html" %}
+{% if syncing %}<p class="flash ok"><span class="spinner"></span> Reading the last 3 days from {{ esi.name }} in the background. Refresh in a minute or two.</p>{% endif %}
 {% if error %}<p class="error">{{ error }}</p>{% endif %}
 {% if data %}
 {% set s = data.summary %}
 <div class="tiles">
   <div class="tile {{ 'bad' if s.serious_7d }}"><span class="n">{{ s.serious_7d }}</span>serious threats, last 7 days</div>
+  {% if "restore_requests" in esi.caps %}
   <div class="tile {{ 'warn' if s.restore_pending }}"><span class="n">{{ s.restore_pending }}</span>release requests waiting</div>
+  {% else %}
+  <div class="tile {{ 'bad' if s.delivered_7d }}"><span class="n">{{ s.delivered_7d or 0 }}</span>threats delivered to inboxes, 7 days</div>
+  {% endif %}
   <div class="tile {{ 'bad' if s.clicks }}"><span class="n">{{ s.clicks }}</span>malicious links clicked</div>
   <div class="tile"><span class="n">{{ s.total }}</span>threat events, 30 days</div>
 </div>

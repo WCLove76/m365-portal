@@ -18,7 +18,7 @@
   </table>
 </section>
 {% if m.reasons %}
-<section class="card"><h2>Why Check Point flagged it</h2>
+<section class="card"><h2>Why {{ emailsec_info(tenant.id).name }} flagged it</h2>
   <ul>{% for r in m.reasons %}<li>{{ r }}</li>{% endfor %}</ul></section>
 {% endif %}
 {% if m.links %}
@@ -28,7 +28,7 @@
 {% endif %}
 <section class="card"><h2>Actions</h2>
   {% with rows = [m], next = esbase ~ "/email/" ~ m.id %}{% include "_es_rows.html" %}{% endwith %}
-  {% if user.is_admin and m.from %}
+  {% if user.is_admin and m.from and "lists" in emailsec_info(tenant.id).caps %}
   {% set dom = m.from.split("@")[-1] %}
   <div class="inline" style="margin-top:10px">
     {% for kind, label in (("block", "Block"), ("allow", "Allow")) %}

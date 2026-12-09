@@ -547,9 +547,9 @@ async def tenant_settings(request: Request, pk: int, user=Depends(auth.require_a
             pax8_error = str(e)
     suggested = next((c["id"] for c in pax8_companies if (c.get("name") or "").lower() == tenant["name"].lower()), "")
     admins = await admin_accounts(tenant["tenant_id"]) if tenant["tenant_id"] else {"admins": [], "eligible_checked": False, "error": None}
-    from .checkpoint import REGIONS
-    from .emailsec_base import PROVIDERS, public_config
-    return render(request, "tenant_settings.html", cfg=public_config(pk), providers=PROVIDERS, regions=REGIONS, tenant=tenant, protected=db.list_protected(pk), admins=admins, od_target=onedrive.archive_target(pk),
+    from .emailsec_base import PROVIDERS, module, public_config
+    es_forms = [(k, v, module(k).FIELDS, module(k).HELP) for k, v in PROVIDERS.items()]
+    return render(request, "tenant_settings.html", cfg=public_config(pk), providers=PROVIDERS, emailsec_forms=es_forms, tenant=tenant, protected=db.list_protected(pk), admins=admins, od_target=onedrive.archive_target(pk),
                   pax8_companies=pax8_companies, pax8_error=pax8_error, pax8_configured=pax8.configured(),
                   pax8_selected=tenant["pax8_company_id"] or suggested,
                   onboarding=onboarding, ob_groups=ob_groups, ob_skus=ob_skus, ob_domains=ob_domains,

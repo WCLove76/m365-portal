@@ -62,20 +62,27 @@
 {% set esbase = "/tenants/" ~ tenant.id ~ "/email-security" %}
 <section class="card" id="emailsec">
   <h2>Email security</h2>
-  {% if cfg %}<p class="muted small">{{ providers[cfg.provider] }} · region {{ regions[cfg.region][0] if cfg.region in regions else cfg.region }} · Client ID {{ cfg.client_id }} · added by {{ cfg.added_by }} {{ cfg.added|localdt }}</p>{% endif %}
-  <p class="muted small">Check Point: in this client's Infinity Portal open <strong>Settings → API Keys → New</strong>, choose service
-    <strong>Email &amp; Collaboration</strong>, and copy the Client ID and Secret. The region is in the portal's address
-    (e.g. us.portal.checkpoint.com = United States). The secret is stored encrypted.</p>
-  <form method="post" action="{{ esbase }}/connect" class="inline">
-    <label>Product <select name="provider">{% for k, v in providers.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
-    <label>Region <select name="region">{% for k, r in regions.items() %}<option value="{{ k }}" {% if cfg and cfg.region == k %}selected{% endif %}>{{ r[0] }}</option>{% endfor %}</select></label>
-    <label>Client ID <input name="client_id" value="{{ cfg.client_id if cfg else '' }}" autocomplete="off" required></label>
-    <label>Secret <input name="secret" type="password" autocomplete="new-password" placeholder="{{ 'unchanged' if cfg and cfg.secret_ok else '' }}"></label>
-    <button>{{ "Save and test" if cfg else "Connect" }}</button>
-  </form>
+  {% if cfg %}<p class="muted small">Linked to <strong>{{ providers[cfg.provider] }}</strong> · added by {{ cfg.added_by }} {{ cfg.added|localdt }}{% if not cfg.secret_ok %} · <span class="error">saved key unreadable, enter it again</span>{% endif %}</p>
+  {% else %}<p class="muted small">Link this client's email security product to see its threats, quarantine and lists in the portal. Secrets are stored encrypted.</p>{% endif %}
+  {% for key, name, flds, help in emailsec_forms if not cfg or cfg.provider == key %}
+  <details {% if cfg or loop.length == 1 %}open{% endif %} class="esform">
+    <summary><strong>{{ name }}</strong></summary>
+    <p class="muted small">{{ help|safe }}</p>
+    <form method="post" action="{{ esbase }}/connect" class="inline">
+      <input type="hidden" name="provider" value="{{ key }}">
+      {% for f in flds %}
+      <label>{{ f.label }}
+        {% if f.kind == "select" %}<select name="{{ f.name }}">{% for v, l in f.options.items() %}<option value="{{ v }}" {% if cfg and cfg[f.name] == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+        {% elif f.kind == "secret" %}<input name="{{ f.name }}" type="password" autocomplete="new-password" placeholder="{{ 'unchanged' if cfg and cfg[f.name ~ '_set'] else ('optional' if not f.required else '') }}">
+        {% else %}<input name="{{ f.name }}" value="{{ cfg[f.name] if cfg and cfg[f.name] else '' }}" autocomplete="off" placeholder="{{ f.placeholder or ('optional' if not f.required else '') }}">{% endif %}
+      </label>{% endfor %}
+      <button>{{ "Save and test" if cfg else "Connect" }}</button>
+    </form>
+  </details>
+  {% endfor %}
   {% if cfg %}
   <form method="post" action="{{ esbase }}/disconnect" class="inline" style="margin-top:8px">
-    <button class="btn-sm secondary" data-confirm="Unlink {{ tenant.name }} from its email security product and delete the API key from the portal?">Unlink</button>
+    <button class="btn-sm secondary" data-confirm="Unlink {{ tenant.name }} from {{ providers[cfg.provider] }} and delete its keys from the portal?">Unlink</button>
   </form>{% endif %}
 </section>
 
