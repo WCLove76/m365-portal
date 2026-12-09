@@ -2,6 +2,10 @@
 
 The version shows next to "M365 Portal" in the header and at `/healthz`.
 
+## 0.28.1
+- Check Point: send a request id header on every API call (the API answered 500 without it), fall back to an event query if
+  the key can't read /scopes, and name the failing call in errors.
+
 ## 0.28.0 — Email security (Check Point)
 - New **Email security** tab per tenant, linked to the client's Check Point Harmony Email & Collaboration (Infinity Portal API key, stored encrypted):
   threat tiles, release requests (Release / Decline), 30 days of threat events by type, mail search (sender, recipient, subject;

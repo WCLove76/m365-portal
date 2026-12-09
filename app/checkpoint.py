@@ -7,6 +7,7 @@ Field names follow Check Point's API reference and their own XSOAR integration (
 Everything here returns plain dicts in the portal's own shape (see emailsec.py), so other products can plug in.
 """
 import time
+import uuid
 from datetime import datetime, timedelta, timezone
 
 import httpx
@@ -70,8 +71,10 @@ async def _token(cfg: dict, client: httpx.AsyncClient) -> str:
 async def call(cfg: dict, method: str, path: str, body: dict | None = None, params: dict | None = None) -> dict:
     async with httpx.AsyncClient(timeout=45) as client:
         token = await _token(cfg, client)
+        # x-av-req-id: every Check Point example sends a fresh request id; the API returns 500 without it
         r = await client.request(method, f"{_base(cfg)}/app/hec-api/v1.0/{path}", json=body, params=params,
-                                 headers={"Authorization": f"Bearer {token}"})
+                                 headers={"Authorization": f"Bearer {token}", "x-av-req-id": str(uuid.uuid4()),
+                                          "Accept": "application/json"})
         if r.status_code == 401:
             _tokens.pop((cfg["client_id"], cfg.get("region")), None)
     try:
@@ -82,7 +85,7 @@ async def call(cfg: dict, method: str, path: str, body: dict | None = None, para
     code = env.get("responseCode") or r.status_code
     if r.status_code >= 400 or (isinstance(code, int) and code >= 400):
         why = env.get("responseText") or env.get("additionalText") or r.text[:200]
-        raise ProviderError(f"Check Point error {code}{': ' + why if why else ''}")
+        raise ProviderError(f"Check Point error {code} on {path.split('/')[0]}{': ' + why if why else ''}")
     return data
 
 
@@ -164,7 +167,15 @@ def event(e: dict) -> dict:
 # ---------- operations used by emailsec.py ----------
 
 async def test(cfg: dict) -> str:
-    data = await call(cfg, "GET", "scopes")
+    try:
+        data = await call(cfg, "GET", "scopes")
+    except ProviderError as e:
+        # some accounts don't serve /scopes; a small event query proves the key works just as well
+        try:
+            await events(cfg, days=1, pages=1)
+        except ProviderError:
+            raise e
+        return "Connected to Check Point."
     scopes = data.get("responseData") or []
     if len(scopes) > 1:
         return f"Connected, but this key can see {len(scopes)} customers. Use a key from this client's own account."
