@@ -130,6 +130,8 @@ details.menu > summary::-webkit-details-marker { display:none; }
 .tabs a { color:var(--muted); padding:8px 12px 10px; font-size:14px; font-weight:500; border-bottom:2px solid transparent; margin-bottom:-1px; }
 .tabs a:hover { color:var(--fg); text-decoration:none; border-bottom-color:#d0d5dd; }
 .tabs a.active { color:var(--accent); border-bottom-color:var(--accent); }
+.tabs { align-items:center; }
+.tabs .tabsep { width:1px; height:18px; background:#d0d5dd; margin:0 8px 2px; }
 /* compact actions inside tables and boxes */
 td.actions button, td.actions .button, .btn-sm { padding:4px 10px; font-size:13px; border-radius:6px; }
 td.actions button:not(.danger-bg):not(.link), td.actions .button { background:#fff; color:var(--fg); border-color:#d0d5dd; }

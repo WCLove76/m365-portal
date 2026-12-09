@@ -2,6 +2,10 @@
 
 The version shows next to "M365 Portal" in the header and at `/healthz`.
 
+## 0.29.1
+- Tenant tabs regrouped with dividers: Users · New user · Licenses (· Data check) | Email security · Message trace · Email domains |
+  Security · Baseline · Sharing | Report · Settings.
+
 ## 0.29.0 — Proofpoint Essentials
 - Email security now also connects to **Proofpoint Essentials**: threats blocked and delivered, malicious link clicks
   (Threat API, polled; the portal keeps 30 days of history), message details with Proofpoint's scores and reasons, and the

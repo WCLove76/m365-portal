@@ -1,25 +1,29 @@
 {% set base = "/tenants/" ~ tenant.id %}
 {% set p = request.url.path %}
+{# Grouped: people · email · security · reporting/admin. A None entry draws a divider. #}
 {% set tabs = [
   ("Users", base ~ "/users", p.startswith(base ~ "/users") and not p.startswith((base ~ "/users/new", base ~ "/users/import"))),
   ("New user", base ~ "/users/new", p.startswith((base ~ "/users/new", base ~ "/users/import"))),
-  ("Message trace", base ~ "/message-trace", p.startswith(base ~ "/message-trace")),
-  ("Security", base ~ "/security", p.startswith(base ~ "/security")),
-  ("Email domains", base ~ "/domains", p.startswith(base ~ "/domains")),
-  ("Sharing", base ~ "/sharing", p.startswith(base ~ "/sharing")),
-] %}
-{% if emailsec_on(tenant.id) or (user and user.is_admin) %}{% set tabs = tabs + [("Email security", base ~ "/email-security", p.startswith(base ~ "/email-security"))] %}{% endif %}
-{% set tabs = tabs + [
-  ("Baseline", base ~ "/baseline", p.startswith(base ~ "/baseline")),
   ("Licenses", base, p == base or p.startswith(base ~ "/licenses")),
-  ("Report", base ~ "/report", p.startswith(base ~ "/report")),
 ] %}
 {% if data_check_on(tenant.id) %}{% set tabs = tabs + [("Data check", base ~ "/data-check", p.startswith(base ~ "/data-check"))] %}{% endif %}
+{% set tabs = tabs + [None] %}
+{% if emailsec_on(tenant.id) or (user and user.is_admin) %}{% set tabs = tabs + [("Email security", base ~ "/email-security", p.startswith(base ~ "/email-security"))] %}{% endif %}
+{% set tabs = tabs + [
+  ("Message trace", base ~ "/message-trace", p.startswith(base ~ "/message-trace")),
+  ("Email domains", base ~ "/domains", p.startswith(base ~ "/domains")),
+  None,
+  ("Security", base ~ "/security", p.startswith(base ~ "/security")),
+  ("Baseline", base ~ "/baseline", p.startswith(base ~ "/baseline")),
+  ("Sharing", base ~ "/sharing", p.startswith(base ~ "/sharing")),
+  None,
+  ("Report", base ~ "/report", p.startswith(base ~ "/report")),
+] %}
 {% if user and user.is_admin %}{% set tabs = tabs + [("Settings", base ~ "/settings", p.startswith(base ~ "/settings"))] %}{% endif %}
 <div class="tenantbar">
   <a class="tenant-name" href="{{ base }}/users">{{ tenant.name }}</a>
   <nav class="tabs">
-    {% for label, href, on in tabs %}<a href="{{ href }}" class="{{ 'active' if on }}">{{ label }}</a>{% endfor %}
+    {% for t in tabs %}{% if t is none %}<span class="tabsep" aria-hidden="true"></span>{% else %}<a href="{{ t[1] }}" class="{{ 'active' if t[2] }}">{{ t[0] }}</a>{% endif %}{% endfor %}
   </nav>
   {% set parts = p[(base|length) + 1:].split("/") %}
   {% if "offboard" in parts %}{% set sec = "offboard" %}{% elif "investigate" in parts %}{% set sec = "investigate" %}
