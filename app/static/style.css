@@ -294,3 +294,4 @@ td.num { text-align:right; width:80px; font-variant-numeric:tabular-nums; }
 .esfilter { margin:8px 0 12px; }
 .esfilter .types { display:flex; flex-wrap:wrap; gap:4px 14px; margin-bottom:8px; }
 .esfilter label.chk { font-size:13px; display:inline-flex; align-items:center; gap:4px; white-space:nowrap; }
+.esfilter .inline input, .esfilter .inline select { min-width:0; width:150px; }

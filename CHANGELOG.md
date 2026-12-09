@@ -2,6 +2,10 @@
 
 The version shows next to "M365 Portal" in the header and at `/healthz`.
 
+## 0.28.6
+- Email security: type tabs are back (All, Graymail, Spam, Phishing…). The filter bar sits under every tab; the type
+  checkboxes only on All.
+
 ## 0.28.5
 - Email security: event Type shown as a colored tag (red phishing/malware, orange suspected/DLP/anomaly, yellow spam, gray graymail and others).
 

@@ -101,9 +101,9 @@ def _filters(request: Request, pk: int) -> dict:
     return {"types": [], "sev": 0, "state": "", "mailbox": "", "sender": "", "q": "", **f}
 
 
-def apply_filters(events: list[dict], f: dict) -> list[dict]:
-    out = events
-    if f["types"]:
+def apply_filters(events: list[dict], f: dict, tab: str = "") -> list[dict]:
+    out = [e for e in events if e["type"] == tab] if tab else events
+    if f["types"] and not tab:
         out = [e for e in out if e["type"] in f["types"]]
     if f["sev"]:
         out = [e for e in out if e["severity"] >= f["sev"]]
@@ -130,13 +130,17 @@ async def page(request: Request, pk: int, refresh: int = 0, user=Depends(auth.cu
             error = str(e)
     all_events = (data or {}).get("events") or []
     f = _filters(request, pk)
-    events = apply_filters(all_events, f)
+    tab = request.query_params.get("tab", "")
+    tab = tab if re.match(r"^[a-z_]{0,40}$", tab) else ""
+    events = apply_filters(all_events, f, tab)
+    tab_total = sum(1 for e in all_events if e["type"] == tab) if tab else len(all_events)
     types = {}
     for e in all_events:
         types.setdefault(e["type"], [e["type_label"], 0])[1] += 1
     from .checkpoint import REGIONS
     return render(request, "email_security.html", tenant=tenant, cfg=cfg, data=data, error=error,
-                  events=events[:200], matched=len(events), f=f, filtered=any(f.values()),
+                  events=events[:200], matched=len(events), f=f, tab=tab, tab_total=tab_total,
+                  filtered=any(v for k, v in f.items() if not (tab and k == "types")),
                   types=sorted(types.items(), key=lambda x: -x[1][1]),
                   states=sorted({e["state"] for e in all_events if e["state"]}), providers=PROVIDERS, regions=REGIONS,
                   updated=(data or {}).get("updated"))
