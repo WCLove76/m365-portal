@@ -3,7 +3,8 @@
 {% block content %}
 {% include "_tenant_nav.html" %}
 <div class="pagehead"><h1>Users</h1>
-  <div class="toolbar"><a class="button secondary" href="/tenants/{{ tenant.id }}/users/import">Import CSV</a>
+  <div class="toolbar">{% if data_check_on(tenant.id) %}<a class="button secondary" href="/tenants/{{ tenant.id }}/data-check">Data check</a>
+    {% endif %}<a class="button secondary" href="/tenants/{{ tenant.id }}/users/import">Import CSV</a>
     <a class="button" href="/tenants/{{ tenant.id }}/users/new">New user</a></div></div>
 {% if error %}<p class="error">{{ error }}</p>{% endif %}
 <form method="get" class="inline">

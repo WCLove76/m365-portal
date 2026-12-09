@@ -2,6 +2,9 @@
 
 The version shows next to "M365 Portal" in the header and at `/healthz`.
 
+## 0.29.3
+- "Data check" tab removed; it is a button on the Users page for tenants that have it turned on.
+
 ## 0.29.2
 - "New user" tab removed; New user and Import CSV stay as buttons on the Users page.
 

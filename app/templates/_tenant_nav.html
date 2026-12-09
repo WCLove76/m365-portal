@@ -2,10 +2,9 @@
 {% set p = request.url.path %}
 {# Grouped: people · email · security · reporting/admin. A None entry draws a divider. #}
 {% set tabs = [
-  ("Users", base ~ "/users", p.startswith(base ~ "/users")),
+  ("Users", base ~ "/users", p.startswith((base ~ "/users", base ~ "/data-check"))),
   ("Licenses", base, p == base or p.startswith(base ~ "/licenses")),
 ] %}
-{% if data_check_on(tenant.id) %}{% set tabs = tabs + [("Data check", base ~ "/data-check", p.startswith(base ~ "/data-check"))] %}{% endif %}
 {% set tabs = tabs + [None] %}
 {% if emailsec_on(tenant.id) or (user and user.is_admin) %}{% set tabs = tabs + [("Email security", base ~ "/email-security", p.startswith(base ~ "/email-security"))] %}{% endif %}
 {% set tabs = tabs + [
