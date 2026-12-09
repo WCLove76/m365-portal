@@ -294,4 +294,11 @@ td.num { text-align:right; width:80px; font-variant-numeric:tabular-nums; }
 .esfilter { margin:8px 0 12px; }
 .esfilter .types { display:flex; flex-wrap:wrap; gap:4px 14px; margin-bottom:8px; }
 .esfilter label.chk { font-size:13px; display:inline-flex; align-items:center; gap:4px; white-space:nowrap; }
-.esfilter .inline input, .esfilter .inline select { min-width:0; width:150px; }
+main:has(table.es.events) { max-width:1720px; }
+.esfilter .inline { display:flex; align-items:center; flex-wrap:wrap; gap:8px 12px; }
+.esfilter .inline label { display:flex; align-items:center; gap:4px; font-size:13px; white-space:nowrap; }
+.esfilter .inline input, .esfilter .inline select { min-width:0; width:118px; padding:5px 8px; font-size:13px; }
+table.es.events { table-layout:fixed; width:100%; }
+table.es.events td { vertical-align:middle; padding-top:7px; padding-bottom:7px; }
+table.es.events tbody tr:hover { background:#f8fafc; }
+.ell { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }

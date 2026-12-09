@@ -2,6 +2,10 @@
 
 The version shows next to "M365 Portal" in the header and at `/healthz`.
 
+## 0.28.7
+- Email security: wider page (uses the side space), one-line rows with long subjects and addresses trimmed (hover for the
+  full text), fixed column widths, filter bar on one line.
+
 ## 0.28.6
 - Email security: type tabs are back (All, Graymail, Spam, Phishing…). The filter bar sits under every tab; the type
   checkboxes only on All.
