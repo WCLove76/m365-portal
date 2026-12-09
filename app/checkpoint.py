@@ -6,6 +6,7 @@ API Keys → New, service "Email & Collaboration"). Calls go to /app/hec-api/v1.
 Field names follow Check Point's API reference and their own XSOAR integration (Packs/CheckPointHEC).
 Everything here returns plain dicts in the portal's own shape (see emailsec.py), so other products can plug in.
 """
+import re
 import time
 import uuid
 from datetime import datetime, timedelta, timezone
@@ -35,6 +36,7 @@ EVENT_TYPES = {
 }
 SERIOUS_TYPES = {"phishing", "malware", "malicious_url_click", "dlp", "anomaly"}
 
+MAILBOX = re.compile(r"\s*\(([^()]+?)'s mailbox\)\s*$")
 _tokens: dict[tuple, tuple[str, float]] = {}
 
 
@@ -157,10 +159,15 @@ def event(e: dict) -> dict:
     except ValueError:
         sev = 0
     t = e.get("type") or ""
+    desc = e.get("description") or ""
+    m = MAILBOX.search(desc)
+    mailbox = m.group(1).strip() if m else ""
+    if m:
+        desc = desc[:m.start()].rstrip()
     return {"id": e.get("eventId"), "created": e.get("eventCreated"), "type": t,
             "type_label": EVENT_TYPES.get(t, t.replace("_", " ").title()), "severity": sev,
             "severity_label": SEVERITY.get(sev, ""), "state": e.get("state") or "",
-            "description": e.get("description") or "", "entity_id": e.get("entityId"),
+            "description": desc, "mailbox": mailbox, "entity_id": e.get("entityId"),
             "serious": t in SERIOUS_TYPES}
 
 

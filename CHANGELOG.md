@@ -2,6 +2,9 @@
 
 The version shows next to "M365 Portal" in the header and at `/healthz`.
 
+## 0.28.2
+- Email security: the mailbox is its own column in Threat events (click it to see that mailbox's threats); alerts name it too.
+
 ## 0.28.1
 - Check Point: send a request id header on every API call (the API answered 500 without it), fall back to an event query if
   the key can't read /scopes, and name the failing call in errors.

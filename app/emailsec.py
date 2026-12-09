@@ -278,7 +278,8 @@ async def user_threats(request: Request, pk: int, uid: str, days: int = 30, user
             rows = await mod.search(cfg, days=days, recipient=upn, show="threats")
             sent = await mod.search(cfg, days=days, sender=upn, show="threats")
             data = await overview_data(pk)
-            clicks = [e for e in data["events"] if e["type"] == "malicious_url_click" and upn in e["description"].lower()]
+            clicks = [e for e in data["events"] if e["type"] == "malicious_url_click"
+                      and upn in (e.get("mailbox", "") + " " + e["description"]).lower()]
         except ProviderError as e:
             error = str(e)
     return templates.TemplateResponse(request, "_email_threats.html", dict(
@@ -300,7 +301,7 @@ async def alert_events(tenant: dict) -> list[tuple]:
     out = []
     for e in data["events"]:
         if e["serious"] and e["state"] in ("new", "detected", "remediated"):
-            out.append((f"es:{e['id']}", f"{e['type_label']}: {e['description'][:140]}",
+            out.append((f"es:{e['id']}", f"{e['type_label']}" + (f" ({e['mailbox']})" if e.get("mailbox") else "") + f": {e['description'][:140]}",
                         f"Severity {e['severity_label'] or '?'}, state {e['state']}. Open Email security in the portal."))
     for m in data["restore"]:
         out.append((f"esr:{m['id']}", f"Restore request: {m['subject'][:100]}",

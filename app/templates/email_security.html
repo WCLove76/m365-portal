@@ -35,7 +35,7 @@
     <a href="{{ esbase }}?type={{ key }}" class="{{ 'active' if type == key }}">{{ label }} ({{ n }})</a>{% endfor %}
   </div>
   <table class="es">
-    <thead><tr><th>When</th><th>Type</th><th>Severity</th><th>What happened</th><th>State</th></tr></thead>
+    <thead><tr><th>When</th><th>Type</th><th>Severity</th><th>What happened</th><th>Mailbox</th><th>State</th></tr></thead>
     <tbody>
     {% for e in events %}
       <tr>
@@ -43,6 +43,7 @@
         <td class="nowrap">{{ e.type_label }}</td>
         <td><span class="pill {{ 'p-critical' if e.severity >= 5 else 'p-high' if e.severity == 4 else 'p-medium' if e.severity == 3 else 'p-cleanup' }}">{{ e.severity_label or "?" }}</span></td>
         <td>{% if e.entity_id and e.entity_id.strip("0") %}<a href="{{ esbase }}/email/{{ e.entity_id }}">{{ e.description }}</a>{% else %}{{ e.description }}{% endif %}</td>
+        <td class="small">{% if e.mailbox %}<a href="/tenants/{{ tenant.id }}/email-security/search?recipient={{ e.mailbox|urlencode }}&days=30&show=threats" title="Threats to this mailbox">{{ e.mailbox }}</a>{% endif %}</td>
         <td class="small">{{ e.state|capitalize }}</td>
       </tr>
     {% endfor %}
