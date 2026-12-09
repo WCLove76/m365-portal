@@ -60,6 +60,8 @@ async def _startup():
     app.state.overview_task = asyncio.create_task(overview.scheduler())
     app.state.alerts_task = asyncio.create_task(alerts.scheduler())
     app.state.backup_task = asyncio.create_task(backup.scheduler())
+    from . import skus
+    app.state.skus_task = asyncio.create_task(skus.scheduler())
 
 
 @app.exception_handler(auth.LoginRequired)

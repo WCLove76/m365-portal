@@ -2,6 +2,11 @@
 
 The version shows next to "M365 Portal" in the header and at `/healthz`.
 
+## 0.29.5
+- License names: the portal downloads Microsoft's official product-name list (refreshed every 2 weeks) so odd SKUs like
+  Microsoft_Teams_Audio_Conferencing_select_dial_out show their real name; anything unknown is tidied (underscores to spaces).
+- License checkboxes: long names wrap instead of overlapping the next one, and every name keeps its checkbox.
+
 ## 0.29.4
 - Dashboard: wider page, headings wrap onto two lines, numbers centered again (the Email threats column had shifted them), and tables never spill past their card (they scroll inside it on small screens).
 
