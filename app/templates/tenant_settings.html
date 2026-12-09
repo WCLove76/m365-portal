@@ -59,6 +59,26 @@
 </form>
 {% endif %}
 
+{% set esbase = "/tenants/" ~ tenant.id ~ "/email-security" %}
+<section class="card" id="emailsec">
+  <h2>Email security</h2>
+  {% if cfg %}<p class="muted small">{{ providers[cfg.provider] }} · region {{ regions[cfg.region][0] if cfg.region in regions else cfg.region }} · Client ID {{ cfg.client_id }} · added by {{ cfg.added_by }} {{ cfg.added|localdt }}</p>{% endif %}
+  <p class="muted small">Check Point: in this client's Infinity Portal open <strong>Settings → API Keys → New</strong>, choose service
+    <strong>Email &amp; Collaboration</strong>, and copy the Client ID and Secret. The region is in the portal's address
+    (e.g. us.portal.checkpoint.com = United States). The secret is stored encrypted.</p>
+  <form method="post" action="{{ esbase }}/connect" class="inline">
+    <label>Product <select name="provider">{% for k, v in providers.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
+    <label>Region <select name="region">{% for k, r in regions.items() %}<option value="{{ k }}" {% if cfg and cfg.region == k %}selected{% endif %}>{{ r[0] }}</option>{% endfor %}</select></label>
+    <label>Client ID <input name="client_id" value="{{ cfg.client_id if cfg else '' }}" autocomplete="off" required></label>
+    <label>Secret <input name="secret" type="password" autocomplete="new-password" placeholder="{{ 'unchanged' if cfg and cfg.secret_ok else '' }}"></label>
+    <button>{{ "Save and test" if cfg else "Connect" }}</button>
+  </form>
+  {% if cfg %}
+  <form method="post" action="{{ esbase }}/disconnect" class="inline" style="margin-top:8px">
+    <button class="btn-sm secondary" data-confirm="Unlink {{ tenant.name }} from its email security product and delete the API key from the portal?">Unlink</button>
+  </form>{% endif %}
+</section>
+
 <form method="post" action="/tenants/{{ tenant.id }}/onboarding" class="card" id="onboarding">
   <h2>New user defaults</h2>
   {% if not ob_domains %}<p class="muted">Connect this tenant first.</p>{% else %}

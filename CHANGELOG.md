@@ -2,6 +2,10 @@
 
 The version shows next to "M365 Portal" in the header and at `/healthz`.
 
+## 0.28.9
+- Email security: the connection (product, region, API key) moved to the tenant's **Settings** page.
+- Anomaly and Shadow IT events: the user is pulled out into the Mailbox column ("Geo-suspicious events: …", "Using box.com (Storage)").
+
 ## 0.28.8
 - Email security: Sender and Mailbox columns hide themselves when nothing in the list has one (Anomaly, Shadow IT); the
   description then wraps in full under "What happened".

@@ -287,7 +287,7 @@ async def connect(request: Request, pk: int, provider: str = Form(...), region: 
     except ProviderError as e:
         db.audit(user["upn"], "emailsec.connect", "failed", tenant=tenant["domain"], detail=str(e))
         flash(request, str(e), "error")
-        return RedirectResponse(f"/tenants/{pk}/email-security#connection", status_code=303)
+        return RedirectResponse(f"/tenants/{pk}/settings#emailsec", status_code=303)
     save_config(pk, provider, region, cfg["client_id"], secret, user["upn"])
     db.audit(user["upn"], "emailsec.connect", "ok", tenant=tenant["domain"], detail=f"{PROVIDERS[provider]} ({region})")
     flash(request, msg, "ok")
@@ -300,7 +300,7 @@ async def disconnect(request: Request, pk: int, user=Depends(auth.recent_admin))
     remove_config(pk)
     db.audit(user["upn"], "emailsec.disconnect", "ok", tenant=tenant["domain"])
     flash(request, "Email security product unlinked; its API key was deleted from the portal.", "ok")
-    return RedirectResponse(f"/tenants/{pk}/email-security", status_code=303)
+    return RedirectResponse(f"/tenants/{pk}/settings#emailsec", status_code=303)
 
 
 # ---------- user / investigate fragment ----------

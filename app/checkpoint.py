@@ -37,6 +37,9 @@ EVENT_TYPES = {
 SERIOUS_TYPES = {"phishing", "malware", "malicious_url_click", "dlp", "anomaly"}
 
 FROM_SUBJECT = re.compile(r"^(?P<what>.*?)\s+in an email from\s+(?P<sender>\S+)\s+-\s+'(?P<subject>.*)'\s*$", re.S)
+USER_FIRST = [  # "jdoe@x.com performed geo-suspicious events: ..." / "Shadow IT - jdoe@x.com is using box.com (Storage)"
+    re.compile(r"^(?:Shadow IT\s*-\s*)?(?P<user>[^\s@]+@[^\s@]+\.[A-Za-z]{2,})\s+(?P<what>(?:performed|is using|used|has)\b.*)$", re.S),
+]
 MAILBOX = re.compile(r"\s*\(([^()]+?)'s mailbox\)\s*$")
 _tokens: dict[tuple, tuple[str, float]] = {}
 
@@ -167,6 +170,16 @@ def event(e: dict) -> dict:
         desc = desc[:m.start()].rstrip()
     fs = FROM_SUBJECT.match(desc)
     sender, subject, what = (fs.group("sender"), fs.group("subject"), fs.group("what")) if fs else ("", "", desc)
+    if not fs and not mailbox:
+        for rx in USER_FIRST:
+            um = rx.match(desc)
+            if um:
+                mailbox, what = um.group("user"), um.group("what")
+                what = re.sub(r"^performed\s+", "", what)
+                what = re.sub(r"^is using\s+", "Using ", what)
+                what = what[0].upper() + what[1:]
+                desc = what
+                break
     return {"id": e.get("eventId"), "created": e.get("eventCreated"), "type": t,
             "type_label": EVENT_TYPES.get(t, t.replace("_", " ").title()), "severity": sev,
             "severity_label": SEVERITY.get(sev, ""), "state": e.get("state") or "",

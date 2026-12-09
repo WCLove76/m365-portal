@@ -5,7 +5,7 @@ Check Point Harmony Email & Collaboration (formerly Avanan) is supported now. Pr
 
 ## Connect a client (admin)
 1. In the client's **Infinity Portal**: **Settings → API Keys → New**, service **Email & Collaboration**. Copy the Client ID and Secret (the secret is only shown once).
-2. In the portal: tenant → **Email security** → **Connection**. Pick the region (it's in the Infinity Portal address, e.g. `us.portal.checkpoint.com` is United States), paste the ID and secret, **Connect**. The portal tests the key before saving.
+2. In the portal: tenant → **Settings** → **Email security**. Pick the region (it's in the Infinity Portal address, e.g. `us.portal.checkpoint.com` is United States), paste the ID and secret, **Connect**. The portal tests the key before saving.
 
 The secret is stored encrypted with a key derived from `SESSION_SECRET`. If you ever change `SESSION_SECRET`, enter the keys again. **Unlink** deletes the key from the portal (also delete it in the Infinity Portal).
 

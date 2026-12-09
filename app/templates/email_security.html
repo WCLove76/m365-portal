@@ -6,7 +6,7 @@
 <h1>Email security</h1>
 {% if cfg and cfg.secret_ok %}
 <p class="muted small">{{ providers[cfg.provider] }} · last 30 days ·
-  <a href="{{ esbase }}/search">Search mail</a> · <a href="{{ esbase }}/lists">Allow / block lists</a></p>
+  <a href="{{ esbase }}/search">Search mail</a> · <a href="{{ esbase }}/lists">Allow / block lists</a>{% if user.is_admin %} · <a href="/tenants/{{ tenant.id }}/settings#emailsec">Connection settings</a>{% endif %}</p>
 {% include "_updated.html" %}
 {% if error %}<p class="error">{{ error }}</p>{% endif %}
 {% if data %}
@@ -81,29 +81,10 @@
 </section>
 {% endif %}
 {% elif cfg and not cfg.secret_ok %}
-<p class="error">The saved API key can't be read (the portal's SESSION_SECRET changed). An admin needs to enter it again below.</p>
+<p class="error">The saved API key can't be read (the portal's SESSION_SECRET changed). An admin needs to enter it again under <a href="/tenants/{{ tenant.id }}/settings#emailsec">Settings → Email security</a>.</p>
 {% else %}
-<p class="muted">Not linked to an email security product yet.{% if not user.is_admin %} Ask an admin to connect it.{% endif %}</p>
+<p class="muted">Not linked to an email security product yet.{% if user.is_admin %} Connect it under <a href="/tenants/{{ tenant.id }}/settings#emailsec">Settings → Email security</a>.{% else %} Ask an admin to connect it.{% endif %}</p>
 {% endif %}
 
-{% if user.is_admin %}
-<section class="card" id="connection">
-  <h2>Connection</h2>
-  {% if cfg %}<p class="muted small">{{ providers[cfg.provider] }} · region {{ regions[cfg.region][0] if cfg.region in regions else cfg.region }} · Client ID {{ cfg.client_id }} · added by {{ cfg.added_by }} {{ cfg.added|localdt }}</p>{% endif %}
-  <p class="muted small">Check Point: in this client's Infinity Portal open <strong>Settings → API Keys → New</strong>, choose service
-    <strong>Email &amp; Collaboration</strong>, and copy the Client ID and Secret. The region is in the portal's address
-    (e.g. us.portal.checkpoint.com = United States). The secret is stored encrypted.</p>
-  <form method="post" action="{{ esbase }}/connect" class="inline">
-    <label>Product <select name="provider">{% for k, v in providers.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
-    <label>Region <select name="region">{% for k, r in regions.items() %}<option value="{{ k }}" {% if cfg and cfg.region == k %}selected{% endif %}>{{ r[0] }}</option>{% endfor %}</select></label>
-    <label>Client ID <input name="client_id" value="{{ cfg.client_id if cfg else '' }}" autocomplete="off" required></label>
-    <label>Secret <input name="secret" type="password" autocomplete="new-password" placeholder="{{ 'unchanged' if cfg and cfg.secret_ok else '' }}"></label>
-    <button>{{ "Save and test" if cfg else "Connect" }}</button>
-  </form>
-  {% if cfg %}
-  <form method="post" action="{{ esbase }}/disconnect" class="inline" style="margin-top:8px">
-    <button class="btn-sm secondary" data-confirm="Unlink {{ tenant.name }} from its email security product and delete the API key from the portal?">Unlink</button>
-  </form>{% endif %}
-</section>
-{% endif %}
+
 {% endblock %}
