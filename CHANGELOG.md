@@ -2,6 +2,9 @@
 
 The version shows next to "M365 Portal" in the header and at `/healthz`.
 
+## 0.29.6
+- Licenses use the same tile layout as the group picker (user page, New user, New user defaults); selected tiles are highlighted, availability under the name.
+
 ## 0.29.5
 - License names: the portal downloads Microsoft's official product-name list (refreshed every 2 weeks) so odd SKUs like
   Microsoft_Teams_Audio_Conferencing_select_dial_out show their real name; anything unknown is tidied (underscores to spaces).

@@ -95,7 +95,14 @@ input[type=checkbox], input[type=radio] { min-width:0; width:auto; margin:0; acc
 .picker-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(230px, 1fr)); gap:6px; }
 .pick { display:flex; align-items:center; gap:8px; padding:7px 10px; border:1px solid var(--line); border-radius:6px; cursor:pointer; font-size:14px; line-height:1.3; }
 .pick:hover { border-color:#b9c3d6; background:#f7f9fc; }
-.pick.on { border-color:var(--accent); background:#eef3ff; }
+.pick.on, .pick:has(input:checked) { border-color:var(--accent); background:#eef3ff; }
+.lic-grid { margin:8px 0 14px; grid-template-columns:repeat(auto-fill, minmax(250px, 1fr)); }
+.pick.lic { align-items:flex-start; }
+.pick.lic input { margin-top:3px; flex:none; }
+.pick.lic span { white-space:normal; overflow-wrap:anywhere; }
+.pick.lic small { display:block; font-size:12px; margin-top:2px; }
+.pick.locked { cursor:default; opacity:.8; }
+fieldset:disabled .pick { cursor:default; opacity:.7; }
 .pick span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .pick[hidden], .picker-section[hidden] { display:none; }
 details.addgroups { margin-top:12px; }

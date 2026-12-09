@@ -78,15 +78,17 @@
 <section class="card">
   <h2>Licenses</h2>
   <form method="post" action="{{ target.id }}/licenses"><fieldset class="plain" {% if not can_edit %}disabled{% endif %}>
+    <div class="picker-grid lic-grid">
     {% for id, s in skus.items() %}
       {% if id in assigned_group %}
-      <label class="check"><input type="checkbox" checked disabled> {{ s.name }} <span class="muted">(assigned by group)</span></label>
+      <label class="pick lic locked"><input type="checkbox" checked disabled><span>{{ s.name }}<small class="muted">Assigned by group</small></span></label>
       {% else %}
-      <label class="check"><input type="checkbox" name="licenses" value="{{ id }}" {% if id in assigned_direct %}checked{% endif %}>
-        {{ s.name }} {% if s.used >= s.total and id not in assigned_direct %}<span class="warn">(none left)</span>
-        {% else %}<span class="muted">({{ s.total - s.used }} of {{ s.total }} available)</span>{% endif %}</label>
+      <label class="pick lic"><input type="checkbox" name="licenses" value="{{ id }}" {% if id in assigned_direct %}checked{% endif %}>
+        <span>{{ s.name }}{% if s.used >= s.total and id not in assigned_direct %}<small class="warn">None left</small>
+        {% else %}<small class="muted">{{ s.total - s.used }} of {{ s.total }} available</small>{% endif %}</span></label>
       {% endif %}
     {% endfor %}
+    </div>
     {% if not target.usageLocation %}
     <label>Usage location (required before licensing) <input name="usageLocation" value="US" maxlength="2"></label>
     {% endif %}

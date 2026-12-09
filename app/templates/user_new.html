@@ -16,11 +16,13 @@
   {% endfor %}
   <fieldset class="full">
     <legend>Licenses</legend>
+    <div class="picker-grid lic-grid">
     {% for id, s in skus.items() %}
-    <label class="check"><input type="checkbox" name="licenses" value="{{ id }}" {% if id in default_licenses %}checked{% endif %}>
-      {{ s.name }} {% if s.used >= s.total %}<span class="warn">(none left: the user is created first, then you can buy a seat and retry)</span>
-      {% else %}<span class="muted">({{ s.total - s.used }} available)</span>{% endif %}</label>
+    <label class="pick lic"><input type="checkbox" name="licenses" value="{{ id }}" {% if id in default_licenses %}checked{% endif %}>
+      <span>{{ s.name }}{% if s.used >= s.total %}<small class="warn" title="The user is created first; then buy a seat and retry">None left: buy a seat after</small>
+      {% else %}<small class="muted">{{ s.total - s.used }} available</small>{% endif %}</span></label>
     {% else %}<p class="muted">No subscriptions found.</p>{% endfor %}
+    </div>
   </fieldset>
   <fieldset class="full">
     <legend>Groups and Teams</legend>

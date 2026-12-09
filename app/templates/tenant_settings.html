@@ -95,8 +95,8 @@
     <label>Usage location <input name="usageLocation" value="{{ onboarding.usageLocation or 'US' }}" maxlength="2" style="min-width:60px;width:60px"></label>
   </div>
   <p><strong>Licenses</strong></p>
-  <div class="checks">{% for id, s in ob_skus.items() %}
-    <label class="check"><input type="checkbox" name="licenses" value="{{ id }}" {% if id in onboarding.licenses %}checked{% endif %}> {{ s.name }}</label>
+  <div class="picker-grid lic-grid">{% for id, s in ob_skus.items() %}
+    <label class="pick lic"><input type="checkbox" name="licenses" value="{{ id }}" {% if id in onboarding.licenses %}checked{% endif %}><span>{{ s.name }}</span></label>
   {% endfor %}</div>
   <p><strong>Groups every new employee gets</strong></p>
   {% with groups=ob_groups, selected=ob_group_ids, field="groups" %}{% include "_group_picker.html" %}{% endwith %}
