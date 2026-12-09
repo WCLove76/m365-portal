@@ -291,3 +291,6 @@ td.num { text-align:right; width:80px; font-variant-numeric:tabular-nums; }
   .tenantbar { display:none !important; }
 }
 .rp-tiles { grid-template-columns:repeat(4, 1fr); } .rp-tiles .tile { padding:12px 14px; }
+.esfilter { margin:8px 0 12px; }
+.esfilter .types { display:flex; flex-wrap:wrap; gap:4px 14px; margin-bottom:8px; }
+.esfilter label.chk { font-size:13px; display:inline-flex; align-items:center; gap:4px; white-space:nowrap; }

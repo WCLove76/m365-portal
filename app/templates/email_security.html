@@ -29,11 +29,26 @@
 <section class="card">
   <h2>Threat events</h2>
   {% if s.by_type %}
-  <div class="subtabs">
-    <a href="{{ esbase }}" class="{{ 'active' if not type }}">All ({{ s.total }})</a>
-    {% for label, n in s.by_type %}{% set key = (data.events|selectattr("type_label", "equalto", label)|first).type %}
-    <a href="{{ esbase }}?type={{ key }}" class="{{ 'active' if type == key }}">{{ label }} ({{ n }})</a>{% endfor %}
-  </div>
+  <form method="get" action="{{ esbase }}" class="esfilter">
+    <input type="hidden" name="f" value="1">
+    <div class="types">
+      {% for key, (label, n) in types %}
+      <label class="chk"><input type="checkbox" name="types" value="{{ key }}" {% if key in f.types %}checked{% endif %}> {{ label }} <span class="muted">({{ n }})</span></label>
+      {% endfor %}
+    </div>
+    <div class="inline">
+      <label>Severity <select name="sev">
+        {% for v, l in ((0, "Any"), (2, "Low and up"), (3, "Medium and up"), (4, "High and up"), (5, "Critical")) %}
+        <option value="{{ v }}" {% if f.sev == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
+      <label>State <select name="state"><option value="">Any</option>
+        {% for st in states %}<option value="{{ st }}" {% if f.state == st %}selected{% endif %}>{{ st|capitalize }}</option>{% endfor %}</select></label>
+      <label>Mailbox <input name="mailbox" value="{{ f.mailbox }}" placeholder="contains"></label>
+      <label>Text <input name="q" value="{{ f.q }}" placeholder="sender, subject…"></label>
+      <button class="btn-sm">Filter</button>
+      {% if filtered %}<a href="{{ esbase }}?reset=1" class="small">Clear filter</a>{% endif %}
+    </div>
+    <p class="muted small">{% if filtered %}{{ matched }} of {{ s.total }} events match{% else %}{{ s.total }} events{% endif %}{% if s.total >= 500 %} (newest 500 loaded){% endif %}{% if matched > 200 %}; showing the newest 200{% endif %}. No type ticked = all types. The filter is remembered for this tenant.</p>
+  </form>
   <table class="es">
     <thead><tr><th>When</th><th>Type</th><th>Severity</th><th>What happened</th><th>Mailbox</th><th>State</th></tr></thead>
     <tbody>

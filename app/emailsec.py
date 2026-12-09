@@ -86,8 +86,37 @@ def _audit(user, tenant, action, result, m: dict | None, detail=""):
 
 # ---------- pages ----------
 
+def _filters(request: Request, pk: int) -> dict:
+    """Threat-event filters from the query string; remembered in the session per tenant."""
+    qp, key = request.query_params, f"esf:{pk}"
+    if qp.get("reset"):
+        request.session.pop(key, None)
+    elif qp.get("f"):
+        sev = qp.get("sev", "")
+        request.session[key] = {
+            "types": [t for t in qp.getlist("types") if re.match(r"^[a-z_]{1,40}$", t)],
+            "sev": int(sev) if sev.isdigit() else 0, "state": qp.get("state", "")[:20],
+            "mailbox": qp.get("mailbox", "").strip()[:100], "q": qp.get("q", "").strip()[:100]}
+    return request.session.get(key) or {"types": [], "sev": 0, "state": "", "mailbox": "", "q": ""}
+
+
+def apply_filters(events: list[dict], f: dict) -> list[dict]:
+    out = events
+    if f["types"]:
+        out = [e for e in out if e["type"] in f["types"]]
+    if f["sev"]:
+        out = [e for e in out if e["severity"] >= f["sev"]]
+    if f["state"]:
+        out = [e for e in out if e["state"] == f["state"]]
+    if f["mailbox"]:
+        out = [e for e in out if f["mailbox"].lower() in (e.get("mailbox") or "").lower()]
+    if f["q"]:
+        out = [e for e in out if f["q"].lower() in e["description"].lower()]
+    return out
+
+
 @router.get("/email-security")
-async def page(request: Request, pk: int, refresh: int = 0, type: str = "", user=Depends(auth.current_user)):
+async def page(request: Request, pk: int, refresh: int = 0, user=Depends(auth.current_user)):
     tenant = connected_tenant(pk, user)
     cfg = public_config(pk)
     data, error = None, None
@@ -96,12 +125,17 @@ async def page(request: Request, pk: int, refresh: int = 0, type: str = "", user
             data = await overview_data(pk, bool(refresh))
         except ProviderError as e:
             error = str(e)
-    events = (data or {}).get("events") or []
-    if type:
-        events = [e for e in events if e["type"] == type]
+    all_events = (data or {}).get("events") or []
+    f = _filters(request, pk)
+    events = apply_filters(all_events, f)
+    types = {}
+    for e in all_events:
+        types.setdefault(e["type"], [e["type_label"], 0])[1] += 1
     from .checkpoint import REGIONS
     return render(request, "email_security.html", tenant=tenant, cfg=cfg, data=data, error=error,
-                  events=events[:100], type=type, providers=PROVIDERS, regions=REGIONS,
+                  events=events[:200], matched=len(events), f=f, filtered=any(f.values()),
+                  types=sorted(types.items(), key=lambda x: -x[1][1]),
+                  states=sorted({e["state"] for e in all_events if e["state"]}), providers=PROVIDERS, regions=REGIONS,
                   updated=(data or {}).get("updated"))
 
 

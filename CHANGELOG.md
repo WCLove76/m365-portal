@@ -2,6 +2,9 @@
 
 The version shows next to "M365 Portal" in the header and at `/healthz`.
 
+## 0.28.3
+- Email security: filter Threat events by type (tick several), severity, state, mailbox and text. Remembered per tenant; Clear filter resets.
+
 ## 0.28.2
 - Email security: the mailbox is its own column in Threat events (click it to see that mailbox's threats); alerts name it too.
 
