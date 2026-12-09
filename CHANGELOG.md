@@ -2,6 +2,10 @@
 
 The version shows next to "M365 Portal" in the header and at `/healthz`.
 
+## 0.28.8
+- Email security: Sender and Mailbox columns hide themselves when nothing in the list has one (Anomaly, Shadow IT); the
+  description then wraps in full under "What happened".
+
 ## 0.28.7
 - Email security: wider page (uses the side space), one-line rows with long subjects and addresses trimmed (hover for the
   full text), fixed column widths, filter bar on one line.

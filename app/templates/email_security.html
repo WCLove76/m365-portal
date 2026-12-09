@@ -57,8 +57,10 @@
     <p class="muted small">{% if filtered %}{{ matched }} of {{ tab_total }} events match{% else %}{{ tab_total }} events{% endif %}{% if s.total >= 500 %} (newest 500 loaded){% endif %}{% if matched > 200 %}; showing the newest 200{% endif %}.{% if not tab %} No type ticked = all types.{% endif %} Filters are remembered for this tenant.</p>
   </form>
   <table class="es events">
-    <colgroup><col style="width:118px"><col style="width:160px"><col style="width:82px"><col style="width:19%"><col><col style="width:17%"><col style="width:96px"></colgroup>
-    <thead><tr><th>When</th><th>Type</th><th>Severity</th><th>Sender</th><th>Subject</th><th>Mailbox</th><th>State</th></tr></thead>
+    {% set has_sender = events|selectattr("sender")|list|length > 0 %}{% set has_mailbox = events|selectattr("mailbox")|list|length > 0 %}
+    {% set has_subject = events|selectattr("subject")|list|length > 0 %}
+    <colgroup><col style="width:118px"><col style="width:160px"><col style="width:82px">{% if has_sender %}<col style="width:19%">{% endif %}<col>{% if has_mailbox %}<col style="width:17%">{% endif %}<col style="width:96px"></colgroup>
+    <thead><tr><th>When</th><th>Type</th><th>Severity</th>{% if has_sender %}<th>Sender</th>{% endif %}<th>{{ "Subject" if has_subject else "What happened" }}</th>{% if has_mailbox %}<th>Mailbox</th>{% endif %}<th>State</th></tr></thead>
     <tbody>
     {% for e in events %}
       {% set t = e.type %}{% set label = e.subject if e.subject else e.description %}
@@ -66,10 +68,10 @@
         <td class="nowrap small">{{ e.created|localdt("%b %-d, %-I:%M %p") }}</td>
         <td><span class="pill {{ 'p-critical' if t in ('phishing','malware','malicious_url_click','malicious_url') else 'p-high' if t.startswith('suspicious') or t in ('dlp','anomaly') else 'p-medium' if t == 'spam' else 'p-cleanup' }}">{{ e.type_label }}</span></td>
         <td><span class="pill {{ 'p-critical' if e.severity >= 5 else 'p-high' if e.severity == 4 else 'p-medium' if e.severity == 3 else 'p-cleanup' }}">{{ e.severity_label or "?" }}</span></td>
-        <td class="ell small" title="{{ e.sender }}">{% if e.sender %}<a href="{{ esbase }}?{{ tq }}f=1&sender={{ e.sender|urlencode }}">{{ e.sender }}</a>{% endif %}</td>
-        <td title="{{ e.description }}"><div class="ell">{% if e.entity_id and e.entity_id.strip("0") %}<a href="{{ esbase }}/email/{{ e.entity_id }}">{{ label }}</a>{% else %}{{ label }}{% endif %}</div>
+        {% if has_sender %}<td class="ell small" title="{{ e.sender }}">{% if e.sender %}<a href="{{ esbase }}?{{ tq }}f=1&sender={{ e.sender|urlencode }}">{{ e.sender }}</a>{% endif %}</td>{% endif %}
+        <td title="{{ e.description }}"><div class="{{ 'ell' if has_subject else '' }}">{% if e.entity_id and e.entity_id.strip("0") %}<a href="{{ esbase }}/email/{{ e.entity_id }}">{{ label }}</a>{% else %}{{ label }}{% endif %}</div>
           {% if e.subject %}<div class="ell muted small">{{ e.what }}</div>{% endif %}</td>
-        <td class="ell small" title="{{ e.mailbox }}">{% if e.mailbox %}<a href="{{ esbase }}?{{ tq }}f=1&mailbox={{ e.mailbox|urlencode }}">{{ e.mailbox }}</a>{% endif %}</td>
+        {% if has_mailbox %}<td class="ell small" title="{{ e.mailbox }}">{% if e.mailbox %}<a href="{{ esbase }}?{{ tq }}f=1&mailbox={{ e.mailbox|urlencode }}">{{ e.mailbox }}</a>{% endif %}</td>{% endif %}
         <td class="small">{{ e.state|capitalize }}</td>
       </tr>
     {% endfor %}
