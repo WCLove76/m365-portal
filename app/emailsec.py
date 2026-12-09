@@ -96,8 +96,9 @@ def _filters(request: Request, pk: int) -> dict:
         request.session[key] = {
             "types": [t for t in qp.getlist("types") if re.match(r"^[a-z_]{1,40}$", t)],
             "sev": int(sev) if sev.isdigit() else 0, "state": qp.get("state", "")[:20],
-            "mailbox": qp.get("mailbox", "").strip()[:100], "q": qp.get("q", "").strip()[:100]}
-    return request.session.get(key) or {"types": [], "sev": 0, "state": "", "mailbox": "", "q": ""}
+            "mailbox": qp.get("mailbox", "").strip()[:100], "sender": qp.get("sender", "").strip()[:100], "q": qp.get("q", "").strip()[:100]}
+    f = request.session.get(key) or {}
+    return {"types": [], "sev": 0, "state": "", "mailbox": "", "sender": "", "q": "", **f}
 
 
 def apply_filters(events: list[dict], f: dict) -> list[dict]:
@@ -110,6 +111,8 @@ def apply_filters(events: list[dict], f: dict) -> list[dict]:
         out = [e for e in out if e["state"] == f["state"]]
     if f["mailbox"]:
         out = [e for e in out if f["mailbox"].lower() in (e.get("mailbox") or "").lower()]
+    if f["sender"]:
+        out = [e for e in out if f["sender"].lower() in (e.get("sender") or e["description"]).lower()]
     if f["q"]:
         out = [e for e in out if f["q"].lower() in e["description"].lower()]
     return out

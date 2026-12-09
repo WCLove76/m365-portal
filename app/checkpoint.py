@@ -36,6 +36,7 @@ EVENT_TYPES = {
 }
 SERIOUS_TYPES = {"phishing", "malware", "malicious_url_click", "dlp", "anomaly"}
 
+FROM_SUBJECT = re.compile(r"^(?P<what>.*?)\s+in an email from\s+(?P<sender>\S+)\s+-\s+'(?P<subject>.*)'\s*$", re.S)
 MAILBOX = re.compile(r"\s*\(([^()]+?)'s mailbox\)\s*$")
 _tokens: dict[tuple, tuple[str, float]] = {}
 
@@ -164,10 +165,12 @@ def event(e: dict) -> dict:
     mailbox = m.group(1).strip() if m else ""
     if m:
         desc = desc[:m.start()].rstrip()
+    fs = FROM_SUBJECT.match(desc)
+    sender, subject, what = (fs.group("sender"), fs.group("subject"), fs.group("what")) if fs else ("", "", desc)
     return {"id": e.get("eventId"), "created": e.get("eventCreated"), "type": t,
             "type_label": EVENT_TYPES.get(t, t.replace("_", " ").title()), "severity": sev,
             "severity_label": SEVERITY.get(sev, ""), "state": e.get("state") or "",
-            "description": desc, "mailbox": mailbox, "entity_id": e.get("entityId"),
+            "description": desc, "mailbox": mailbox, "sender": sender, "subject": subject, "what": what, "entity_id": e.get("entityId"),
             "serious": t in SERIOUS_TYPES}
 
 

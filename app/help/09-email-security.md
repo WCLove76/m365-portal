@@ -12,7 +12,7 @@ The secret is stored encrypted with a key derived from `SESSION_SECRET`. If you 
 ## What you get
 - **Tiles**: serious threats in the last 7 days, release requests waiting, malicious links clicked, all threat events in 30 days.
 - **Release requests**: messages users asked to get out of quarantine. **Release** or **Decline** them here.
-- **Threat events**: everything Check Point detected in 30 days (newest 500). Filter by type (tick the ones you want), severity, state, mailbox or text; the filter is remembered per tenant until you Clear it. Click an event to see the message; click a mailbox for its threats.
+- **Threat events**: everything Check Point detected in 30 days (newest 500). Sender and Mailbox have their own columns (click one to filter by it). Filter by type (tick the ones you want), severity, state, mailbox, sender or text; the filter is remembered per tenant until you Clear it. Click an event to see the message; click a mailbox for its threats.
 - **Search mail**: by sender, recipient or subject, over 1–30 days. Show threats, quarantined mail, release requests, or all mail.
 - **Message page**: why Check Point flagged it, its links (as text) and attachments, Release / Quarantine, and Block or Allow the sender or domain.
 - **Allow / block lists**: view, add and remove senders and domains.
