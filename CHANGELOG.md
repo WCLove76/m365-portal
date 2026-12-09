@@ -2,6 +2,9 @@
 
 The version shows next to "M365 Portal" in the header and at `/healthz`.
 
+## 0.28.5
+- Email security: event Type shown as a colored tag (red phishing/malware, orange suspected/DLP/anomaly, yellow spam, gray graymail and others).
+
 ## 0.28.4
 - Email security: Sender column in Threat events (subject shown on its own, what happened underneath), Sender filter, and
   clicking a sender or mailbox filters the list to it.

@@ -56,7 +56,7 @@
     {% for e in events %}
       <tr>
         <td class="nowrap">{{ e.created|localdt("%b %-d %-I:%M %p") }}</td>
-        <td class="nowrap">{{ e.type_label }}</td>
+        <td class="nowrap">{% set t = e.type %}<span class="pill {{ 'p-critical' if t in ('phishing','malware','malicious_url_click','malicious_url') else 'p-high' if t.startswith('suspicious') or t in ('dlp','anomaly') else 'p-medium' if t == 'spam' else 'p-cleanup' }}">{{ e.type_label }}</span></td>
         <td><span class="pill {{ 'p-critical' if e.severity >= 5 else 'p-high' if e.severity == 4 else 'p-medium' if e.severity == 3 else 'p-cleanup' }}">{{ e.severity_label or "?" }}</span></td>
         <td class="small">{% if e.sender %}<a href="{{ esbase }}?f=1&sender={{ e.sender|urlencode }}" title="Events from this sender">{{ e.sender }}</a>{% endif %}</td>
         <td>{% set label = e.subject if e.subject else e.description %}{% if e.entity_id and e.entity_id.strip("0") %}<a href="{{ esbase }}/email/{{ e.entity_id }}">{{ label }}</a>{% else %}{{ label }}{% endif %}{% if e.subject %}<br><span class="muted small">{{ e.what }}</span>{% endif %}</td>
