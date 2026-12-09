@@ -157,9 +157,12 @@ form.bulk { float:right; margin:-6px 0 6px 12px; }
 .card.flush table th:first-child, .card.flush table td:first-child { padding-left:20px; }
 .card.flush table th:last-child, .card.flush table td:last-child { padding-right:20px; }
 table.overview td { vertical-align:middle; }
-table.overview th { white-space:nowrap; }
+table.overview th { white-space:normal; vertical-align:bottom; line-height:1.3; }
+main:has(table.overview) { max-width:1440px; }
+.card.flush { overflow-x:auto; }
+.card:has(> table) { overflow-x:auto; }
 .strong { font-weight:600; }
-td.num { text-align:center; } table.overview th:nth-child(n+3):nth-child(-n+8) { text-align:center; }
+td.num { text-align:center; } table.overview th:nth-child(n+3):nth-child(-n+9) { text-align:center; }
 a.okn { color:var(--ok); font-weight:600; }
 .zero { color:#c4c9d2; }
 a.bad { color:var(--err); font-weight:600; } a.warnnum { color:var(--warn); font-weight:600; }
