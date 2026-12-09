@@ -2,8 +2,11 @@
 
 The version shows next to "M365 Portal" in the header and at `/healthz`.
 
+## 0.29.2
+- "New user" tab removed; New user and Import CSV stay as buttons on the Users page.
+
 ## 0.29.1
-- Tenant tabs regrouped with dividers: Users · New user · Licenses (· Data check) | Email security · Message trace · Email domains |
+- Tenant tabs regrouped with dividers: Users · Licenses (· Data check) | Email security · Message trace · Email domains |
   Security · Baseline · Sharing | Report · Settings.
 
 ## 0.29.0 — Proofpoint Essentials
