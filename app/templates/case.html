@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}{{ case.title }} · {{ tenant.name }}{% endblock %}
+{% block content %}
+{% include "_tenant_nav.html" %}
+<p class="small"><a href="/tenants/{{ tenant.id }}/cases">← Cases</a></p>
+<h1>{{ case.title }} <span class="pill {{ 'p-high' if case.status == 'open' else 'p-cleanup' }}">{{ case.status|capitalize }}</span></h1>
+<p class="muted small">Opened by {{ case.created_by }} {{ case.created|localdt("%b %-d, %Y %-I:%M %p") }} · last change {{ case.updated|localdt("%b %-d, %-I:%M %p") }}</p>
+<div class="toolbar wrap">
+  <a class="button secondary" href="/tenants/{{ tenant.id }}/cases/{{ case.id }}/summary">Incident summary for the client</a>
+  <form method="post" action="/tenants/{{ tenant.id }}/cases/{{ case.id }}/status" class="inline">
+    <input type="hidden" name="status" value="{{ 'closed' if case.status == 'open' else 'open' }}">
+    <button class="secondary">{{ "Close case" if case.status == "open" else "Reopen" }}</button></form>
+  {% if user.is_admin %}<form method="post" action="/tenants/{{ tenant.id }}/cases/{{ case.id }}/delete" class="inline">
+    <button class="secondary" data-confirm="Delete this case and everything saved in it?">Delete</button></form>{% endif %}
+</div>
+
+<section class="card">
+  <h2>Saved results</h2>
+  {% for it in case.data["items"] %}
+    <div class="case-item">
+      <h3>{{ it.label }} <span class="muted small">· saved {{ it.captured|localdt("%b %-d, %-I:%M %p") if it.captured else "" }}</span></h3>
+      {% set client = false %}{% include "_case_item.html" %}
+      <form method="post" action="/tenants/{{ tenant.id }}/cases/{{ case.id }}/item/{{ loop.index0 }}/remove" class="inline">
+        <button class="btn-sm secondary" data-confirm="Remove this result from the case?">Remove</button></form>
+    </div>
+  {% else %}
+    <p class="muted">Nothing saved yet. Open a message under <a href="/tenants/{{ tenant.id }}/messages">Messages</a> and use <strong>Save to case</strong>.</p>
+  {% endfor %}
+</section>
+
+<section class="card" id="notes">
+  <h2>Notes</h2>
+  {% for n in case.data.notes %}
+    <div class="case-note"><div class="small muted">{{ n.at|localdt("%b %-d, %-I:%M %p") }} · {{ n.by }}{% if n.client %} · <span class="pill p-ok">in client summary</span>{% endif %}</div>
+      <div class="prewrap">{{ n.text }}</div></div>
+  {% else %}<p class="muted">No notes yet.</p>{% endfor %}
+  <form method="post" action="/tenants/{{ tenant.id }}/cases/{{ case.id }}/note">
+    <textarea name="text" rows="3" required maxlength="4000" placeholder="What you checked, what you did, who you talked to…"></textarea>
+    <label class="check"><input type="checkbox" name="client" value="1"> Include this note in the client summary</label>
+    <button class="secondary">Add note</button>
+  </form>
+</section>
+
+<section class="card" id="client">
+  <h2>For the client</h2>
+  <p class="muted small">These appear in the incident summary. Plain language; the client sees exactly this.</p>
+  <form method="post" action="/tenants/{{ tenant.id }}/cases/{{ case.id }}/edit" class="stack">
+    <label>Title <input name="title" value="{{ case.title }}" maxlength="200" required></label>
+    <label>What happened <textarea name="client_summary" rows="4">{{ case.data.client_summary }}</textarea></label>
+    <label>What we did <textarea name="client_actions" rows="4">{{ case.data.client_actions }}</textarea></label>
+    <label>Recommendations <textarea name="client_next" rows="3">{{ case.data.client_next }}</textarea></label>
+    <button>Save</button>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Cases · {{ tenant.name }}{% endblock %}
+{% block content %}
+{% include "_tenant_nav.html" %}
+<h1>Cases</h1>
+<p class="muted">Keep the results of a message investigation, your notes, and a summary you can send the client. Save results with <strong>Save to case</strong> on a message timeline or a "Who else got it" search.</p>
+<form method="post" action="/tenants/{{ tenant.id }}/cases" class="card toolbar wrap">
+  <label>New case <input name="title" placeholder="e.g. Invoice phishing, Dec 10" required maxlength="200"></label>
+  <button>Create</button>
+</form>
+<section class="card">
+  <table>
+    <thead><tr><th>Case</th><th>Status</th><th>Opened by</th><th>Opened</th><th>Last change</th></tr></thead>
+    <tbody>
+    {% for c in cases %}
+      <tr><td><a href="/tenants/{{ tenant.id }}/cases/{{ c.id }}">{{ c.title }}</a></td>
+        <td><span class="pill {{ 'p-high' if c.status == 'open' else 'p-cleanup' }}">{{ c.status|capitalize }}</span></td>
+        <td class="small">{{ c.created_by }}</td>
+        <td class="small nowrap">{{ c.created|localdt("%b %-d, %Y") }}</td>
+        <td class="small nowrap">{{ c.updated|localdt("%b %-d, %-I:%M %p") }}</td></tr>
+    {% else %}
+      <tr><td colspan="5" class="muted">No cases yet. Hopefully it stays that way.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

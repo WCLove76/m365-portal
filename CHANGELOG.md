@@ -2,6 +2,12 @@
 
 The version shows next to "M365 Portal" in the header and at `/healthz`.
 
+## 0.31.0
+- **Cases**: save message timelines and "Who else got it" results to a case (as they were when saved), add notes,
+  close / reopen; admins can delete. Client-facing fields (What happened, What we did, Recommendations) and notes you
+  mark for the client make up a printable **incident summary**. All case changes are in the audit log.
+- Cases are deleted with their tenant.
+
 ## 0.30.1
 - **Who else got it**: from a message, find every copy from the same sender, sender domain or subject: recipients,
   Exchange status, held by Proofpoint / Check Point, link clicks, with counts. Optionally searches all your other

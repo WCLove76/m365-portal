@@ -318,3 +318,12 @@ table.es.events tbody tr:hover { background:#f8fafc; }
 main:has(table.es.msgs), main:has(table.es.timeline), main:has(table.es.related) { max-width:1440px; }
 table.es.msgs, table.es.timeline, table.es.related { table-layout:fixed; width:100%; }
 table.es.msgs td, table.es.timeline td { vertical-align:top; }
+/* Cases */
+.prewrap { white-space:pre-wrap; }
+form.stack label { display:flex; flex-direction:column; gap:4px; margin-bottom:12px; font-size:13px; color:var(--muted); }
+form.stack textarea, #notes textarea { width:100%; box-sizing:border-box; }
+.case-item { border-bottom:1px solid var(--line); padding:6px 0 14px; margin-bottom:10px; }
+.case-item:last-child { border-bottom:0; }
+.case-note { border-bottom:1px solid var(--line); padding:8px 0; }
+form.case-save { display:inline-flex; gap:6px; align-items:center; }
+form.case-save select { width:auto; padding:4px 8px; font-size:13px; }

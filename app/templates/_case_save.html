@@ -1,0 +1,11 @@
+{# needs: tenant, snap, cases #}
+{% if snap %}
+<form method="post" action="/tenants/{{ tenant.id }}/cases" class="inline case-save">
+  <input type="hidden" name="snap" value="{{ snap }}">
+  <select name="case_id" aria-label="Case">
+    <option value="new">New case</option>
+    {% for c in cases %}<option value="{{ c.id }}">{{ c.title[:60] }}</option>{% endfor %}
+  </select>
+  <button class="btn-sm secondary">Save to case</button>
+</form>
+{% endif %}

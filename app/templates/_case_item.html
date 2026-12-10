@@ -1,0 +1,22 @@
+{# it: a saved snapshot; render read-only #}
+{% if it.kind == "message" %}
+  <p class="muted small">From {{ it.sender }} · {{ it.received|localdt("%b %-d, %Y %-I:%M %p") if it.received else "" }} · {{ it.recipients|length }} recipient{{ "s" if it.recipients|length != 1 }}{% if it.tag %} · <span class="pill {{ it.tag[1] }}">{{ it.tag[0] }}</span>{% endif %}</p>
+  {% if it.lines %}<ul>{% for l in it.lines %}<li>{{ l }}</li>{% endfor %}</ul>{% endif %}
+  {% if it.mid %}<p class="small muted">Message-ID: <span class="mono">{{ it.mid }}</span></p>{% endif %}
+  {% if it.timeline and not client %}
+  <details><summary class="small">Timeline ({{ it.timeline|length }} events)</summary>
+    <table class="es timeline"><colgroup><col style="width:150px"><col style="width:110px"><col style="width:22%"><col style="width:22%"><col></colgroup>
+    <tbody>{% for t in it.timeline %}<tr><td class="nowrap small">{{ t.at|localdt("%b %-d, %-I:%M:%S %p") if t.at else "" }}</td><td class="small">{{ t.source }}</td><td class="ell small">{{ t.who }}</td><td class="small">{{ t.what }}</td><td class="small">{{ t.detail }}</td></tr>{% endfor %}</tbody></table>
+  </details>
+  {% endif %}
+{% elif it.kind == "related" %}
+  {% set h = it.here %}
+  <p class="small">{{ h.summary.recipients }} recipient{{ "s" if h.summary.recipients != 1 }} · {{ h.summary.in_mailbox }} delivered · {{ h.summary.held }} held by {{ h.provider or "email security" }} · <strong>{{ h.summary.clicked }} clicked a link</strong>{% if it.searched_others %} · {{ it.elsewhere|length }} other client{{ "s" if it.elsewhere|length != 1 }} affected{% endif %}</p>
+  {% if h.rows %}
+  <table class="es related"><colgroup><col style="width:30%"><col style="width:130px"><col style="width:130px"><col style="width:110px"><col></colgroup>
+    <thead><tr><th>Recipient</th><th>Exchange</th><th>{{ h.provider or "Email security" }}</th><th>Clicked</th><th></th></tr></thead>
+    <tbody>{% for r in h.rows %}<tr><td class="ell small">{{ r.recipient }}</td><td class="small">{{ r.status or "—" }}</td><td class="small">{{ r.verdict or "—" }}{{ " · held" if r.held }}</td><td class="small">{{ "Yes" if r.clicked }}</td><td></td></tr>{% endfor %}</tbody>
+  </table>
+  {% endif %}
+  {% if it.elsewhere and not client %}<p class="small muted">Other clients: {% for e in it.elsewhere %}{{ e.tenant }} ({{ e.summary.recipients }}){{ ", " if not loop.last }}{% endfor %}</p>{% endif %}
+{% endif %}

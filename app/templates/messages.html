@@ -2,7 +2,7 @@
 {% block title %}Messages · {{ tenant.name }}{% endblock %}
 {% block content %}
 {% include "_tenant_nav.html" %}
-<h1>Messages</h1>
+<h1>Messages <a class="button btn-sm secondary" href="/tenants/{{ tenant.id }}/cases">Cases</a></h1>
 <p class="muted">Searches Exchange message trace{% if provider %} and {{ provider }}{% endif %} together and explains what happened to each message.</p>
 <form method="get" class="card grid" data-busy="Searching… (can take 20–30 seconds)">
   <input type="hidden" name="run" value="1">

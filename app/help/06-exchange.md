@@ -22,6 +22,12 @@ whether the email-security product held it, and who clicked a link. Tick **Also 
 every other client's email-security product too (and their message trace if you tick that, about 20 seconds per
 client). Technicians only see clients they're allowed to see.
 
+**Cases** (Messages → Cases): when something real happens, click **Save to case** on a timeline or a "Who else
+got it" result. A case keeps those results as they were at that moment, your notes (tick a note to include it for
+the client), and three short client-facing fields: What happened, What we did, Recommendations. **Incident summary
+for the client** prints those, the email and who received it as a clean page you can save as PDF. Internal notes and
+the detailed timeline stay out of it. Anyone can open, note and close cases; only admins can delete one.
+
 **Nothing found?** Neither Exchange nor the product saw it. Usually it was never sent (ask for the bounce message),
 Proofpoint refused it at the door (blocked senders and rejected connections only show in the Proofpoint console log
 search), it's older than the time range, or it's only minutes old (trace lags a little).

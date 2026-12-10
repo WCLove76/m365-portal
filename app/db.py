@@ -67,6 +67,16 @@ CREATE TABLE IF NOT EXISTS alert_seen (
     ts TEXT NOT NULL,
     PRIMARY KEY (tenant_id, key)
 );
+CREATE TABLE IF NOT EXISTS cases (
+    id INTEGER PRIMARY KEY,
+    tenant_pk INTEGER NOT NULL,
+    title TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'open',
+    created_by TEXT NOT NULL,
+    created TEXT NOT NULL,
+    updated TEXT NOT NULL,
+    data TEXT NOT NULL DEFAULT '{}'
+);
 CREATE TABLE IF NOT EXISTS audit_log (
     id INTEGER PRIMARY KEY,
     ts TEXT NOT NULL,
@@ -244,6 +254,7 @@ def delete_tenant(pk: int):
         c.execute("DELETE FROM tenant_settings WHERE tenant_pk = ?", (pk,))
         c.execute("DELETE FROM protected_accounts WHERE tenant_pk = ?", (pk,))
         c.execute("DELETE FROM tenant_onboarding WHERE tenant_pk = ?", (pk,))
+        c.execute("DELETE FROM cases WHERE tenant_pk = ?", (pk,))
         c.execute("DELETE FROM tenants WHERE id = ?", (pk,))
 
 
@@ -332,3 +343,43 @@ def list_alerts(limit: int = 200, visible_ids: set | None = None):
     with connect() as c:
         rows = c.execute("SELECT * FROM alerts ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
     return [r for r in rows if visible_ids is None or r["tenant_id"] in visible_ids or r["tenant_id"] is None]
+
+
+# ---------- cases (message research) ----------
+
+def case_create(pk: int, title: str, by: str, data: dict) -> int:
+    import json
+    with connect() as c:
+        now = _now()
+        return c.execute("INSERT INTO cases (tenant_pk, title, status, created_by, created, updated, data)"
+                         " VALUES (?, ?, 'open', ?, ?, ?, ?)", (pk, title, by, now, now, json.dumps(data))).lastrowid
+
+
+def case_get(pk: int, case_id: int) -> dict | None:
+    import json
+    with connect() as c:
+        r = c.execute("SELECT * FROM cases WHERE id = ? AND tenant_pk = ?", (case_id, pk)).fetchone()
+    if not r:
+        return None
+    d = dict(r)
+    d["data"] = json.loads(d["data"] or "{}")
+    return d
+
+
+def case_list(pk: int) -> list[dict]:
+    with connect() as c:
+        return [dict(r) for r in c.execute("SELECT id, title, status, created_by, created, updated FROM cases"
+                                           " WHERE tenant_pk = ? ORDER BY status = 'closed', updated DESC", (pk,))]
+
+
+def case_save(pk: int, case_id: int, *, data: dict | None = None, status: str | None = None, title: str | None = None):
+    import json
+    sets, args = ["updated = ?"], [_now()]
+    if data is not None:
+        sets.append("data = ?"); args.append(json.dumps(data, default=str))
+    if status is not None:
+        sets.append("status = ?"); args.append(status)
+    if title is not None:
+        sets.append("title = ?"); args.append(title)
+    with connect() as c:
+        c.execute(f"UPDATE cases SET {', '.join(sets)} WHERE id = ? AND tenant_pk = ?", (*args, case_id, pk))

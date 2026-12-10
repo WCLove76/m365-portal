@@ -14,6 +14,7 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.responses import RedirectResponse
 
 from . import auth, db, exo
+from .cases import open_cases, store_snapshot
 from .emailsec_base import ProviderError, get_config, module
 from .web import connected_tenant, render
 
@@ -389,9 +390,15 @@ async def view_page(request: Request, pk: int, mid: str = "", eid: str = "", rec
         attach_clicks([m], await _clicks(pk) if cfg else [])
         m["lines"], m["tag"] = explain(m, name, stage, _domains(tenant))
         timeline = build_timeline(m, name)
+        snap = store_snapshot(pk, "message", m.get("mid") or eid or m["key"], {
+            "label": m["subject"] or "(no subject)", "subject": m["subject"], "sender": m["sender"],
+            "received": m["received"], "recipients": m["recipients"][:100], "tag": list(m["tag"]),
+            "lines": m["lines"], "mid": m.get("mid") or "", "eid": m.get("eid") or "", "provider": name,
+            "timeline": [{k: v for k, v in t.items() if k != "trace"} for t in timeline[:100]]})
         db.audit(user["upn"], "exchange.message_trace", "ok", tenant=tenant["domain"],
                  detail=f"timeline mid={m.get('mid') or mid} eid={eid}")
     return render(request, "message_view.html", tenant=tenant, m=m, timeline=timeline, errors=errors,
+                  snap=snap if m else "", cases=open_cases(pk),
                   provider=name, stage=stage, mid=mid, hours=hours,
                   console=getattr(mod, "console_url", lambda c: "")(cfg) if cfg else "")
 
@@ -515,7 +522,16 @@ async def related_page(request: Request, pk: int, sender: str = "", subject: str
                 return await _search_tenant(t, sender=s_sender, subject=s_subject, hours=int(hours),
                                             with_trace=bool(others_trace))
         elsewhere = [r for r in await asyncio.gather(*(one(t) for t in others_list)) if r["rows"] or r["errors"]]
+    def slim(res, n):
+        return {"tenant": res["tenant"]["name"], "provider": res["provider"], "summary": res["summary"],
+                "rows": [{k: r[k] for k in ("recipient", "received", "subject", "sender", "status", "verdict", "held",
+                                            "clicked")} for r in res["rows"][:n]], "traced": res["traced"]}
+    label = f"Who else got it: {s_sender or s_subject}"
+    snap = store_snapshot(pk, "related", f"{s_sender}|{s_subject}|{hours}|{bool(others)}", {
+        "label": label, "query": {"sender": s_sender, "subject": s_subject, "hours": hours},
+        "here": slim(here, 300), "elsewhere": [slim(r, 100) for r in elsewhere], "searched_others": bool(others)})
     db.audit(user["upn"], "exchange.message_trace", "ok", tenant=tenant["domain"],
              detail=f"who else got it: sender={s_sender} subject={s_subject} hours={hours} others={bool(others)}")
     return render(request, "message_related.html", tenant=tenant, q=q, ranges=RANGES, here=here, elsewhere=elsewhere, error=None,
+                  snap=snap, cases=open_cases(pk),
                   searched_others=bool(others))

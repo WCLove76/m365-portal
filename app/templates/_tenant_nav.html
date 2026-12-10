@@ -8,7 +8,7 @@
 {% set tabs = tabs + [None] %}
 {% if emailsec_on(tenant.id) or (user and user.is_admin) %}{% set tabs = tabs + [("Email security", base ~ "/email-security", p.startswith(base ~ "/email-security"))] %}{% endif %}
 {% set tabs = tabs + [
-  ("Messages", base ~ "/messages", p.startswith((base ~ "/messages", base ~ "/message-trace"))),
+  ("Messages", base ~ "/messages", p.startswith((base ~ "/messages", base ~ "/message-trace", base ~ "/cases"))),
   ("Email domains", base ~ "/domains", p.startswith(base ~ "/domains")),
   None,
   ("Security", base ~ "/security", p.startswith(base ~ "/security")),

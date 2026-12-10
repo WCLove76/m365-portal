@@ -41,7 +41,7 @@
 {% if error %}<p class="flash error">{{ error }}</p>{% endif %}
 {% if here %}
 <section class="card">
-  <h2>{{ tenant.name }}</h2>
+  <h2>{{ tenant.name }} <span class="small">{% include "_case_save.html" %}</span></h2>
   {% for e in here.errors %}<p class="flash error">{{ e }}</p>{% endfor %}
   {% set s = here.summary %}
   <div class="tiles">

@@ -14,6 +14,7 @@
     {% if m.p and m.p.quarantined and console %}<a class="button btn-sm secondary" href="{{ console }}" target="_blank" rel="noopener">Release in {{ provider }}</a>{% endif %}
     <a class="button btn-sm" href="/tenants/{{ tenant.id }}/messages/related?sender={{ m.sender|urlencode }}&amp;subject={{ (m.subject or '')|urlencode }}">Who else got it</a>
     <a class="button btn-sm secondary" href="/tenants/{{ tenant.id }}/messages?run=1&amp;hours=240&amp;sender={{ m.sender|urlencode }}">Other mail from this sender</a>
+    {% include "_case_save.html" %}
   </p>
   {% if m.mid %}<p class="small muted">Message-ID: <span class="mono">{{ m.mid }}</span> <button type="button" class="btn-sm secondary" data-copy="{{ m.mid }}">Copy</button></p>{% endif %}
 </section>

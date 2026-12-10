@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}{{ case.title }} · incident summary{% endblock %}
+{% block content %}
+<div class="noprint">
+  {% include "_tenant_nav.html" %}
+  <div class="toolbar wrap"><a class="button secondary" href="/tenants/{{ tenant.id }}/cases/{{ case.id }}">← Back to the case</a>
+    <button type="button" data-print>Print / Save as PDF</button></div>
+</div>
+<article class="report-sheet">
+  <header class="rp-head">
+    <div>
+      <div class="rp-kicker">Email incident summary</div>
+      <h1>{{ case.title }}</h1>
+      <div class="muted">{{ tenant.name }} · opened {{ case.created|localdt("%B %-d, %Y") }}{% if case.status == "closed" %} · closed {{ case.updated|localdt("%B %-d, %Y") }}{% else %} · in progress{% endif %}</div>
+    </div>
+    {% if msp_name %}<div class="rp-msp"><strong>{{ msp_name }}</strong>{% if msp_contact %}<br><span class="muted small">{{ msp_contact }}</span>{% endif %}</div>{% endif %}
+  </header>
+  {% if case.data.client_summary %}<section class="rp-sec"><h2>What happened</h2><div class="prewrap">{{ case.data.client_summary }}</div></section>{% endif %}
+  {% set msgs = case.data["items"]|selectattr("kind", "equalto", "message")|list %}
+  {% set rel = case.data["items"]|selectattr("kind", "equalto", "related")|list %}
+  {% if msgs %}<section class="rp-sec"><h2>The email{{ "s" if msgs|length > 1 }}</h2>
+    {% for it in msgs %}<h3>{{ it.subject or "(no subject)" }}</h3>{% set client = true %}{% include "_case_item.html" %}{% endfor %}
+  </section>{% endif %}
+  {% if rel %}<section class="rp-sec"><h2>Who received it</h2>
+    {% for it in rel %}{% set client = true %}{% include "_case_item.html" %}{% endfor %}
+  </section>{% endif %}
+  {% if case.data.client_actions %}<section class="rp-sec"><h2>What we did</h2><div class="prewrap">{{ case.data.client_actions }}</div></section>{% endif %}
+  {% set cnotes = case.data.notes|selectattr("client")|list %}
+  {% if cnotes %}<section class="rp-sec"><h2>Updates</h2>
+    {% for n in cnotes %}<p><strong>{{ n.at|localdt("%b %-d, %-I:%M %p") }}</strong> · <span class="prewrap">{{ n.text }}</span></p>{% endfor %}
+  </section>{% endif %}
+  {% if case.data.client_next %}<section class="rp-sec"><h2>Recommendations</h2><div class="prewrap">{{ case.data.client_next }}</div></section>{% endif %}
+</article>
+{% endblock %}
