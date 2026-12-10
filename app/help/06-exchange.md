@@ -16,6 +16,12 @@ you can open it in Email security, release it in the product's console, or list 
 
 On the **Email security** tab, every message and event has a **Trace** link that opens the same timeline.
 
+**Who else got it** (button on the timeline and on Email security messages): every copy from the same sender
+address, anyone at the sender's domain, or the same subject from any sender, with each recipient's Exchange status,
+whether the email-security product held it, and who clicked a link. Tick **Also check my other clients** to search
+every other client's email-security product too (and their message trace if you tick that, about 20 seconds per
+client). Technicians only see clients they're allowed to see.
+
 **Nothing found?** Neither Exchange nor the product saw it. Usually it was never sent (ask for the bounce message),
 Proofpoint refused it at the door (blocked senders and rejected connections only show in the Proofpoint console log
 search), it's older than the time range, or it's only minutes old (trace lags a little).

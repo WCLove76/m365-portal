@@ -425,3 +425,97 @@ def build_timeline(m: dict, name: str) -> list[dict]:
                     "what": "Clicked a link" if ok else "Click blocked", "detail": c.get("subject") or "",
                     "cls": "p-critical" if ok else "p-medium"})
     return sorted(out, key=lambda x: x["at"] or "")
+
+
+# ---------- who else got it ----------
+
+async def _search_tenant(tenant: dict, *, sender: str, subject: str, hours: int, with_trace: bool) -> dict:
+    """One tenant's copies of a message: trace (optional) + its email-security product, joined and explained."""
+    cfg, mod = _provider(tenant["id"])
+    name = getattr(mod, "NAME", "") if mod else ""
+    end = datetime.now(timezone.utc)
+    start = end - timedelta(hours=hours)
+    errors = []
+
+    async def trace():
+        if not with_trace:
+            return []
+        return await exo.run(tenant["tenant_id"], "messageTrace", start=start.isoformat(), end=end.isoformat(),
+                             sender=sender, subject=subject, resultSize=1000) or []
+
+    async def prov():
+        if not cfg:
+            return []
+        psender = sender.lstrip("*")   # products match "contains", not wildcards
+        return await _provider_rows(cfg, mod, days=max(1, -(-hours // 24)), sender=psender, recipient="",
+                                    subject=subject, mid="")
+
+    tr, pr, clicks = await asyncio.gather(trace(), prov(), _clicks(tenant["id"]) if cfg else asyncio.sleep(0, []),
+                                          return_exceptions=True)
+    for label, res in (("Message trace", tr), (name, pr)):
+        if isinstance(res, Exception):
+            errors.append(f"{label}: {res}" if isinstance(res, (exo.ExoError, ProviderError)) else f"{label} failed.")
+    tr = [] if isinstance(tr, Exception) else tr
+    pr = [] if isinstance(pr, Exception) else [p for p in pr if (p.get("received") or "") >= start.isoformat()[:19]]
+    msgs = join(tr, pr)
+    attach_clicks(msgs, [] if isinstance(clicks, Exception) else clicks or [])
+    stage = getattr(mod, "STAGE", "") if mod else ""
+    doms = _domains(tenant)
+    rows = []
+    for m in msgs:
+        m["lines"], m["tag"] = explain(m, name, stage, doms)
+        m["link"] = _link(tenant["id"], m, str(hours))
+        status_of = {t["recipient"].lower(): t.get("status") or "" for t in m["trace"]}
+        clicked = {(c.get("mailbox") or "").lower() for c in m["clicks"]
+                   if c.get("state") == "permitted" or c.get("type") == "malicious_url_click"}
+        for r in m["recipients"]:
+            rows.append({"recipient": r, "received": m["received"], "subject": m["subject"], "sender": m["sender"],
+                         "status": status_of.get(r.lower(), ""), "verdict": (m["p"] or {}).get("verdict") or "",
+                         "held": bool(m["p"] and m["p"].get("quarantined") and not m["p"].get("restored")),
+                         "clicked": r.lower() in clicked, "link": m["link"], "eid": m["eid"]})
+    rows.sort(key=lambda r: (not r["clicked"], r["held"], r["recipient"].lower()))
+    summary = {
+        "messages": len(msgs), "recipients": len({r["recipient"].lower() for r in rows}),
+        "clicked": sum(1 for r in rows if r["clicked"]),
+        "held": sum(1 for r in rows if r["held"]),
+        "in_mailbox": sum(1 for r in rows if not r["held"] and r["status"] == "Delivered"),
+    }
+    return {"tenant": tenant, "provider": name, "rows": rows, "summary": summary, "errors": errors,
+            "traced": with_trace}
+
+
+@router.get("/messages/related")
+async def related_page(request: Request, pk: int, sender: str = "", subject: str = "", scope: str = "address",
+                       hours: str = "240", others: str = "", others_trace: str = "",
+                       user=Depends(auth.current_user)):
+    from .web import visible_tenants
+    tenant = connected_tenant(pk, user)
+    hours = hours if hours in dict(RANGES) else "240"
+    sender, subject = sender.strip()[:300], subject.strip()[:300]
+    scope = scope if scope in ("address", "domain", "subject") else "address"
+    q = {"sender": sender, "subject": subject, "scope": scope, "hours": hours, "others": others,
+         "others_trace": others_trace}
+    if not sender and not subject:
+        return render(request, "message_related.html", tenant=tenant, q=q, ranges=RANGES, here=None, elsewhere=[],
+                      error="Open this from a message, or give a sender or subject.")
+    s_sender = ("*@" + sender.rsplit("@", 1)[-1]) if scope == "domain" and "@" in sender else \
+        ("" if scope == "subject" else sender)
+    s_subject = subject if scope == "subject" else ""
+    if not (s_sender or s_subject):
+        return render(request, "message_related.html", tenant=tenant, q=q, ranges=RANGES, here=None, elsewhere=[],
+                      error="Searching by subject needs a subject.")
+    here = await _search_tenant(tenant, sender=s_sender, subject=s_subject, hours=int(hours), with_trace=True)
+    elsewhere = []
+    if others:
+        sem = asyncio.Semaphore(4)
+        others_list = [t for t in visible_tenants(user) if t["id"] != pk and t["tenant_id"]]
+
+        async def one(t):
+            async with sem:
+                return await _search_tenant(t, sender=s_sender, subject=s_subject, hours=int(hours),
+                                            with_trace=bool(others_trace))
+        elsewhere = [r for r in await asyncio.gather(*(one(t) for t in others_list)) if r["rows"] or r["errors"]]
+    db.audit(user["upn"], "exchange.message_trace", "ok", tenant=tenant["domain"],
+             detail=f"who else got it: sender={s_sender} subject={s_subject} hours={hours} others={bool(others)}")
+    return render(request, "message_related.html", tenant=tenant, q=q, ranges=RANGES, here=here, elsewhere=elsewhere, error=None,
+                  searched_others=bool(others))

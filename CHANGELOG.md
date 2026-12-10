@@ -2,6 +2,11 @@
 
 The version shows next to "M365 Portal" in the header and at `/healthz`.
 
+## 0.30.1
+- **Who else got it**: from a message, find every copy from the same sender, sender domain or subject: recipients,
+  Exchange status, held by Proofpoint / Check Point, link clicks, with counts. Optionally searches all your other
+  clients' email-security products (and their message trace).
+
 ## 0.30.0
 - **Messages** tab (replaces Message trace): one search across Exchange message trace and Proofpoint / Check Point,
   joined on the Message-ID, with a plain-English "what happened" line and an outcome tag per email. Search by

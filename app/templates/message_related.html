@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Who else got it · {{ tenant.name }}{% endblock %}
+{% macro rowtable(res) %}
+  <table class="es related">
+    <colgroup><col style="width:22%"><col style="width:118px"><col><col style="width:130px"><col style="width:120px"><col style="width:120px"></colgroup>
+    <thead><tr><th>Recipient</th><th>Received</th><th>Subject</th><th>Exchange</th><th>{{ res.provider or "Email security" }}</th><th>Clicked</th></tr></thead>
+    <tbody>
+    {% for r in res.rows %}
+      <tr>
+        <td class="ell small" title="{{ r.recipient }}">{{ r.recipient }}</td>
+        <td class="nowrap small">{{ r.received|localdt("%b %-d, %-I:%M %p") if r.received else "" }}</td>
+        <td><div class="ell small"><a href="{{ r.link }}">{{ r.subject or "(no subject)" }}</a></div><div class="ell muted small">{{ r.sender }}</div></td>
+        <td class="small">{% if r.status %}<span class="pill {{ 'p-ok' if r.status == 'Delivered' else 'p-critical' if r.status == 'Failed' else 'p-medium' }}">{{ r.status }}</span>{% elif not res.traced %}<span class="muted">not searched</span>{% else %}<span class="muted">no trace</span>{% endif %}</td>
+        <td class="small">{% if r.verdict %}<span class="pill {{ 'p-critical' if r.verdict in ('phishing','malware') else 'p-ok' if r.verdict == 'clean' else 'p-high' }}">{{ r.verdict }}</span>{% if r.held %}<div class="muted">held</div>{% endif %}{% else %}<span class="muted">—</span>{% endif %}</td>
+        <td class="small">{% if r.clicked %}<span class="pill p-critical">Clicked</span>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+{% endmacro %}
+{% block content %}
+{% include "_tenant_nav.html" %}
+<h1>Who else got it</h1>
+<form method="get" class="card grid" data-busy="Searching… (other clients can take a minute)">
+  <label>Sender <input name="sender" value="{{ q.sender }}"></label>
+  <label>Subject <input name="subject" value="{{ q.subject }}"></label>
+  <label>Match on
+    <select name="scope">
+      <option value="address" {{ "selected" if q.scope == "address" }}>This sender's address</option>
+      <option value="domain" {{ "selected" if q.scope == "domain" }}>Anyone at the sender's domain</option>
+      <option value="subject" {{ "selected" if q.scope == "subject" }}>Same subject, any sender</option>
+    </select></label>
+  <label>Time range
+    <select name="hours">{% for v, l in ranges if v in ("24", "48", "168", "240") %}<option value="{{ v }}" {% if v == q.hours %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
+  <div class="full">
+    <label class="check"><input type="checkbox" name="others" value="1" {{ "checked" if q.others }}> Also check my other clients</label>
+    <label class="check"><input type="checkbox" name="others_trace" value="1" {{ "checked" if q.others_trace }}> Include their message trace (slower, about 20 seconds per client)</label>
+  </div>
+  <div class="full"><button>Search</button></div>
+</form>
+{% if error %}<p class="flash error">{{ error }}</p>{% endif %}
+{% if here %}
+<section class="card">
+  <h2>{{ tenant.name }}</h2>
+  {% for e in here.errors %}<p class="flash error">{{ e }}</p>{% endfor %}
+  {% set s = here.summary %}
+  <div class="tiles">
+    <div class="tile"><span class="n">{{ s.recipients }}</span> recipients</div>
+    <div class="tile"><span class="n">{{ s.in_mailbox }}</span> delivered{% if here.provider == "Check Point" %}, not pulled{% endif %}</div>
+    <div class="tile"><span class="n">{{ s.held }}</span> held by {{ here.provider or "email security" }}</div>
+    <div class="tile {{ 'bad' if s.clicked }}"><span class="n">{{ s.clicked }}</span> clicked a link</div>
+  </div>
+  {% if here.rows %}{{ rowtable(here) }}{% else %}<p class="muted">No copies found in this tenant.</p>{% endif %}
+  {% if here.rows and here.provider == "Check Point" %}<p class="small muted">To pull delivered copies out of mailboxes, open a message and use Quarantine in Email security.</p>{% endif %}
+</section>
+{% endif %}
+{% if searched_others %}
+<section class="card">
+  <h2>Other clients</h2>
+  {% for res in elsewhere %}
+    <h3>{{ res.tenant.name }} <span class="muted small">· {{ res.summary.recipients }} recipient{{ "s" if res.summary.recipients != 1 }}{% if res.summary.clicked %} · <strong class="error">{{ res.summary.clicked }} clicked</strong>{% endif %}</span></h3>
+    {% for e in res.errors %}<p class="flash error">{{ e }}</p>{% endfor %}
+    {% if res.rows %}{{ rowtable(res) }}{% endif %}
+  {% else %}
+    <p class="muted">No other client received it{% if not q.others_trace %} according to their email-security products (message trace wasn't searched){% endif %}.</p>
+  {% endfor %}
+</section>
+{% endif %}
+<p><a href="/tenants/{{ tenant.id }}/messages">Back to Messages</a></p>
+{% endblock %}
