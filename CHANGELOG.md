@@ -2,6 +2,12 @@
 
 The version shows next to "M365 Portal" in the header and at `/healthz`.
 
+## 0.32.0
+- Check Point tenants: the copy Exchange sends out to Check Point for scanning (trace says Delivered, to an outside
+  server) is labelled **Sent to Check Point** and folded into the returned copy, so results, outcome tags and "Who
+  else got it" counts show the real delivery. Uses data trace already returns, so searches aren't slower.
+  Proofpoint tenants are unchanged.
+
 ## 0.31.3
 - Loading message now says "Getting live data…" (not all of it comes from Microsoft anymore).
 

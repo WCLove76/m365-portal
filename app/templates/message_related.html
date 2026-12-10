@@ -10,7 +10,7 @@
         <td class="ell small" title="{{ r.recipient }}">{{ r.recipient }}</td>
         <td class="nowrap small">{{ r.received|localdt("%b %-d, %-I:%M %p") if r.received else "" }}</td>
         <td><div class="ell small"><a href="{{ r.link }}">{{ r.subject or "(no subject)" }}</a></div><div class="ell muted small">{{ r.sender }}</div></td>
-        <td class="small">{% if r.status %}<span class="pill {{ 'p-ok' if r.status == 'Delivered' else 'p-critical' if r.status == 'Failed' else 'p-medium' }}">{{ r.status }}</span>{% elif not res.traced %}<span class="muted">not searched</span>{% else %}<span class="muted">no trace</span>{% endif %}</td>
+        <td class="small">{% if r.status %}<span class="pill {{ 'p-ok' if r.status == 'Delivered' else 'p-critical' if r.status == 'Failed' else 'p-cleanup' if r.status == 'Sent to Check Point' else 'p-medium' }}">{{ r.status }}</span>{% elif not res.traced %}<span class="muted">not searched</span>{% else %}<span class="muted">no trace</span>{% endif %}</td>
         <td class="small">{% if r.verdict %}<span class="pill {{ 'p-critical' if r.verdict in ('phishing','malware') else 'p-ok' if r.verdict == 'clean' else 'p-high' }}">{{ r.verdict }}</span>{% if r.held %}<div class="muted">held</div>{% endif %}{% else %}<span class="muted">—</span>{% endif %}</td>
         <td class="small">{% if r.clicked %}<span class="pill p-critical">Clicked</span>{% endif %}</td>
       </tr>

@@ -30,6 +30,7 @@ STATUS_TEXT = {
     "Delivered": "delivered it",
     "FilteredAsSpam": "filtered it as spam (Junk folder or quarantine)",
     "Junk": "delivered it to the Junk Email folder",
+    "SentToCheckPoint": "sent it to Check Point for scanning",
     "Quarantined": "put it in Microsoft's quarantine",
     "Failed": "couldn't deliver it",
     "Pending": "is still trying to deliver it",
@@ -93,6 +94,37 @@ def _same(a: str, b: str) -> bool:
     return (a or "").strip().lower() == (b or "").strip().lower()
 
 
+def _is_hop_by_events(t: dict) -> bool:
+    ev = t.get("events") or []
+    return any((e.get("event") or "").lower() == "send external" for e in ev) and \
+        any("check point" in (e.get("detail") or "").lower() for e in ev)
+
+
+def mark_hops(trace: list[dict], stage: str, doms: set[str]) -> list[dict]:
+    """Check Point "Protect" (inline) sends each message out to Check Point and gets it back as a second message.
+    The outbound copy shows in trace as Delivered with an external ToIP. Mark it as a scan hop and point it at the
+    returned copy, using only fields trace already gives us. Only for Check Point tenants."""
+    if stage != "api":
+        return trace
+    for t in trace:
+        rcpt = (t.get("recipient") or "").lower()
+        if _is_hop_by_events(t):
+            t["hop"] = True
+        if not t.get("toIP") or rcpt.rsplit("@", 1)[-1] not in doms:
+            continue
+        tt = _dt(t.get("received"))
+        for o in trace:
+            if o is t or o.get("toIP") or (o.get("recipient") or "").lower() != rcpt:
+                continue
+            ot = _dt(o.get("received"))
+            if (_same(o.get("sender"), t.get("sender")) and _same(o.get("subject"), t.get("subject"))
+                    and tt and ot and abs(ot - tt) <= timedelta(minutes=15)):
+                t["hop"] = True
+                t["hop_key"] = norm_mid(o.get("messageId")) or f"t:{o.get('traceId')}"
+                break
+    return trace
+
+
 def join(trace: list[dict], prov: list[dict]) -> list[dict]:
     """Group trace rows (one per recipient) and email-security rows into messages."""
     msgs: dict[str, dict] = {}
@@ -100,8 +132,8 @@ def join(trace: list[dict], prov: list[dict]) -> list[dict]:
     def new(key, mid):
         return msgs.setdefault(key, {"key": key, "mid": mid, "trace": [], "prov": [], "clicks": []})
 
-    for t in trace:
-        k = norm_mid(t.get("messageId")) or f"t:{t.get('traceId')}"
+    for t in sorted(trace, key=lambda t: bool(t.get("hop_key"))):   # returned copies first, hops join them
+        k = t.get("hop_key") or norm_mid(t.get("messageId")) or f"t:{t.get('traceId')}"
         new(k, t.get("messageId") or "")["trace"].append(t)
     for p in prov:
         k = norm_mid(p.get("message_id"))
@@ -136,13 +168,18 @@ def _fill(m: dict):
     src = m["trace"][0] if m["trace"] else m["prov"][0]
     m["sender"] = src.get("sender") or src.get("from") or ""
     m["subject"] = src.get("subject") or ""
-    recips = [t["recipient"] for t in m["trace"]]
+    recips: list[str] = []
+    for t in m["trace"]:
+        if t["recipient"].lower() not in {x.lower() for x in recips}:
+            recips.append(t["recipient"])
     for p in m["prov"]:
         recips += [r for r in p.get("recipients") or [] if r.lower() not in {x.lower() for x in recips}]
     m["recipients"] = recips
     by_status: dict[str, list[str]] = {}
-    for t in m["trace"]:
-        st = t.get("status") or "Unknown"
+    real = [t for t in m["trace"] if not t.get("hop")]
+    m["hop_only"] = bool(m["trace"]) and not real
+    for t in (real or m["trace"]):
+        st = "SentToCheckPoint" if t.get("hop") else (t.get("status") or "Unknown")
         if st == "Delivered" and any("junk" in (e.get("detail") or "").lower() for e in t.get("events") or []):
             st = "Junk"
         by_status.setdefault(st, []).append(t["recipient"])
@@ -174,7 +211,7 @@ def explain(m: dict, name: str, stage: str, tenant_domains: set[str]) -> tuple[l
     p = m["p"]
     verdict = (p or {}).get("verdict") or ""
     flagged = verdict in THREATS
-    total = len(m["trace"])
+    total = len({t["recipient"].lower() for t in m["trace"]})
     inbound = (m["sender"].rsplit("@", 1)[-1].lower() not in tenant_domains) if m["sender"] else True
 
     if p and stage == "gateway":
@@ -191,8 +228,13 @@ def explain(m: dict, name: str, stage: str, tenant_domains: set[str]) -> tuple[l
         lines.append(f"{name} didn't report a threat on it (its API only reports messages it flagged).")
 
     for status, addrs in sorted(m["by_status"].items(), key=lambda kv: kv[0] != "Delivered"):
+        if m.get("hop_only"):
+            break
         what = STATUS_TEXT.get(status, f"marked it {status}")
         lines.append(f"Exchange {what} for {_who(addrs, total)}.")
+    if m.get("hop_only"):
+        lines.append("This copy is Check Point's scan step: Exchange sent it out to Check Point, which returns it as "
+                     "a new message. The returned copy shows the real result; search by sender or subject to see it.")
     if not m["trace"]:
         if p and stage == "gateway" and not p.get("quarantined"):
             lines.append("Exchange has no record of it in this time range. Trace data can lag by a few minutes; "
@@ -242,6 +284,8 @@ def explain(m: dict, name: str, stage: str, tenant_domains: set[str]) -> tuple[l
         tag = ("In progress", "p-cleanup")
     elif not m["trace"]:
         tag = (f"Only in {name}", "p-cleanup")
+    elif "SentToCheckPoint" in st:
+        tag = ("Sent to Check Point", "p-cleanup")
     else:
         tag = (", ".join(sorted(st)), "p-cleanup")
     return lines, tag
@@ -328,9 +372,9 @@ async def search_page(request: Request, pk: int, sender: str = "", recipient: st
     if isinstance(clicks, Exception):
         clicks = []
     pr = [p for p in pr if (p.get("received") or "") >= start.isoformat()[:19]]
-    msgs = join(tr, pr)
-    attach_clicks(msgs, clicks or [])
     doms, stage = _domains(tenant), getattr(mod, "STAGE", "") if mod else ""
+    msgs = join(mark_hops(tr, stage, doms), pr)
+    attach_clicks(msgs, clicks or [])
     for m in msgs:
         m["lines"], m["tag"] = explain(m, name, stage, doms)
         m["link"] = _link(pk, m, hours)
@@ -392,7 +436,7 @@ async def view_page(request: Request, pk: int, mid: str = "", eid: str = "", rec
                 q["recipient"] = recipient.strip()[:300]
             return RedirectResponse(f"/tenants/{pk}/messages?" + urlencode(q), status_code=303)
         errors.append("This message has no Message-ID to look up.")
-    msgs = join(trace, prov)
+    msgs = join(mark_hops(trace, stage, _domains(tenant)), prov)
     m = msgs[0] if msgs else None
     if m and len(msgs) > 1:   # the same Message-ID always joins; anything else is a separate copy
         for extra in msgs[1:]:
@@ -435,11 +479,16 @@ def build_timeline(m: dict, name: str) -> list[dict]:
                 low = (ev + " " + (e.get("detail") or "")).lower()
                 cls = "p-critical" if "fail" in low else "p-high" if ("spam" in low or "quarantin" in low or "junk" in low) \
                     else "p-ok" if "deliver" in low else ""
+                detail = e.get("detail") or e.get("action") or ""
+                if t.get("hop") and ev.lower() == "send external":
+                    ev, cls = "Sent to Check Point", "p-cleanup"
+                    detail = "Check Point's scan step (the message comes back as a new copy). " + detail
                 out.append({"at": e.get("date"), "source": "Exchange", "who": t["recipient"], "what": ev,
-                            "detail": e.get("detail") or e.get("action") or "", "cls": cls})
+                            "detail": detail, "cls": cls})
         else:
             out.append({"at": t.get("received"), "source": "Exchange", "who": t["recipient"],
-                        "what": t.get("status") or "", "detail": "", "cls": "", "trace": t})
+                        "what": "Sent to Check Point" if t.get("hop") else t.get("status") or "", "detail": "",
+                        "cls": "p-cleanup" if t.get("hop") else "", "trace": t})
     for c in m["clicks"]:
         ok = c.get("state") == "permitted" or c.get("type") == "malicious_url_click"
         out.append({"at": c.get("created"), "source": name, "who": c.get("mailbox") or "",
@@ -478,15 +527,17 @@ async def _search_tenant(tenant: dict, *, sender: str, subject: str, hours: int,
             errors.append(f"{label}: {res}" if isinstance(res, (exo.ExoError, ProviderError)) else f"{label} failed.")
     tr = [] if isinstance(tr, Exception) else tr
     pr = [] if isinstance(pr, Exception) else [p for p in pr if (p.get("received") or "") >= start.isoformat()[:19]]
-    msgs = join(tr, pr)
-    attach_clicks(msgs, [] if isinstance(clicks, Exception) else clicks or [])
     stage = getattr(mod, "STAGE", "") if mod else ""
     doms = _domains(tenant)
+    msgs = join(mark_hops(tr, stage, doms), pr)
+    attach_clicks(msgs, [] if isinstance(clicks, Exception) else clicks or [])
     rows = []
     for m in msgs:
         m["lines"], m["tag"] = explain(m, name, stage, doms)
         m["link"] = _link(tenant["id"], m, str(hours))
-        status_of = {t["recipient"].lower(): t.get("status") or "" for t in m["trace"]}
+        status_of: dict[str, str] = {}
+        for t in sorted(m["trace"], key=lambda t: not t.get("hop")):   # hops first, real rows overwrite them
+            status_of[t["recipient"].lower()] = "Sent to Check Point" if t.get("hop") else t.get("status") or ""
         clicked = {(c.get("mailbox") or "").lower() for c in m["clicks"]
                    if c.get("state") == "permitted" or c.get("type") == "malicious_url_click"}
         for r in m["recipients"]:

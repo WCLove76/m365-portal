@@ -16,6 +16,10 @@ you can open it in Email security, release it in the product's console, or list 
 
 On the **Email security** tab, every message and event has a **Trace** link that opens the same timeline.
 
+**Check Point clients:** Check Point's inline "Protect" step sends each message out to Check Point and gets it back
+as a second copy. Message trace shows the outbound copy as "Delivered" to an outside server; the portal labels it
+**Sent to Check Point** and shows the returned copy's real result instead. (Proofpoint clients aren't affected.)
+
 **Who else got it** (button on the timeline and on Email security messages): every copy from the same sender
 address, anyone at the sender's domain, or the same subject from any sender, with each recipient's Exchange status,
 whether the email-security product held it, and who clicked a link. Tick **Also check my other clients** to search
