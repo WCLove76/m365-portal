@@ -342,7 +342,8 @@ async def search_page(request: Request, pk: int, sender: str = "", recipient: st
 
 @router.get("/messages/view")
 async def view_page(request: Request, pk: int, mid: str = "", eid: str = "", recipient: str = "",
-                    hours: str = "240", user=Depends(auth.current_user)):
+                    hours: str = "240", sender: str = "", subject: str = "", at: str = "",
+                    user=Depends(auth.current_user)):
     tenant = connected_tenant(pk, user)
     cfg, mod = _provider(pk)
     name = getattr(mod, "NAME", "") if mod else ""
@@ -377,6 +378,19 @@ async def view_page(request: Request, pk: int, mid: str = "", eid: str = "", rec
         except exo.ExoError as e:
             errors.append(f"Message trace: {e}")
     elif not prov:
+        if sender.strip() or subject.strip():
+            # the product couldn't return the message by its id (or it has no Message-ID): search for it instead
+            from urllib.parse import urlencode
+            from .web import flash
+            when = _dt(at)
+            age_h = (datetime.now(timezone.utc) - when).total_seconds() / 3600 if when else 240
+            rng = next((v for v, _ in RANGES if int(v) >= age_h + 1), "240")
+            flash(request, f"{name or 'The email-security product'} couldn't open that message directly, "
+                           "so here's a search by sender and subject instead.")
+            q = {"run": "1", "hours": rng, "sender": sender.strip()[:300], "subject": subject.strip()[:300]}
+            if recipient.strip():
+                q["recipient"] = recipient.strip()[:300]
+            return RedirectResponse(f"/tenants/{pk}/messages?" + urlencode(q), status_code=303)
         errors.append("This message has no Message-ID to look up.")
     msgs = join(trace, prov)
     m = msgs[0] if msgs else None

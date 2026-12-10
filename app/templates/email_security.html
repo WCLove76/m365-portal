@@ -78,7 +78,7 @@
         <td title="{{ e.description }}"><div class="{{ 'ell' if has_subject else '' }}">{% if e.entity_id and e.entity_id.strip("0") %}<a href="{{ esbase }}/email/{{ e.entity_id }}">{{ label }}</a>{% else %}{{ label }}{% endif %}</div>
           {% if e.subject %}<div class="ell muted small">{{ e.what }}</div>{% endif %}</td>
         {% if has_mailbox %}<td class="ell small" title="{{ e.mailbox }}">{% if e.mailbox %}<a href="{{ esbase }}?{{ tq }}f=1&mailbox={{ e.mailbox|urlencode }}">{{ e.mailbox }}</a>{% endif %}</td>{% endif %}
-        <td class="small">{{ e.state|capitalize }}{% if e.entity_id and e.entity_id.strip("0") %}<br><a class="small" href="/tenants/{{ tenant.id }}/messages/view?eid={{ e.entity_id|urlencode }}" title="Follow this message through Exchange">Trace</a>{% endif %}</td>
+        <td class="small">{{ e.state|capitalize }}{% if e.entity_id and e.entity_id.strip("0") %}<br><a class="small" href="/tenants/{{ tenant.id }}/messages/view?eid={{ e.entity_id|urlencode }}&amp;sender={{ (e.sender or '')|urlencode }}&amp;subject={{ (e.subject or '')|urlencode }}&amp;recipient={{ (e.mailbox if '@' in (e.mailbox or '') else '')|urlencode }}&amp;at={{ (e.created or '')|urlencode }}" title="Follow this message through Exchange">Trace</a>{% endif %}</td>
       </tr>
     {% endfor %}
     </tbody>

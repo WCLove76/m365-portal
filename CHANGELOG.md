@@ -2,6 +2,10 @@
 
 The version shows next to "M365 Portal" in the header and at `/healthz`.
 
+## 0.31.1
+- Trace from Email security: when Check Point can't return a message by its id (404), the portal searches Messages by
+  that event's sender, subject and mailbox instead of stopping with an error.
+
 ## 0.31.0
 - **Cases**: save message timelines and "Who else got it" results to a case (as they were when saved), add notes,
   close / reopen; admins can delete. Client-facing fields (What happened, What we did, Recommendations) and notes you
