@@ -54,7 +54,7 @@
     </div>
     {% endif %}
   </header>
-  <div id="loading" hidden><div class="bar"></div><div class="pill"><span class="spinner"></span> Getting live data from Microsoft…</div></div>
+  <div id="loading" hidden><div class="bar"></div><div class="pill"><span class="spinner"></span> Getting live data…</div></div>
   <main>
     {% for f in flashes or [] %}<p class="flash {{ f.kind }}">{{ f.text }}</p>{% endfor %}
     {% block content %}{% endblock %}

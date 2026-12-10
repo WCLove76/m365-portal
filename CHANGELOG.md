@@ -2,6 +2,9 @@
 
 The version shows next to "M365 Portal" in the header and at `/healthz`.
 
+## 0.31.3
+- Loading message now says "Getting live data…" (not all of it comes from Microsoft anymore).
+
 ## 0.31.2
 - Check Point messages that its search can't find (404) are tried through Check Point's second lookup; if that fails
   too, the message page says Check Point no longer has it and offers **Search Messages for it instead**.
