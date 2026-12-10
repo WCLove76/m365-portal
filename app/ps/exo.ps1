@@ -25,6 +25,7 @@ try {
     $commands = switch ($req.action) {
         'messageTrace'       { @('Get-MessageTraceV2') }
         'messageTraceDetail' { @('Get-MessageTraceDetailV2') }
+        'messageTimeline'    { @('Get-MessageTraceV2', 'Get-MessageTraceDetailV2') }
         'getMailbox'         { @('Get-Mailbox', 'Get-MailboxStatistics', 'Get-MailboxPermission', 'Get-RecipientPermission',
                                  'Get-MailboxAutoReplyConfiguration', 'Get-MailboxFolderStatistics', 'Get-MailboxFolderPermission') }
         'setAutoReply'       { @('Set-MailboxAutoReplyConfiguration') }
@@ -65,18 +66,49 @@ try {
             if ($a.recipient) { $p.RecipientAddress = $a.recipient }
             if ($a.status)    { $p.Status = $a.status }
             if ($a.subject)   { $p.Subject = $a.subject; $p.SubjectFilterType = 'Contains' }
+            if ($a.messageId) { $p.MessageId = $a.messageId }
             $rows = @(Get-MessageTraceV2 @p | Select-Object `
                 @{n='received';e={$_.Received.ToUniversalTime().ToString('o')}},
                 @{n='sender';e={$_.SenderAddress}}, @{n='recipient';e={$_.RecipientAddress}},
                 @{n='subject';e={$_.Subject}}, @{n='status';e={"$($_.Status)"}},
                 @{n='traceId';e={"$($_.MessageTraceId)"}}, @{n='size';e={$_.Size}},
-                @{n='fromIP';e={$_.FromIP}})
+                @{n='fromIP';e={$_.FromIP}}, @{n='toIP';e={$_.ToIP}},
+                @{n='messageId';e={"$($_.MessageId)"}})
             Out-Result @{ ok = $true; data = $rows }
         }
         'messageTraceDetail' {
             $rows = @(Get-MessageTraceDetailV2 -MessageTraceId $a.traceId -RecipientAddress $a.recipient |
                 Select-Object @{n='date';e={$_.Date.ToUniversalTime().ToString('o')}},
                     @{n='event';e={$_.Event}}, @{n='action';e={$_.Action}}, @{n='detail';e={$_.Detail}})
+            Out-Result @{ ok = $true; data = $rows }
+        }
+        'messageTimeline' {
+            # one message (by Internet Message-ID): every recipient's trace row plus the detail events of the first few
+            $p = @{
+                StartDate  = [datetime]::Parse($a.start).ToUniversalTime()
+                EndDate    = [datetime]::Parse($a.end).ToUniversalTime()
+                MessageId  = $a.messageId
+                ResultSize = 1000
+            }
+            $trace = @(Get-MessageTraceV2 @p)
+            $max = [int]($a.maxDetail ?? 5)
+            $rows = @()
+            $i = 0
+            foreach ($t in $trace) {
+                $events = @()
+                if ($i -lt $max -or ($a.recipient -and "$($t.RecipientAddress)" -eq $a.recipient)) {
+                    $events = @(Get-MessageTraceDetailV2 -MessageTraceId $t.MessageTraceId -RecipientAddress $t.RecipientAddress |
+                        Select-Object @{n='date';e={$_.Date.ToUniversalTime().ToString('o')}},
+                            @{n='event';e={$_.Event}}, @{n='action';e={$_.Action}}, @{n='detail';e={$_.Detail}})
+                    $i++
+                }
+                $rows += @{
+                    received = $t.Received.ToUniversalTime().ToString('o'); sender = "$($t.SenderAddress)"
+                    recipient = "$($t.RecipientAddress)"; subject = "$($t.Subject)"; status = "$($t.Status)"
+                    traceId = "$($t.MessageTraceId)"; size = $t.Size; fromIP = "$($t.FromIP)"; toIP = "$($t.ToIP)"
+                    messageId = "$($t.MessageId)"; events = $events; detailed = ($events.Count -gt 0)
+                }
+            }
             Out-Result @{ ok = $true; data = $rows }
         }
         'getMailbox' {

@@ -11,6 +11,7 @@
       <td>{% set v = m.verdict %}<span class="pill {{ 'p-critical' if v in ('phishing','malware') else 'p-high' if 'suspected' in v or v == 'dlp' else 'p-medium' if v == 'spam' else 'p-ok' if v == 'clean' else 'p-cleanup' }}">{{ v }}</span></td>
       <td class="small">{% if m.restored %}Released{% elif m.restore_requested and not m.restore_declined %}<strong>User asked to release</strong>{% elif m.restore_declined %}Request declined{% elif m.quarantined %}Quarantined{% else %}Delivered{% endif %}</td>
       <td class="actions nowrap">
+        <a class="button btn-sm secondary" href="/tenants/{{ tenant.id }}/messages/view?eid={{ m.id|urlencode }}" title="Follow this message through Exchange">Trace</a>
         {% if "release" not in esi.caps %}
           {% if m.quarantined and esi.console %}<a class="button btn-sm secondary" href="{{ esi.console }}" target="_blank" rel="noopener" title="{{ esi.name }}'s API can't release mail">Release in {{ esi.name }}</a>{% endif %}
         {% elif m.quarantined and not m.restored %}

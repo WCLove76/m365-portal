@@ -1,8 +1,27 @@
-# Mailboxes and message trace
+# Mailboxes and messages
 <!-- group: Everyday tasks -->
-## Message trace
-Tenant → **Message trace**. Search by sender, recipient, subject and time range (up to 10 days back) to answer
-"did my email arrive?". Click a message to see each step (received, delivered, quarantined, failed) and why.
+## Messages (what happened to an email)
+Tenant → **Messages**. Search by sender, recipient, subject or Message-ID (from the message headers), up to 10 days
+back. The portal searches Exchange message trace and the tenant's email-security product (Proofpoint or Check Point)
+at the same time and joins the results on the Message-ID, so each email shows once with:
+
+- **What happened**, in plain English: for example "Proofpoint quarantined it as phishing, so it never reached
+  Microsoft 365" or "Exchange delivered it to the Junk Email folder for amy@…".
+- **Outcome** tag: Link clicked, Held by Proofpoint / Check Point, Failed, Microsoft quarantine, Junk / spam,
+  Flagged but delivered, Delivered.
+
+Click a subject to open its **timeline**: the email-security scan, each Exchange step (received, spam filter, transport
+rules, delivered or failed) for the first 5 recipients, link clicks and release requests, in time order. From there
+you can open it in Email security, release it in the product's console, or list other mail from the same sender.
+
+On the **Email security** tab, every message and event has a **Trace** link that opens the same timeline.
+
+**Nothing found?** Neither Exchange nor the product saw it. Usually it was never sent (ask for the bounce message),
+Proofpoint refused it at the door (blocked senders and rejected connections only show in the Proofpoint console log
+search), it's older than the time range, or it's only minutes old (trace lags a little).
+
+**Limits:** Proofpoint's API only reports mail it flagged, so clean mail shows from Exchange alone. The portal keeps
+30 days of Proofpoint threats; message trace covers 10 days.
 
 ## On a user's Mailbox section
 - **Mailbox permissions**: give Full Access (with "Show in their Outlook automatically"), Send As or Send on Behalf, and remove them.

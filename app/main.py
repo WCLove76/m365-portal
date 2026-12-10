@@ -12,7 +12,7 @@ import re
 
 from . import alerts, auth, baseline, bulk, cache, db, onedrive, digest, domains, exchange, investigate, offboard, overview, pax8, security, sharing, users
 from . import help as helpdocs
-from . import backup, client_report, emailsec, reports
+from . import backup, client_report, emailsec, reports, research
 from .hardening import HardeningMiddleware
 from .config import get_settings
 from .credentials import certificate_expiry, key_file_warning
@@ -35,6 +35,7 @@ app.mount("/static", StaticFiles(directory=BASE / "static"), name="static")
 app.include_router(bulk.router)
 app.include_router(users.router)
 app.include_router(exchange.router)
+app.include_router(research.router)
 app.include_router(security.router)
 app.include_router(offboard.router)
 app.include_router(investigate.router)

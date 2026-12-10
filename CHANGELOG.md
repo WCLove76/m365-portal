@@ -2,6 +2,16 @@
 
 The version shows next to "M365 Portal" in the header and at `/healthz`.
 
+## 0.30.0
+- **Messages** tab (replaces Message trace): one search across Exchange message trace and Proofpoint / Check Point,
+  joined on the Message-ID, with a plain-English "what happened" line and an outcome tag per email. Search by
+  Message-ID too.
+- Per-message **timeline**: the email-security scan, Exchange's steps for each recipient (one PowerShell session),
+  link clicks and release requests in time order; Junk Email folder deliveries are called out.
+- "Nothing found" explains the usual reasons (never sent, refused at Proofpoint's door, outside the range).
+- **Trace** links on Email security events, search results and message pages open the timeline.
+- Old /message-trace links redirect to /messages.
+
 ## 0.29.6
 - Licenses use the same tile layout as the group picker (user page, New user, New user defaults); selected tiles are highlighted, availability under the name.
 

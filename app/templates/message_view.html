@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}{{ m.subject if m else "Message" }} · {{ tenant.name }}{% endblock %}
+{% block content %}
+{% include "_tenant_nav.html" %}
+{% for e in errors %}<p class="flash error">{{ e }}</p>{% endfor %}
+{% if m %}
+<h1>{{ m.subject or "(no subject)" }} <span class="pill {{ m.tag[1] }}">{{ m.tag[0] }}</span></h1>
+<p class="muted">From {{ m.sender }} · {{ m.received|localdt("%b %-d, %Y %-I:%M %p") if m.received else "" }} · {{ m.recipients|length }} recipient{{ "s" if m.recipients|length != 1 }}</p>
+<section class="card">
+  <h2>What happened</h2>
+  {% if m.lines %}<ul>{% for l in m.lines %}<li>{{ l }}</li>{% endfor %}</ul>{% else %}<p class="muted">No details yet.</p>{% endif %}
+  <p class="small">
+    {% if m.eid %}<a class="button btn-sm secondary" href="/tenants/{{ tenant.id }}/email-security/email/{{ m.eid|urlencode }}">Open in Email security</a>{% endif %}
+    {% if m.p and m.p.quarantined and console %}<a class="button btn-sm secondary" href="{{ console }}" target="_blank" rel="noopener">Release in {{ provider }}</a>{% endif %}
+    <a class="button btn-sm secondary" href="/tenants/{{ tenant.id }}/messages?run=1&amp;hours=240&amp;sender={{ m.sender|urlencode }}">Other mail from this sender</a>
+  </p>
+  {% if m.mid %}<p class="small muted">Message-ID: <span class="mono">{{ m.mid }}</span> <button type="button" class="btn-sm secondary" data-copy="{{ m.mid }}">Copy</button></p>{% endif %}
+</section>
+<section class="card">
+  <h2>Timeline</h2>
+  <table class="es timeline">
+    <colgroup><col style="width:150px"><col style="width:110px"><col style="width:20%"><col style="width:22%"><col></colgroup>
+    <thead><tr><th>When</th><th>Where</th><th>Recipient</th><th>Event</th><th>Detail</th></tr></thead>
+    <tbody>
+    {% for t in timeline %}
+      <tr>
+        <td class="nowrap small">{{ t.at|localdt("%b %-d, %-I:%M:%S %p") if t.at else "" }}</td>
+        <td class="small">{{ t.source }}</td>
+        <td class="ell small" title="{{ t.who }}">{{ t.who }}</td>
+        <td>{% if t.cls %}<span class="pill {{ t.cls }}">{{ t.what }}</span>{% else %}<span class="small">{{ t.what }}</span>{% endif %}
+          {% if t.trace %}<div class="small"><a href="/tenants/{{ tenant.id }}/message-trace/detail?traceId={{ t.trace.traceId|urlencode }}&amp;recipient={{ t.who|urlencode }}&amp;sender={{ m.sender|urlencode }}&amp;subject={{ (m.subject or '')|urlencode }}">Load Exchange steps</a></div>{% endif %}</td>
+        <td class="small">{{ t.detail }}</td>
+      </tr>
+    {% else %}
+      <tr><td colspan="5" class="muted">No events found.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <p class="small muted">Exchange steps are loaded for the first 5 recipients. Message trace keeps 10 days{% if stage == "gateway" %}; the portal keeps 30 days of {{ provider }} threats{% endif %}.</p>
+</section>
+{% elif not errors %}
+<p class="muted">Message not found.</p>
+{% endif %}
+<p><a href="/tenants/{{ tenant.id }}/messages">Back to Messages</a></p>
+{% endblock %}

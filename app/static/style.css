@@ -314,3 +314,7 @@ table.es.events { table-layout:fixed; width:100%; }
 table.es.events td { vertical-align:middle; padding-top:7px; padding-bottom:7px; }
 table.es.events tbody tr:hover { background:#f8fafc; }
 .ell { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+/* Messages (research) */
+main:has(table.es.msgs), main:has(table.es.timeline) { max-width:1440px; }
+table.es.msgs, table.es.timeline { table-layout:fixed; width:100%; }
+table.es.msgs td, table.es.timeline td { vertical-align:top; }

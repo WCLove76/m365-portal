@@ -19,27 +19,6 @@ SHARED_LIMIT_BYTES = 50 * 1024**3  # shared mailboxes over 50 GB need a license
 
 # ---------- message trace ----------
 
-@router.get("/message-trace")
-async def message_trace(request: Request, pk: int, sender: str = "", recipient: str = "", subject: str = "",
-                        status: str = "", hours: str = "48", run: str = "", user=Depends(auth.current_user)):
-    tenant = connected_tenant(pk, user)
-    ctx = dict(tenant=tenant, sender=sender, recipient=recipient, subject=subject, status=status,
-               hours=hours, ranges=RANGES, statuses=STATUSES, rows=None, error=None)
-    if run:
-        end = datetime.now(timezone.utc)
-        start = end - timedelta(hours=min(int(hours or 48), 240))
-        try:
-            rows = await exo.run(tenant["tenant_id"], "messageTrace", start=start.isoformat(), end=end.isoformat(),
-                                 sender=sender.strip(), recipient=recipient.strip(), subject=subject.strip(),
-                                 status=status, resultSize=1000)
-            ctx["rows"] = sorted(rows or [], key=lambda r: r["received"], reverse=True)
-            db.audit(user["upn"], "exchange.message_trace", "ok", tenant=tenant["domain"],
-                     detail=f"sender={sender} recipient={recipient} subject={subject} hours={hours}")
-        except exo.ExoError as e:
-            ctx["error"] = str(e)
-    return render(request, "message_trace.html", **ctx)
-
-
 @router.get("/message-trace/detail")
 async def message_trace_detail(request: Request, pk: int, traceId: str, recipient: str, sender: str = "",
                                subject: str = "", user=Depends(auth.current_user)):

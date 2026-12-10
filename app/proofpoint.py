@@ -20,6 +20,7 @@ from . import db
 from .emailsec_base import ProviderError
 
 NAME = "Proofpoint"
+STAGE = "gateway"   # filters mail before it reaches Microsoft 365 (MX points at Proofpoint)
 SIEM = {"us": "https://us-siem.proofpointessentials.com", "eu": "https://eu-siem.proofpointessentials.com"}
 FIELDS = [
     {"name": "org_domain", "label": "Org domain", "kind": "text", "required": True, "placeholder": "client.com"},
@@ -166,7 +167,7 @@ def _event_from_click(rec: dict, permitted: bool) -> dict:
             "severity": sev, "severity_label": SEVERITY.get(sev, ""), "state": "permitted" if permitted else "blocked",
             "description": f"{what}: {url[:200]}", "what": f"{what} · {(rec.get('classification') or '').lower()}",
             "mailbox": rec.get("recipient") or "", "sender": rec.get("sender") or "", "subject": url[:300],
-            "entity_id": None, "serious": permitted}
+            "entity_id": None, "serious": permitted, "message_id": rec.get("messageID") or ""}
 
 
 def _store_key(pk) -> str:
@@ -343,7 +344,7 @@ async def events(cfg: dict, days: int = 30, pages: int = 5) -> list[dict]:
 
 
 async def search(cfg: dict, *, days: int = 7, sender: str = "", recipient: str = "", subject: str = "",
-                 show: str = "threats", pages: int = 2) -> list[dict]:
+                 show: str = "threats", pages: int = 2, message_id: str = "") -> list[dict]:
     if show == "restore":
         return []
     st = await sync(cfg)
@@ -357,6 +358,9 @@ async def search(cfg: dict, *, days: int = 7, sender: str = "", recipient: str =
         rows = [m for m in rows if any(recipient.lower() in r.lower() for r in m["recipients"])]
     if subject:
         rows = [m for m in rows if subject.lower() in m["subject"].lower()]
+    if message_id:
+        want = message_id.strip().strip("<>").lower()
+        rows = [m for m in rows if (m.get("message_id") or "").strip().strip("<>").lower() == want]
     return sorted(rows, key=lambda m: m["received"] or "", reverse=True)
 
 

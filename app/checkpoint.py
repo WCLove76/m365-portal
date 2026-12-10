@@ -35,6 +35,7 @@ HELP = ("In this client's Infinity Portal open <strong>Settings → API Keys →
         "the portal's address (us.portal.checkpoint.com = United States).")
 CAPS = {"release", "quarantine", "decline", "restore_requests", "search_all", "lists", "message_page"}
 NAME = "Check Point"
+STAGE = "api"   # scans mail inside Microsoft 365, after Exchange accepts it
 SAAS = "office365_emails"
 ENTITY_TYPE = "office365_emails_email"
 SEVERITY = {5: "Critical", 4: "High", 3: "Medium", 2: "Low", 1: "Very low"}
@@ -235,7 +236,7 @@ async def events(cfg: dict, days: int = 30, pages: int = 5) -> list[dict]:
 
 
 async def search(cfg: dict, *, days: int = 7, sender: str = "", recipient: str = "", subject: str = "",
-                 show: str = "threats", pages: int = 2) -> list[dict]:
+                 show: str = "threats", pages: int = 2, message_id: str = "") -> list[dict]:
     """show: threats (anything not clean), quarantined, restore (restore requests), all."""
     now = datetime.now(timezone.utc)
     req: dict = {"entityFilter": {"saas": SAAS, "startDate": _iso(now - timedelta(days=days)), "endDate": _iso(now)}}
@@ -246,6 +247,8 @@ async def search(cfg: dict, *, days: int = 7, sender: str = "", recipient: str =
         ext.append({"saasAttrName": "entityPayload.recipients", "saasAttrOp": "contains", "saasAttrValue": recipient})
     if subject:
         ext.append({"saasAttrName": "entityPayload.subject", "saasAttrOp": "contains", "saasAttrValue": subject})
+    if message_id:
+        ext.append({"saasAttrName": "entityPayload.internetMessageId", "saasAttrOp": "is", "saasAttrValue": message_id})
     if show == "restore":
         ext.append({"saasAttrName": "entityPayload.isRestoreRequested", "saasAttrOp": "is", "saasAttrValue": "true"})
     if ext:

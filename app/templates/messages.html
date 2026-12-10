@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Messages · {{ tenant.name }}{% endblock %}
+{% block content %}
+{% include "_tenant_nav.html" %}
+<h1>Messages</h1>
+<p class="muted">Searches Exchange message trace{% if provider %} and {{ provider }}{% endif %} together and explains what happened to each message.</p>
+<form method="get" class="card grid" data-busy="Searching… (can take 20–30 seconds)">
+  <input type="hidden" name="run" value="1">
+  <label>Sender <input name="sender" value="{{ q.sender }}" placeholder="someone@example.com"></label>
+  <label>Recipient <input name="recipient" value="{{ q.recipient }}" placeholder="user@{{ tenant.domain }}"></label>
+  <label>Subject contains <input name="subject" value="{{ q.subject }}"></label>
+  <label>Message-ID <input name="mid" value="{{ q.mid }}" placeholder="&lt;…@…&gt; from the headers"></label>
+  <label>Time range
+    <select name="hours">{% for v, l in ranges %}<option value="{{ v }}" {% if v == q.hours %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
+  <label>Exchange status
+    <select name="status">{% for s in statuses %}<option value="{{ s }}" {% if s == q.status %}selected{% endif %}>{{ s or "Any" }}</option>{% endfor %}</select></label>
+  <div class="full"><button>Search</button> <span class="muted">Up to 1,000 trace results. Wildcards like *@example.com work in sender and recipient.</span></div>
+</form>
+{% for e in errors %}<p class="flash error">{{ e }}</p>{% endfor %}
+{% if msgs is not none %}
+<section class="card">
+  {% if msgs %}
+  <p class="muted">{{ msgs|length }} message{{ "s" if msgs|length != 1 }} · {{ trace_n }} trace row{{ "s" if trace_n != 1 }}{% if provider %} · {{ prov_n }} from {{ provider }}{% endif %}{% if trace_n >= 1000 %} (trace limit reached, narrow the search){% endif %}</p>
+  <table class="es msgs">
+    <colgroup><col style="width:118px"><col style="width:20%"><col><col style="width:17%"><col style="width:150px"></colgroup>
+    <thead><tr><th>Received</th><th>Sender</th><th>Subject and what happened</th><th>Recipients</th><th>Outcome</th></tr></thead>
+    <tbody>
+    {% for m in msgs %}
+      <tr>
+        <td class="nowrap small">{{ m.received|localdt("%b %-d, %-I:%M %p") if m.received else "" }}</td>
+        <td class="ell small" title="{{ m.sender }}">{{ m.sender }}</td>
+        <td><div class="ell"><a href="{{ m.link }}">{{ m.subject or "(no subject)" }}</a></div>
+          {% if m.lines %}<div class="muted small">{{ m.lines|join(" ") }}</div>{% endif %}</td>
+        <td class="small" title="{{ m.recipients|join(', ') }}"><div class="ell">{{ m.recipients[:2]|join(", ") }}</div>{% if m.recipients|length > 2 %}<span class="muted">+{{ m.recipients|length - 2 }} more</span>{% endif %}</td>
+        <td><span class="pill {{ m.tag[1] }}">{{ m.tag[0] }}</span>
+          {% if m.p %}<div class="small muted">{{ provider }}: {{ m.p.verdict }}</div>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <h3>Nothing found</h3>
+  <p>Neither Exchange{% if provider %} nor {{ provider }}{% endif %} has a message matching this search in the time range. That usually means one of these:</p>
+  <ul>
+    <li><strong>It was never sent to us.</strong> Ask the sender for the bounce message (NDR) or their sent-item time, and check the address they used.</li>
+    {% if stage == "gateway" %}<li><strong>{{ provider }} turned it away at the door.</strong> Blocked senders and mail rejected during delivery don't appear in its threat API. Check the log search in the {{ provider }} console.</li>{% endif %}
+    <li><strong>It's older than the time range,</strong> or the search is too narrow. Try a wider range, or search by sender only.</li>
+    <li><strong>It's very recent.</strong> Message trace can lag a few minutes behind.</li>
+  </ul>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}
