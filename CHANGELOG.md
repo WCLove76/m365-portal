@@ -2,6 +2,10 @@
 
 The version shows next to "M365 Portal" in the header and at `/healthz`.
 
+## 0.31.2
+- Check Point messages that its search can't find (404) are tried through Check Point's second lookup; if that fails
+  too, the message page says Check Point no longer has it and offers **Search Messages for it instead**.
+
 ## 0.31.1
 - Trace from Email security: when Check Point can't return a message by its id (404), the portal searches Messages by
   that event's sender, subject and mailbox instead of stopping with an error.

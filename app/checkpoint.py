@@ -274,8 +274,19 @@ async def search(cfg: dict, *, days: int = 7, sender: str = "", recipient: str =
 
 
 async def get_email(cfg: dict, entity_id: str) -> dict | None:
-    data = await call(cfg, "GET", f"search/entity/{entity_id}")
+    try:
+        data = await call(cfg, "GET", f"search/entity/{entity_id}")
+    except ProviderError as e:
+        if " 404 " not in f"{e} ":
+            raise
+        # some events point at an entity the search index no longer holds; the SOAR endpoint sometimes still has it
+        try:
+            data = await call(cfg, "GET", f"soar/entity/{entity_id}")
+        except ProviderError:
+            raise ProviderError("Check Point no longer has this message (it may have been deleted, or it's past "
+                                "Check Point's retention).")
     rows = data.get("responseData") or []
+    rows = [r for r in rows if isinstance(r, dict) and (r.get("entityPayload") or r.get("entityInfo"))]
     return email(rows[0]) if rows else None
 
 

@@ -171,7 +171,8 @@ async def search_page(request: Request, pk: int, sender: str = "", recipient: st
 
 
 @router.get("/email-security/email/{eid}")
-async def email_page(request: Request, pk: int, eid: str, user=Depends(auth.current_user)):
+async def email_page(request: Request, pk: int, eid: str, sender: str = "", subject: str = "", at: str = "",
+                     mailbox: str = "", user=Depends(auth.current_user)):
     tenant = connected_tenant(pk, user)
     cfg = _need(pk)
     m, error = None, None
@@ -181,7 +182,14 @@ async def email_page(request: Request, pk: int, eid: str, user=Depends(auth.curr
         error = str(e)
     if not m and not error:
         error = "Message not found."
-    return render(request, "email_security_email.html", tenant=tenant, m=m, error=error, dangerous=DANGEROUS)
+    fallback = None
+    if not m and (sender.strip() or subject.strip()):
+        from urllib.parse import urlencode
+        fallback = f"/tenants/{pk}/messages/view?" + urlencode(
+            {"eid": eid, "sender": sender[:300], "subject": subject[:300], "at": at[:40],
+             "recipient": mailbox[:300] if "@" in mailbox else ""})
+    return render(request, "email_security_email.html", tenant=tenant, m=m, error=error, dangerous=DANGEROUS,
+                  fallback=fallback)
 
 
 @router.post("/email-security/action")

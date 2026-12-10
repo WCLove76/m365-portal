@@ -4,7 +4,8 @@
 {% include "_tenant_nav.html" %}
 {% set esbase = "/tenants/" ~ tenant.id ~ "/email-security" %}
 <p class="small"><a href="{{ esbase }}">← Email security</a></p>
-{% if error %}<p class="error">{{ error }}</p>{% else %}
+{% if error %}<p class="error">{{ error }}</p>
+{% if fallback %}<p><a class="button secondary" href="{{ fallback }}">Search Messages for it instead</a></p>{% endif %}{% else %}
 <h1>{{ m.subject or "(no subject)" }}</h1>
 <p><a class="button btn-sm secondary" href="/tenants/{{ tenant.id }}/messages/view?eid={{ m.id|urlencode }}">Trace through Exchange</a>
   <a class="button btn-sm secondary" href="/tenants/{{ tenant.id }}/messages/related?sender={{ m.from|urlencode }}&amp;subject={{ (m.subject or '')|urlencode }}">Who else got it</a></p>
