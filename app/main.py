@@ -1,3 +1,4 @@
+import logging
 import secrets
 from pathlib import Path
 from urllib.parse import urlencode
@@ -91,6 +92,29 @@ async def _reauth_required(request: Request, exc):
         nxt = "/"
     request.session["reauth_next"] = nxt
     return RedirectResponse("/login/start?reauth=1", status_code=303)
+
+
+@app.exception_handler(GraphError)
+async def _graph_error(request: Request, exc: GraphError):
+    """Microsoft hiccups (throttling, timeouts, a missing permission) get a page with Try again, not a bare 500."""
+    logging.getLogger("app").warning("Graph error on %s: %s %s", request.url.path, exc.status, exc.message)
+    busy = exc.status in (429, 500, 502, 503, 504)
+    resp = render(request, "error.html", path=request.url.path, message=exc.message, busy=busy)
+    resp.status_code = 502 if busy else 500
+    return resp
+
+
+@app.exception_handler(Exception)
+async def _unexpected(request: Request, exc: Exception):
+    logging.getLogger("app").exception("Unhandled error on %s", request.url.path)
+    from html import escape
+    return HTMLResponse(
+        "<!doctype html><meta charset=utf-8><title>Something went wrong</title>"
+        "<body style='font-family:Segoe UI,Arial,sans-serif;max-width:640px;margin:60px auto;color:#1d2939'>"
+        "<h1 style='font-size:20px'>Something went wrong loading this page</h1>"
+        f"<p>{escape(type(exc).__name__)}: {escape(str(exc))[:300]}</p>"
+        f"<p><a href='{escape(request.url.path)}'>Try again</a> · <a href='/'>Dashboard</a></p>"
+        "<p style='color:#667085;font-size:13px'>The full details are in the portal's container log.</p>", status_code=500)
 
 
 @app.exception_handler(auth.AdminRequired)

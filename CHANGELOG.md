@@ -2,6 +2,11 @@
 
 The version shows next to "M365 Portal" in the header and at `/healthz`.
 
+## 0.38.1
+- A page that hits a Microsoft hiccup (throttling, timeout, outage) now shows "Couldn't load this page" with
+  **Try again** instead of a bare "Internal Server Error"; any other unexpected error shows a short reason and is
+  written to the container log.
+
 ## 0.38.0
 - **Groups** (Users → Groups): every group and distribution list with kind tags and search; a group page with
   owners and members (guests and external contacts tagged), add several people at once, remove members. Distribution

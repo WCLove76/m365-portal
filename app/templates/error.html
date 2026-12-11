@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}Couldn't load this page{% endblock %}
+{% block content %}
+<h1>Couldn't load this page</h1>
+<p>{% if busy %}Microsoft didn't answer in time or asked the portal to slow down. This usually clears up in a few seconds.{% else %}Microsoft returned an error.{% endif %}</p>
+<p class="muted small">{{ message }}</p>
+<p><a class="button" href="{{ path }}">Try again</a> <a class="button secondary" href="/">Dashboard</a></p>
+{% endblock %}
