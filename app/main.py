@@ -12,7 +12,7 @@ import re
 
 from . import alerts, auth, baseline, bulk, cache, db, onedrive, digest, domains, exchange, investigate, offboard, overview, pax8, security, sharing, users
 from . import help as helpdocs
-from . import backup, client_report, emailsec, reports, research, cases, compromise, mailchecks, apps, guests, licwaste
+from . import backup, client_report, emailsec, reports, research, cases, compromise, mailchecks, apps, guests, licwaste, svchealth
 from .hardening import HardeningMiddleware
 from .config import get_settings
 from .credentials import certificate_expiry, key_file_warning
@@ -42,6 +42,7 @@ app.include_router(mailchecks.router)
 app.include_router(apps.router)
 app.include_router(guests.router)
 app.include_router(licwaste.router)
+app.include_router(svchealth.router)
 app.include_router(security.router)
 app.include_router(offboard.router)
 app.include_router(investigate.router)

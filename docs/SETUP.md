@@ -62,6 +62,7 @@ After it's created:
        (Sharing tab: tenant sharing settings and sharing events from the audit log; no access to file contents)
      - `Application.ReadWrite.All`, `DelegatedPermissionGrant.ReadWrite.All` and `AppRoleAssignment.ReadWrite.All`
        (App consents: disable a third-party app or remove its permissions; listing works without them)
+     - `ServiceHealth.Read.All` and `ServiceMessage.Read.All` (Service health page: Microsoft incidents and message center)
      - Optional, only for the OneDrive archive in offboarding: `Files.ReadWrite.All` and `Sites.ReadWrite.All`
        (copy a leaver's OneDrive into a SharePoint library). This lets the app read and write every file in the tenant,
        so skip it if you don't use that feature.

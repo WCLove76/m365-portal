@@ -328,3 +328,8 @@ form.stack textarea, #notes textarea { width:100%; box-sizing:border-box; }
 .case-note { border-bottom:1px solid var(--line); padding:8px 0; }
 form.case-save { display:inline-flex; gap:6px; align-items:center; }
 form.case-save select { width:auto; padding:4px 8px; font-size:13px; }
+details.svc { border-bottom:1px solid var(--line, #eaecf0); padding:8px 0; }
+details.svc > summary { cursor:pointer; list-style:none; }
+details.svc > summary::-webkit-details-marker { display:none; }
+details.svc[open] > summary { margin-bottom:6px; }
+.pre { white-space:pre-wrap; background:#f8f9fb; border-radius:6px; padding:8px 10px; max-height:420px; overflow:auto; }

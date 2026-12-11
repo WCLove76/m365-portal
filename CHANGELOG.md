@@ -2,6 +2,12 @@
 
 The version shows next to "M365 Portal" in the header and at `/healthz`.
 
+## 0.37.0
+- **Service health** (top bar): open Microsoft incidents and advisories and the last 30 days of message center posts
+  for every tenant on one page, merged across tenants with the tenants listed. Filters for tenant, category, service,
+  action required and major changes. New **Microsoft incidents** alert (off by default, once per incident).
+  Needs `ServiceHealth.Read.All` and `ServiceMessage.Read.All`, then Re-consent.
+
 ## 0.36.0
 - **License waste** (Licenses → Find license waste): unassigned seats, licenses on blocked or 90+ day inactive
   accounts, and overlapping licenses (suite + Exchange Online, or two suites), with Remove licenses. Tenants linked

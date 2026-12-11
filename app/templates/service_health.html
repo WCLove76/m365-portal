@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Service health{% endblock %}
+{% block content %}
+<div class="pagehead"><h1>Microsoft service health</h1>
+  <div class="toolbar">{% if updated %}<span class="muted small">Last updated {{ updated|localdt("%b %-d, %-I:%M %p") }}</span>{% endif %}
+    <a class="btn-sm secondary" href="?view={{ view }}&tenant={{ tenant }}&refresh=1" data-busy="Getting live data…">Refresh</a></div></div>
+<p class="muted">Open Microsoft 365 incidents and advisories, and message center posts from the last {{ msg_days }} days, from {{ "all " ~ count ~ " connected tenants" if not tenant else "one tenant" }}. Posts that appear in several tenants are shown once, with the tenants listed.</p>
+<nav class="tabs subtabs">
+  <a href="?view=issues&tenant={{ tenant }}" class="{{ 'active' if view != 'messages' }}">Issues ({{ issues|length }})</a>
+  <a href="?view=messages&tenant={{ tenant }}" class="{{ 'active' if view == 'messages' }}">Message center</a>
+</nav>
+<form method="get" class="inline">
+  <input type="hidden" name="view" value="{{ view }}">
+  <select name="tenant"><option value="0">All tenants</option>
+    {% for t in tenants %}<option value="{{ t.id }}" {% if tenant == t.id %}selected{% endif %}>{{ t.name }}</option>{% endfor %}</select>
+  {% if view == "messages" %}
+  <select name="cat"><option value="">All categories</option>
+    {% for k, v in CATEGORY.items() %}<option value="{{ k }}" {% if cat == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select>
+  <select name="service"><option value="">All services</option>
+    {% for s in all_services %}<option {% if service == s %}selected{% endif %}>{{ s }}</option>{% endfor %}</select>
+  <select name="flag"><option value="">Everything</option>
+    <option value="action" {% if flag == "action" %}selected{% endif %}>Action required</option>
+    <option value="major" {% if flag == "major" %}selected{% endif %}>Major changes</option></select>
+  {% endif %}
+  <button>Filter</button>
+</form>
+{% for name, e in errors %}<p class="flash error">{{ name }}: {{ e }}</p>{% endfor %}
+
+{% if view != "messages" %}
+  {% if degraded %}
+  <section class="card"><h2>Services not fully healthy</h2>
+    <p>{% for s, ts in degraded.items() %}<span class="pill p-medium" title="{{ ts|join(', ') }}">{{ s }}</span> {% endfor %}</p></section>
+  {% endif %}
+  <section class="card">
+  {% for i in issues %}
+    <details class="svc">
+      <summary><span class="pill {{ 'p-high' if i.classification == 'incident' else 'p-medium' }}">{{ "Incident" if i.classification == "incident" else "Advisory" }}</span>
+        <strong>{{ i.title }}</strong> <span class="muted small">{{ i.id }} · {{ i.service }}{% if i.feature %} · {{ i.feature }}{% endif %} · {{ STATUS.get(i.status, i.status) }}</span>
+        <div class="muted small">Started {{ i.start|localdt("%b %-d, %-I:%M %p") if i.start else "?" }} · updated {{ i.updated|localdt("%b %-d, %-I:%M %p") if i.updated else "?" }} ·
+          {{ i.tenants|length }} tenant{{ "s" if i.tenants|length != 1 }}{% if i.tenants|length <= 4 %}: {{ i.tenants|join(", ") }}{% endif %}</div></summary>
+      {% if i.impact %}<p><strong>Impact:</strong> {{ i.impact }}</p>{% endif %}
+      {% if i.latest %}<div class="pre small">{{ i.latest }}</div>{% endif %}
+      {% if i.tenants|length > 4 %}<p class="muted small">Tenants: {{ i.tenants|join(", ") }}</p>{% endif %}
+    </details>
+  {% else %}
+    {% if not errors %}<p class="ok">✓ No open Microsoft incidents or advisories.</p>{% endif %}
+  {% endfor %}
+  </section>
+{% else %}
+  <section class="card">
+  <p class="muted small">{{ msgs|length }} post{{ "s" if msgs|length != 1 }}</p>
+  {% for m in msgs %}
+    <details class="svc">
+      <summary>{% if m.action_by %}<span class="pill p-high">Action by {{ m.action_by|localdt("%b %-d, %Y") }}</span> {% endif %}{% if m.major %}<span class="pill p-medium">Major change</span> {% endif %}{% if m.severity in ("high", "critical") %}<span class="pill p-critical">{{ m.severity|capitalize }}</span> {% endif %}
+        <strong>{{ m.title }}</strong>
+        <div class="muted small">{{ m.id }} · {{ CATEGORY.get(m.category, m.category) }} · {{ m.services|join(", ") }} · updated {{ m.updated|localdt("%b %-d") if m.updated else "?" }}
+          · {{ m.tenants|length }} tenant{{ "s" if m.tenants|length != 1 }}{% if m.tenants|length <= 4 %}: {{ m.tenants|join(", ") }}{% endif %}</div></summary>
+      {% for tg in m.tags %}<span class="pill p-cleanup">{{ tg }}</span> {% endfor %}
+      <div class="pre small">{{ m.body }}</div>
+    </details>
+  {% else %}
+    {% if not errors %}<p class="muted">No posts match.</p>{% endif %}
+  {% endfor %}
+  </section>
+{% endif %}
+{% endblock %}

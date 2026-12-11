@@ -11,6 +11,9 @@ The portal checks every tenant every 5 minutes and alerts on:
 - **Portal app used from an unknown IP**: the portal's own app signed in to a client from an address the portal has
   never had. If this fires, treat the certificate key as leaked: remove the certificate from the app registration and make a new one.
 
+**Microsoft incidents** (off by default): a new Microsoft 365 service incident affecting a client tenant, once per
+incident. See Help → Service health.
+
 Turn types on or off on the **Alerts** page; **Send test alert** checks delivery; tenants that can't be checked are listed.
 Alerts go by email (`DIGEST_FROM` sender, to `ALERT_EMAIL_TO`) and/or a Teams channel (`ALERT_TEAMS_WEBHOOK`).
 

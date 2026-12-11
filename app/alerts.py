@@ -39,6 +39,9 @@ KINDS = {
                      "malicious link clicks, data leaks) and users asking to release quarantined mail. Check Point only for now."),
     "blocked_sender": ("Blocked from sending", "Microsoft blocked an account from sending email for sending spam, "
                        "which usually means it's compromised (checked every 15 minutes)."),
+    "service_incident": ("Microsoft incidents", "A new Microsoft 365 service incident (outage or degradation, not "
+                         "advisories) affecting a client tenant. Each incident alerts once. Off by default; needs "
+                         "ServiceHealth.Read.All."),
     "app_signin": ("Portal app used elsewhere", "The portal's own app signed in to a client tenant from an IP the portal "
                    "has never had. That would mean someone else is using its certificate. Needs Entra ID P1."),
 }
@@ -65,12 +68,16 @@ async def refresh_self_ips() -> dict:
 _last_forwarding: dict[int, float] = {}
 
 
+DEFAULT_OFF = {"service_incident"}
+
+
 def enabled_kinds() -> set[str]:
     raw = db.kv_get("alerts:kinds")
     if not raw:
-        return set(KINDS)
+        return set(KINDS) - DEFAULT_OFF
     known = set(json.loads(db.kv_get("alerts:kinds_known") or "[]"))
-    return set(json.loads(raw)) | (set(KINDS) - known)  # alert types added since the last save start on
+    # alert types added since the last save start on (except noisy ones)
+    return set(json.loads(raw)) | (set(KINDS) - known - DEFAULT_OFF)
 
 
 def set_status(pk: int, kind: str, msg: str | None):
@@ -214,6 +221,11 @@ async def blocked_senders(g, tenant) -> list:
     return await blocked_alerts(g, tenant)
 
 
+async def service_incidents(g, tenant) -> list:
+    from .svchealth import incident_alerts
+    return await incident_alerts(g, tenant)
+
+
 async def email_threats(g, tenant) -> list:
     from . import emailsec
     return await emailsec.alert_events(tenant)
@@ -221,7 +233,7 @@ async def email_threats(g, tenant) -> list:
 
 COLLECTORS = {"email_threat": email_threats, "admin_signin": admin_signins, "role_added": roles_added, "app_consent": app_consents,
               "risky_user": risky, "forwarding": forwarding, "app_signin": app_signins,
-              "blocked_sender": blocked_senders}
+              "blocked_sender": blocked_senders, "service_incident": service_incidents}
 
 
 async def poll_tenant(tenant, kinds: set[str]) -> list[int]:
