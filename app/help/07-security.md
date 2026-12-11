@@ -18,6 +18,10 @@ Tenant → **Security** lists problems found in that tenant, worst first, each w
   (everyone, or which users). Admins can **Disable** an app (stops it working, can be undone) or **Remove
   permissions** (deletes the consent). Changing apps needs `Application.ReadWrite.All`,
   `DelegatedPermissionGrant.ReadWrite.All` and `AppRoleAssignment.ReadWrite.All` on the portal's app.
+- **Guest review** (Security → Open guest review): every guest with their email domain, whether they accepted the
+  invite, last sign-in (needs Entra ID P1) and the groups and Teams they're in. Filter by inactive, never accepted,
+  never signed in, in a Team, blocked, or by domain; tick guests to **Block sign-in**, **Allow sign-in** or
+  **Remove** them (removed guests can be restored from Deleted users in Entra for 30 days).
 - Microsoft Secure Score
 
 **Looks good** lists what passed. **Couldn't check** means a permission or license is missing; the line says which.

@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Guests · {{ tenant.name }}{% endblock %}
+{% block content %}
+{% include "_tenant_nav.html" %}
+<p class="small"><a href="/tenants/{{ tenant.id }}/security">← Security</a></p>
+<h1>Guest review</h1>
+<p class="muted">Outside people with an account in this tenant (shared files, Teams, groups). Remove the ones who no longer need access; guests who never accepted or haven't signed in for {{ stale_days }} days are the usual candidates.</p>
+<div class="toolbar wrap">
+  {% if updated %}<span class="muted small">Last updated {{ updated|localdt("%b %-d, %-I:%M %p") }}</span>{% endif %}
+  <a class="btn-sm secondary" href="?refresh=1" data-busy="Refreshing…">Refresh</a>
+</div>
+{% if error %}<p class="flash error">{{ error }}</p>{% endif %}
+{% if not signins and not error %}<p class="muted small">Last sign-in times need Entra ID P1 in this tenant, so "inactive" can't be worked out here.</p>{% endif %}
+<form method="get" class="inline">
+  <select name="show">
+    {% for v, label in [("all","All guests (" ~ total ~ ")"),("stale","Inactive " ~ stale_days ~ "+ days (" ~ counts.stale ~ ")"),("pending","Never accepted (" ~ counts.pending ~ ")"),("never","Never signed in (" ~ counts.never ~ ")"),("teams","In a Team (" ~ counts.teams ~ ")"),("disabled","Blocked (" ~ counts.disabled ~ ")")] %}
+    {% if v not in ("stale","never") or signins %}<option value="{{ v }}" {% if show == v %}selected{% endif %}>{{ label }}</option>{% endif %}
+    {% endfor %}
+  </select>
+  <select name="domain"><option value="">All domains</option>
+    {% for d, n in domains %}<option value="{{ d }}" {% if domain == d %}selected{% endif %}>{{ d }} ({{ n }})</option>{% endfor %}
+  </select>
+  <button>Filter</button>
+</form>
+<section class="card">
+  <form method="post" action="/tenants/{{ tenant.id }}/security/guests/change" id="guestbulk" class="toolbar wrap">
+    <span class="muted small">{{ rows|length }} shown · tick guests, then:</span>
+    <button class="btn-sm secondary" name="op" value="disable" data-confirm="Block sign-in for the ticked guests?">Block sign-in</button>
+    <button class="btn-sm secondary" name="op" value="enable">Allow sign-in</button>
+    <button class="btn-sm secondary" name="op" value="remove" data-confirm="Remove the ticked guests? They lose access to everything shared with them (restorable for 30 days in Entra).">Remove</button>
+  </form>
+  <table class="es related">
+    <colgroup><col style="width:32px"><col style="width:28%"><col style="width:14%"><col style="width:14%"><col></colgroup>
+    <thead><tr><th></th><th>Guest</th><th>Added</th><th>Last sign-in</th><th>Groups and Teams</th></tr></thead>
+    <tbody>
+    {% for x in rows %}
+      <tr>
+        <td><input type="checkbox" name="ids" value="{{ x.id }}" form="guestbulk" aria-label="Select {{ x.name }}"></td>
+        <td class="small"><a href="/tenants/{{ tenant.id }}/users/{{ x.id }}">{{ x.name }}</a>
+          {% if not x.enabled %} <span class="pill p-cleanup">Blocked</span>{% endif %}
+          {% if x.pending %} <span class="pill p-medium">Never accepted</span>{% endif %}
+          {% if x.stale and x.enabled %} <span class="pill p-high">Inactive</span>{% endif %}
+          <div class="muted ell" title="{{ x.email }}">{{ x.email }}{% if x.company %} · {{ x.company }}{% endif %}</div></td>
+        <td class="small">{{ x.created|localdt("%b %-d, %Y") if x.created else "—" }}</td>
+        <td class="small">{% if not signins %}<span class="muted">n/a</span>{% elif x.last %}{{ x.last|localdt("%b %-d, %Y") }}{% else %}<span class="muted">Never</span>{% endif %}</td>
+        <td class="small">{% for gr in x.groups[:6] %}<span class="pill {{ 'p-ok' if gr.team else 'p-cleanup' }}" title="{{ 'Team' if gr.team else 'Group' }}">{{ gr.name }}</span> {% endfor %}{% if x.groups|length > 6 %}<span class="muted">+{{ x.groups|length - 6 }} more</span>{% endif %}{% if not x.groups %}<span class="muted">None</span>{% endif %}</td>
+      </tr>
+    {% else %}
+      {% if not error %}<tr><td colspan="5" class="ok">{{ "✓ No guest accounts in this tenant." if not total else "No guests match this filter." }}</td></tr>{% endif %}
+    {% endfor %}
+    </tbody>
+  </table>
+  <p class="muted small">Green tags are Teams, grey are other groups. Guests can also have files shared with them directly; the Sharing tab shows that.</p>
+</section>
+{% endblock %}

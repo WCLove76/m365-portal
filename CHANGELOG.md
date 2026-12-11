@@ -2,6 +2,11 @@
 
 The version shows next to "M365 Portal" in the header and at `/healthz`.
 
+## 0.35.0
+- **Guest review** (Security → Open guest review): all guests with domain, accepted or not, last sign-in, groups and
+  Teams; filters (inactive 90+ days, never accepted, never signed in, in a Team, blocked, domain); block, allow or
+  remove several at once. Only accounts Graph confirms are guests can be changed. No new permissions.
+
 ## 0.34.0
 - **App consents** page (Security → Review app consents): third-party apps with delegated or app permissions, risky
   ones (mail, files, admin) first, verified publisher, who consented. Admins can disable an app or remove its

@@ -189,7 +189,8 @@ async def run_checks(tenant) -> dict:
         return ts is None or datetime.fromisoformat(ts.replace("Z", "+00:00")) < cutoff
 
     if users_si is None:
-        findings.append(unavailable("Inactive accounts", _license_note(users_err)))
+        findings.append({**unavailable("Inactive accounts", _license_note(users_err)),
+                         "link": ("Open guest review", "security/guests")})
     else:
         stale = []
         for u in members:
@@ -212,7 +213,10 @@ async def run_checks(tenant) -> dict:
         if stale_guests:
             findings.append(finding("medium", f"Guests inactive for {STALE_DAYS}+ days",
                 "Outside people who still have access but haven't used it. Remove guests who no longer need it.",
-                stale_guests, action="block"))
+                stale_guests, action="block", link=("Open guest review", "security/guests")))
+        else:
+            findings.append(finding("ok", "Guests", f"No guests inactive for {STALE_DAYS}+ days.",
+                                    link=("Open guest review", "security/guests")))
 
     # --- disabled users still licensed ---
     lic_disabled = [item(u) for u in members if not u.get("accountEnabled") and u.get("assignedLicenses")]

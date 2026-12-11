@@ -120,7 +120,7 @@
   {% set na = findings|selectattr("severity", "equalto", "unavailable")|list %}
   {% if na %}
   <h2>Couldn't check</h2>
-  <ul class="oklist">{% for f in na %}<li><span class="muted">–</span> <strong>{{ f.title }}:</strong> {{ f.detail }}</li>{% endfor %}</ul>
+  <ul class="oklist">{% for f in na %}<li><span class="muted">–</span> <strong>{{ f.title }}:</strong> {{ f.detail }}{% if f.link %} <a href="/tenants/{{ tenant.id }}/{{ f.link[1] }}">{{ f.link[0] }}</a>{% endif %}</li>{% endfor %}</ul>
   {% endif %}
 </section>
 {% endblock %}
