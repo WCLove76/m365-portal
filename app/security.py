@@ -27,8 +27,9 @@ RISKY_SCOPES = {
 SEVERITY_ORDER = {"critical": 0, "high": 1, "medium": 2, "cleanup": 3, "ok": 4, "unavailable": 5}
 
 
-def finding(severity, title, detail, items=None, action=None):
-    return {"severity": severity, "title": title, "detail": detail, "items": items or [], "action": action}
+def finding(severity, title, detail, items=None, action=None, link=None):
+    return {"severity": severity, "title": title, "detail": detail, "items": items or [], "action": action,
+            "link": link}
 
 
 def unavailable(title, why):
@@ -253,10 +254,11 @@ async def run_checks(tenant) -> dict:
         if items:
             findings.append(finding("high", "Third-party apps with access to mail or files",
                 "Apps that can read or send mail or read files on users' behalf. Make sure you recognise each one; "
-                "unknown apps here are a classic phishing outcome. Remove them under Enterprise applications in Entra.",
-                items))
+                "unknown apps here are a classic phishing outcome. Disable them or remove their permissions on the App "
+                "consents page.", items, link=("Review app consents", "security/apps")))
         else:
-            findings.append(finding("ok", "App permissions", "No third-party apps have access to mail or files."))
+            findings.append(finding("ok", "App permissions", "No third-party apps have access to mail or files.",
+                                    link=("See all app consents", "security/apps")))
 
     secure = None
     if score and score.get("value"):

@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}App consents · {{ tenant.name }}{% endblock %}
+{% block content %}
+{% include "_tenant_nav.html" %}
+<p class="small"><a href="/tenants/{{ tenant.id }}/security">← Security</a></p>
+<h1>App consents</h1>
+<p class="muted">Third-party apps that users or admins have let into this tenant, what each one can reach, and who allowed it. Apps from Microsoft and this portal are left out. An app you don't recognise that can read mail or files is a common result of a phishing "consent" link.</p>
+<div class="toolbar wrap">
+  {% if updated %}<span class="muted small">Last updated {{ updated|localdt("%b %-d, %-I:%M %p") }}</span>{% endif %}
+  <a class="btn-sm secondary" href="?refresh=1" data-busy="Refreshing…">Refresh</a>
+  {% set nrisky = apps|selectattr("risky")|list|length %}
+  {% if apps %}<span class="small">{{ apps|length }} app{{ "s" if apps|length != 1 }}{% if nrisky %} · <span class="pill p-high">{{ nrisky }} with mail/file/admin access</span>{% endif %}</span>{% endif %}
+</div>
+{% if error %}<p class="flash error">{{ error }}</p>{% endif %}
+<section class="card">
+  <table class="es related">
+    <colgroup><col style="width:24%"><col><col style="width:18%"><col style="width:200px"></colgroup>
+    <thead><tr><th>App</th><th>Permissions</th><th>Allowed for</th><th></th></tr></thead>
+    <tbody>
+    {% for a in apps %}
+      <tr>
+        <td class="small"><strong>{{ a.name }}</strong>{% if not a.enabled %} <span class="pill p-cleanup">Disabled</span>{% endif %}
+          <div class="muted">{{ a.publisher or "Unknown publisher" }}{% if a.verified %} <span class="pill p-ok" title="Microsoft verified publisher">Verified</span>{% else %} <span class="pill p-medium">Unverified</span>{% endif %}</div>
+          {% if a.created %}<div class="muted">Added {{ a.created|localdt("%b %-d, %Y") }}</div>{% endif %}</td>
+        <td class="small">
+          {% for s in a.risky %}<span class="pill p-high">{{ s }}</span> {% endfor %}
+          {% set other = (a.delegated + a.roles)|reject("in", a.risky)|list %}
+          {% if other %}<div class="muted">{{ other|join(", ") }}</div>{% endif %}
+          {% if a.roles %}<div class="muted">Includes app permissions (works without a user signed in).</div>{% endif %}</td>
+        <td class="small">{% if a.tenant_wide %}<span class="pill p-medium">Everyone (admin consent)</span>{% endif %}
+          {% if a.user_count %}<div>{{ a.user_count }} user{{ "s" if a.user_count != 1 }}</div>
+            <div class="muted ell" title="{{ a.users|join(', ') }}">{{ a.users|join(", ") }}{% if a.user_count > a.users|length %}, …{% endif %}</div>{% endif %}
+          {% if not a.tenant_wide and not a.user_count %}<span class="muted">App permissions only</span>{% endif %}</td>
+        <td class="nowrap">
+          {% if user.is_admin %}
+            <form method="post" action="/tenants/{{ tenant.id }}/security/apps/change" class="inline"><input type="hidden" name="sp" value="{{ a.id }}">
+              {% if a.enabled %}<input type="hidden" name="op" value="disable"><button class="btn-sm secondary" data-confirm="Disable {{ a.name }}? Nobody in this tenant will be able to sign in to it until you enable it again.">Disable</button>
+              {% else %}<input type="hidden" name="op" value="enable"><button class="btn-sm secondary">Enable</button>{% endif %}</form>
+            <form method="post" action="/tenants/{{ tenant.id }}/security/apps/change" class="inline"><input type="hidden" name="sp" value="{{ a.id }}"><input type="hidden" name="op" value="remove">
+              <button class="btn-sm secondary" data-confirm="Remove every permission granted to {{ a.name }}? Users would have to consent again to use it.">Remove permissions</button></form>
+          {% else %}<span class="muted small">Ask an admin to change</span>{% endif %}
+        </td>
+      </tr>
+    {% else %}
+      {% if not error %}<tr><td colspan="4" class="ok">✓ No third-party apps have been granted access.</td></tr>{% endif %}
+    {% endfor %}
+    </tbody>
+  </table>
+  <p class="muted small">Disable is the safe first step: it stops the app working and can be undone. Remove permissions deletes the consent; if the app is still enabled, a user could consent to it again.</p>
+</section>
+{% endblock %}

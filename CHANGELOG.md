@@ -2,6 +2,12 @@
 
 The version shows next to "M365 Portal" in the header and at `/healthz`.
 
+## 0.34.0
+- **App consents** page (Security → Review app consents): third-party apps with delegated or app permissions, risky
+  ones (mail, files, admin) first, verified publisher, who consented. Admins can disable an app or remove its
+  permissions (step-up sign-in). Changes need `Application.ReadWrite.All`, `DelegatedPermissionGrant.ReadWrite.All`
+  and `AppRoleAssignment.ReadWrite.All`; listing works with the existing permissions.
+
 ## 0.33.0
 - **Compromised account** button (user page and Investigate): block sign-in, sign out everywhere, new password,
   remove suspicious inbox rules, forwarding and recently added MFA methods, check whether Microsoft blocked it from

@@ -13,7 +13,7 @@
 {% for f in findings if f.severity != "ok" and f.severity != "unavailable" %}
 <section class="card finding sev-{{ f.severity }}">
   <h2><span class="sev">{{ f.severity|capitalize }}</span> {{ f.title }}{% if f["items"] %} <span class="muted">({{ f["items"]|length }})</span>{% endif %}</h2>
-  <p class="muted">{{ f.detail }}</p>
+  <p class="muted">{{ f.detail }}{% if f.link %} <a href="/tenants/{{ tenant.id }}/{{ f.link[1] }}">{{ f.link[0] }}</a>{% endif %}</p>
   {% if f.action == "dismiss_risk" and f["items"]|length > 1 %}
   <form method="post" action="/tenants/{{ tenant.id }}/security/dismiss-risk" class="bulk">
     {% for i in f["items"] if i.uid %}<input type="hidden" name="uids" value="{{ i.uid }}">{% endfor %}
@@ -114,7 +114,7 @@
 <section class="card">
   <h2>Looks good</h2>
   <ul class="oklist">
-  {% for f in findings if f.severity == "ok" %}<li><span class="ok">✓</span> <strong>{{ f.title }}:</strong> {{ f.detail }}</li>
+  {% for f in findings if f.severity == "ok" %}<li><span class="ok">✓</span> <strong>{{ f.title }}:</strong> {{ f.detail }}{% if f.link %} <a href="/tenants/{{ tenant.id }}/{{ f.link[1] }}">{{ f.link[0] }}</a>{% endif %}</li>
   {% else %}<li class="muted">Nothing yet.</li>{% endfor %}
   </ul>
   {% set na = findings|selectattr("severity", "equalto", "unavailable")|list %}

@@ -13,6 +13,11 @@ Tenant → **Security** lists problems found in that tenant, worst first, each w
 - **Inbox rules**: the **inbox rule scan** checks every user and shared mailbox for rules that forward mail outside,
   delete it, or hide it in RSS / Archive / Deleted Items / Junk, or have odd names like "." It runs in the background
   (a few minutes on big tenants); turn off or delete a rule from the results. Protected accounts are admin-only.
+- **App consents** (Security → Review app consents): every third-party app users or admins have let in, with
+  what it can reach (mail, files and admin rights in orange), whether the publisher is verified, and who allowed it
+  (everyone, or which users). Admins can **Disable** an app (stops it working, can be undone) or **Remove
+  permissions** (deletes the consent). Changing apps needs `Application.ReadWrite.All`,
+  `DelegatedPermissionGrant.ReadWrite.All` and `AppRoleAssignment.ReadWrite.All` on the portal's app.
 - Microsoft Secure Score
 
 **Looks good** lists what passed. **Couldn't check** means a permission or license is missing; the line says which.
