@@ -24,6 +24,9 @@ Tenant → **Security** lists problems found in that tenant, worst first, each w
   **Remove** them (removed guests can be restored from Deleted users in Entra for 30 days).
 - Microsoft Secure Score
 
+The **Jump to** row at the top takes you straight to any section (tags are colored by severity); **↑ Sections**
+at the bottom right brings you back.
+
 **Looks good** lists what passed. **Couldn't check** means a permission or license is missing; the line says which.
 After adding a permission to the app registration, click **Re-consent** for that tenant on the Tenants page.
 

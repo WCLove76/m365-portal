@@ -334,3 +334,9 @@ details.svc > summary::-webkit-details-marker { display:none; }
 details.svc[open] > summary { margin-bottom:6px; }
 .pre { white-space:pre-wrap; background:#f8f9fb; border-radius:6px; padding:8px 10px; max-height:420px; overflow:auto; }
 select.wide { width:100%; max-width:640px; }
+.jumpbar { display:flex; flex-wrap:wrap; gap:6px; align-items:center; background:var(--bg, #f6f7f9); padding:8px 0; margin-bottom:8px; border-bottom:1px solid var(--line); }
+.jumpbar a.pill { text-decoration:none; }
+.jumpbar a.pill:hover { filter:brightness(.95); }
+.jumpsep { width:1px; height:18px; background:var(--line); margin:0 4px; }
+.finding[id], #looks-good, #couldnt-check { scroll-margin-top:70px; }
+.totop { position:fixed; right:24px; bottom:24px; background:#fff; border:1px solid var(--line); border-radius:999px; padding:6px 14px; font-size:13px; box-shadow:var(--shadow); text-decoration:none; z-index:5; }

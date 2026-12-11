@@ -2,6 +2,11 @@
 
 The version shows next to "M365 Portal" in the header and at `/healthz`.
 
+## 0.38.2
+- Security page: **Jump to** row at the top with a colored tag per finding (by severity, with counts), the Exchange
+  checks, Looks good and Couldn't check, plus links to App consents, Guest review and the inbox rule scan. A floating
+  **↑ Sections** button brings you back to it.
+
 ## 0.38.1
 - A page that hits a Microsoft hiccup (throttling, timeout, outage) now shows "Couldn't load this page" with
   **Try again** instead of a bare "Internal Server Error"; any other unexpected error shows a short reason and is

@@ -1,5 +1,6 @@
 {% extends "base.html" %}
-{% block title %}Security · {{ tenant.name }}{% endblock %}
+{% block title %}Security · {{ tenant.name }}<a href="#jump" class="totop">↑ Sections</a>
+{% endblock %}
 {% block content %}
 {% include "_tenant_nav.html" %}
 <h1>Security</h1>
@@ -10,8 +11,22 @@
 {% include "_updated.html" %}
 
 {% set here = "/tenants/" ~ tenant.id ~ "/security" %}
-{% for f in findings if f.severity != "ok" and f.severity != "unavailable" %}
-<section class="card finding sev-{{ f.severity }}">
+{% set problems = findings|rejectattr("severity", "in", ["ok", "unavailable"])|list %}
+{% set na = findings|selectattr("severity", "equalto", "unavailable")|list %}
+<nav class="jumpbar" id="jump" aria-label="Jump to a section">
+  <span class="muted small">Jump to:</span>
+  {% for f in problems %}<a href="#f-{{ loop.index }}" class="pill p-{{ f.severity }}">{{ f.title }}{% if f["items"] %} ({{ f["items"]|length }}){% endif %}</a>{% endfor %}
+  <span class="jumpsep"></span>
+  <a href="#blocked" class="pill p-cleanup">Blocked from sending</a>
+  <a href="#inbox-rules" class="pill p-cleanup">Inbox rules</a>
+  <a href="#forwarding" class="pill p-cleanup">Mail forwarding</a>
+  <a href="#looks-good" class="pill p-ok">Looks good ({{ findings|selectattr("severity", "equalto", "ok")|list|length }})</a>
+  {% if na %}<a href="#couldnt-check" class="pill p-cleanup">Couldn't check ({{ na|length }})</a>{% endif %}
+  <span class="jumpsep"></span>
+  <a href="{{ here }}/apps" class="small">App consents</a> · <a href="{{ here }}/guests" class="small">Guest review</a> · <a href="{{ here }}/inbox-rules" class="small">Inbox rule scan</a>
+</nav>
+{% for f in problems %}
+<section class="card finding sev-{{ f.severity }}" id="f-{{ loop.index }}">
   <h2><span class="sev">{{ f.severity|capitalize }}</span> {{ f.title }}{% if f["items"] %} <span class="muted">({{ f["items"]|length }})</span>{% endif %}</h2>
   <p class="muted">{{ f.detail }}{% if f.link %} <a href="/tenants/{{ tenant.id }}/{{ f.link[1] }}">{{ f.link[0] }}</a>{% endif %}</p>
   {% if f.action == "dismiss_risk" and f["items"]|length > 1 %}
@@ -80,7 +95,7 @@
 </section>
 
 {% set rs = rule_scan %}
-<section class="card finding">
+<section class="card finding" id="inbox-rules">
   <h2>Inbox rules</h2>
   {% if rs and rs.status == "done" %}
     {% set fl = rs.rules|selectattr("flags")|list %}
@@ -93,7 +108,7 @@
   {% endif %}
 </section>
 
-<section class="card finding">
+<section class="card finding" id="forwarding">
   <h2>Mail forwarding</h2>
   <div id="fwd"><p class="muted"><span class="spinner"></span> Checking mailboxes in Exchange… (can take 20–30 seconds)</p></div>
   <script nonce="{{ request.state.csp_nonce }}">
@@ -111,16 +126,16 @@
   </script>
 </section>
 
-<section class="card">
+<section class="card" id="looks-good">
   <h2>Looks good</h2>
   <ul class="oklist">
   {% for f in findings if f.severity == "ok" %}<li><span class="ok">✓</span> <strong>{{ f.title }}:</strong> {{ f.detail }}{% if f.link %} <a href="/tenants/{{ tenant.id }}/{{ f.link[1] }}">{{ f.link[0] }}</a>{% endif %}</li>
   {% else %}<li class="muted">Nothing yet.</li>{% endfor %}
   </ul>
-  {% set na = findings|selectattr("severity", "equalto", "unavailable")|list %}
   {% if na %}
-  <h2>Couldn't check</h2>
+  <h2 id="couldnt-check">Couldn't check</h2>
   <ul class="oklist">{% for f in na %}<li><span class="muted">–</span> <strong>{{ f.title }}:</strong> {{ f.detail }}{% if f.link %} <a href="/tenants/{{ tenant.id }}/{{ f.link[1] }}">{{ f.link[0] }}</a>{% endif %}</li>{% endfor %}</ul>
   {% endif %}
 </section>
+<a href="#jump" class="totop">↑ Sections</a>
 {% endblock %}
