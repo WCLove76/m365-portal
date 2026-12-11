@@ -13,6 +13,8 @@ All are **Microsoft Graph → Application** permissions unless noted.
 | Policy.Read.All | Security defaults and Conditional Access (read) |
 | IdentityRiskyUser.ReadWrite.All | Risky users and Dismiss (Entra ID P2) |
 | SecurityEvents.Read.All | Secure Score |
+| Application.ReadWrite.All, DelegatedPermissionGrant.ReadWrite.All, AppRoleAssignment.ReadWrite.All | App consents: disable an app or remove its permissions (listing works without them) |
+| ServiceHealth.Read.All, ServiceMessage.Read.All | Service health page and Microsoft incidents alert |
 | UserAuthenticationMethod.ReadWrite.All | MFA reset, Temporary Access Pass |
 | RoleManagement.Read.Directory (optional) | PIM-eligible admin roles in Settings → Protected accounts (Entra ID P2) |
 | SharePointTenantSettings.Read.All | Sharing tab: settings |
