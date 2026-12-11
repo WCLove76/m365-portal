@@ -2,6 +2,7 @@
 {% block title %}Users · {{ tenant.name }}{% endblock %}
 {% block content %}
 {% include "_tenant_nav.html" %}
+{% include "_users_sub.html" %}
 <div class="pagehead"><h1>Users</h1>
   <div class="toolbar">{% if data_check_on(tenant.id) %}<a class="button secondary" href="/tenants/{{ tenant.id }}/data-check">Data check</a>
     {% endif %}<a class="button secondary" href="/tenants/{{ tenant.id }}/users/import">Import CSV</a>

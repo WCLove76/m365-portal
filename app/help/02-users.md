@@ -20,3 +20,16 @@ changed by technicians, and admins get an extra warning. This stops someone rese
 Revokes every session and refresh token. Outlook, Teams and phones ask the user to sign in again within about an hour
 (sometimes sooner). Use it together with a password reset when an account may be compromised. The
 **Investigate** page does both in one click.
+
+## Groups and shared mailboxes
+The **Groups** and **Shared mailboxes** links above the user list look at things from the group side.
+
+- **Groups**: every Microsoft 365 group (Teams), security group and distribution list, with colored tags by kind
+  and a search. Open one to see its owners and members (guests and external contacts are tagged), **Remove** a
+  member, or **Add people** (pick several). Distribution lists change through Exchange, so they take a few seconds.
+  Dynamic and on-premises-synced groups are read-only. Groups that can hold admin roles can only be changed by admins,
+  and technicians can't add or remove protected accounts.
+- **Shared mailboxes**: every shared, room and equipment mailbox with who has Full Access, Send As and Send on
+  behalf, read from Exchange in one go (30–60 seconds, then saved; **Refresh** reads it again). Click a mailbox to
+  change its access on its Mailbox page.
+

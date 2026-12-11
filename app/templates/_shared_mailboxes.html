@@ -1,0 +1,24 @@
+<div class="toolbar wrap">
+  {% if updated %}<span class="muted small">Last updated {{ updated|localdt("%b %-d, %-I:%M %p") }}</span>{% endif %}
+  <a class="btn-sm secondary" href="#" data-refresh-smb>Refresh</a>
+</div>
+{% if error %}<p class="flash error">{{ error }}</p>{% endif %}
+<section class="card">
+  <table class="es related">
+    <colgroup><col style="width:26%"><col><col><col></colgroup>
+    <thead><tr><th>Mailbox</th><th>Full Access</th><th>Send As</th><th>Send on behalf</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr><td class="small">{% if r.uid %}<a href="/tenants/{{ tenant.id }}/users/{{ r.uid }}/mailbox">{{ r.name }}</a>{% else %}{{ r.name }}{% endif %}
+          <span class="pill {{ 'p-ok' if r.type == 'SharedMailbox' else 'p-cleanup' }}">{{ TYPE_LABEL.get(r.type, r.type) }}</span>{% if r.hidden %} <span class="pill p-cleanup">Hidden</span>{% endif %}
+          <div class="muted ell">{{ r.smtp }}</div></td>
+        <td class="small">{{ r.fullAccess|join(", ") or "—" }}</td>
+        <td class="small">{{ r.sendAs|join(", ") or "—" }}</td>
+        <td class="small">{{ r.sendOnBehalf|join(", ") or "—" }}</td></tr>
+    {% else %}
+      {% if not error %}<tr><td colspan="4" class="muted">No shared, room or equipment mailboxes.</td></tr>{% endif %}
+    {% endfor %}
+    </tbody>
+  </table>
+  {% if rows|selectattr("type", "equalto", "SharedMailbox")|rejectattr("fullAccess")|list %}<p class="muted small">Shared mailboxes with no Full Access are only reachable by admins; check whether they're still needed.</p>{% endif %}
+</section>

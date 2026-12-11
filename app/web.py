@@ -17,7 +17,7 @@ def _pax8_on():
 templates.env.globals["pax8_on"] = _pax8_on
 # Which help article explains each tenant tab (the ? link in the tab bar).
 HELP_FOR_SECTION = {
-    "users": "users", "message-trace": "exchange", "messages": "exchange", "cases": "exchange", "security": "security", "sharing": "sharing",
+    "users": "users", "groups": "users", "shared-mailboxes": "users", "message-trace": "exchange", "messages": "exchange", "cases": "exchange", "security": "security", "sharing": "sharing",
     "domains": "email-domains", "baseline": "baseline", "settings": "tenant-settings", "data-check": "data-check",
     "offboard": "offboarding", "investigate": "investigate", "": "licenses", "licenses": "licenses",
     "new": "new-users", "import": "new-users", "report": "client-report", "email-security": "email-security", "onedrive-archive": "offboarding",

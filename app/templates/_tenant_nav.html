@@ -2,7 +2,7 @@
 {% set p = request.url.path %}
 {# Grouped: people · email · security · reporting/admin. A None entry draws a divider. #}
 {% set tabs = [
-  ("Users", base ~ "/users", p.startswith((base ~ "/users", base ~ "/data-check"))),
+  ("Users", base ~ "/users", p.startswith((base ~ "/users", base ~ "/data-check", base ~ "/groups", base ~ "/shared-mailboxes"))),
   ("Licenses", base, p == base or p.startswith(base ~ "/licenses")),
 ] %}
 {% set tabs = tabs + [None] %}

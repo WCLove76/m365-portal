@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}{{ grp.displayName }} · {{ tenant.name }}{% endblock %}
+{% block content %}
+{% include "_tenant_nav.html" %}
+<p class="small"><a href="/tenants/{{ tenant.id }}/groups">← Groups</a></p>
+<h1>{{ grp.displayName }}</h1>
+<p><span class="pill {{ {'m365':'p-ok','distribution':'p-medium','security':'p-high','readonly':'p-cleanup'}[grp.kind] }}">{{ grp.kind_label }}</span>
+  {% if grp.mail %}<span class="muted">{{ grp.mail }}</span>{% endif %}
+  {% if grp.isAssignableToRole %} <span class="tag role">🔒 Can hold admin roles</span>{% endif %}</p>
+{% if grp.description %}<p class="muted">{{ grp.description }}</p>{% endif %}
+{% if grp.kind == "readonly" %}<p class="muted">{{ "Dynamic group: members come from its rule (" ~ grp.membershipRule ~ ")." if grp.membershipRule else "Synced from on-premises Active Directory: change members there." }}</p>{% endif %}
+{% if locked %}<p class="muted">This group can hold admin roles, so only an admin can change its members.</p>{% endif %}
+
+{% if owners %}<p class="small"><strong>Owners:</strong> {% for o in owners %}{{ o.name }}{{ ", " if not loop.last }}{% endfor %}</p>{% endif %}
+
+<section class="card">
+  <h2>Members <span class="muted">({{ members|length }})</span></h2>
+  <table class="es related">
+    <colgroup><col style="width:34%"><col><col style="width:120px"></colgroup>
+    <tbody>
+    {% for m in members %}
+      <tr><td class="small">{% if m.type == "user" %}<a href="/tenants/{{ tenant.id }}/users/{{ m.id }}">{{ m.name }}</a>{% elif m.type == "group" %}<a href="/tenants/{{ tenant.id }}/groups/{{ m.id }}">{{ m.name }}</a>{% else %}{{ m.name }}{% endif %}
+          {% if m.guest %} <span class="pill p-medium">Guest</span>{% endif %}{% if m.type == "orgContact" %} <span class="pill p-medium">External contact</span>{% elif m.type == "group" %} <span class="pill p-cleanup">Group</span>{% endif %}</td>
+        <td class="small muted ell">{{ m.email }}</td>
+        <td class="nowrap">{% if grp.kind != "readonly" and not locked %}<form method="post" action="/tenants/{{ tenant.id }}/groups/{{ grp.id }}/remove" class="inline">
+          <input type="hidden" name="member" value="{{ m.id }}"><button class="btn-sm secondary" data-confirm="Remove {{ m.name }} from {{ grp.displayName }}?">Remove</button></form>{% endif %}</td></tr>
+    {% else %}
+      <tr><td colspan="3" class="muted">No members.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+{% if grp.kind != "readonly" and not locked %}
+<section class="card">
+  <h2>Add people</h2>
+  <form method="post" action="/tenants/{{ tenant.id }}/groups/{{ grp.id }}/add">
+    <select name="users" multiple size="8" class="wide" aria-label="People to add">
+      {% for u in candidates %}<option value="{{ u.id }}">{{ u.displayName }} · {{ u.userPrincipalName }}{{ " (guest)" if u.userType == "Guest" }}</option>{% endfor %}
+    </select>
+    <p class="muted small">Hold Ctrl (or Cmd) to pick several.{% if grp.kind == "distribution" %} Distribution lists change in Exchange, so this takes a few seconds.{% endif %}</p>
+    <button data-busy="Adding…">Add to {{ grp.displayName }}</button>
+  </form>
+</section>
+{% endif %}
+{% endblock %}

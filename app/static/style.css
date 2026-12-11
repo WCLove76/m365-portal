@@ -333,3 +333,4 @@ details.svc > summary { cursor:pointer; list-style:none; }
 details.svc > summary::-webkit-details-marker { display:none; }
 details.svc[open] > summary { margin-bottom:6px; }
 .pre { white-space:pre-wrap; background:#f8f9fb; border-radius:6px; padding:8px 10px; max-height:420px; overflow:auto; }
+select.wide { width:100%; max-width:640px; }

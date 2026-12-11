@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Shared mailboxes · {{ tenant.name }}{% endblock %}
+{% block content %}
+{% include "_tenant_nav.html" %}
+{% include "_users_sub.html" %}
+<h1>Shared, room and equipment mailboxes</h1>
+<p class="muted">Who can open each mailbox (Full Access), send as it, or send on its behalf. Click a mailbox to change access.</p>
+<div id="smb"><p class="muted"><span class="spinner"></span> Checking Exchange… (can take 30–60 seconds)</p></div>
+<script nonce="{{ request.state.csp_nonce }}">
+  function loadSmb(fresh) {
+    const box = document.getElementById("smb");
+    if (fresh) box.innerHTML = '<p class="muted"><span class="spinner"></span> Checking Exchange… (can take 30–60 seconds)</p>';
+    fetch("/tenants/{{ tenant.id }}/shared-mailboxes/list" + (fresh ? "?refresh=1" : "")).then(r => r.text())
+      .then(h => box.innerHTML = h)
+      .catch(() => box.innerHTML = '<p class="error">Could not load mailboxes.</p>');
+  }
+  loadSmb(false);
+  document.getElementById("smb").addEventListener("click", e => {
+    if (e.target.closest("[data-refresh-smb]")) { e.preventDefault(); loadSmb(true); }
+  });
+</script>
+{% endblock %}

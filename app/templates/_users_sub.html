@@ -1,0 +1,6 @@
+{% set ub = "/tenants/" ~ tenant.id %}
+<nav class="tabs subtabs">
+  <a href="{{ ub }}/users" class="{{ 'active' if request.url.path.startswith(ub ~ '/users') }}">Users</a>
+  <a href="{{ ub }}/groups" class="{{ 'active' if request.url.path.startswith(ub ~ '/groups') }}">Groups</a>
+  <a href="{{ ub }}/shared-mailboxes" class="{{ 'active' if request.url.path.startswith(ub ~ '/shared-mailboxes') }}">Shared mailboxes</a>
+</nav>

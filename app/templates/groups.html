@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Groups · {{ tenant.name }}{% endblock %}
+{% block content %}
+{% include "_tenant_nav.html" %}
+{% include "_users_sub.html" %}
+<h1>Groups and distribution lists</h1>
+{% if error %}<p class="flash error">{{ error }}</p>{% endif %}
+<form method="get" class="inline">
+  <input name="q" value="{{ q }}" placeholder="Search name or email">
+  <select name="kind"><option value="">All kinds ({{ counts.values()|sum }})</option>
+    {% for k, label in KIND_LABEL.items() %}<option value="{{ k }}" {% if kind == k %}selected{% endif %}>{{ label }} ({{ counts.get(k, 0) }})</option>{% endfor %}</select>
+  <button>Filter</button>
+</form>
+<section class="card">
+  <table class="es related">
+    <colgroup><col style="width:34%"><col style="width:26%"><col></colgroup>
+    <thead><tr><th>Group</th><th>Email</th><th>Kind</th></tr></thead>
+    <tbody>
+    {% for x in groups %}
+      <tr><td class="small"><a href="/tenants/{{ tenant.id }}/groups/{{ x.id }}">{{ x.displayName }}</a>{% if x.isAssignableToRole %} <span class="tag role" title="Can hold admin roles; only admins can change members">🔒 Role group</span>{% endif %}
+          {% if x.description %}<div class="muted ell">{{ x.description }}</div>{% endif %}</td>
+        <td class="small ell">{{ x.mail or "—" }}</td>
+        <td><span class="pill {{ {'m365':'p-ok','distribution':'p-medium','security':'p-high','readonly':'p-cleanup'}[x.kind] }}">{{ x.kind_label }}</span></td></tr>
+    {% else %}
+      <tr><td colspan="3" class="muted">No groups match.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

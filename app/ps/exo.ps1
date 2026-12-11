@@ -71,6 +71,7 @@ try {
         'inboxRuleScan'      { @('Get-Mailbox', 'Get-InboxRule') }
         'compromiseCleanup'  { @('Get-Mailbox', 'Get-InboxRule', 'Remove-InboxRule', 'Disable-InboxRule', 'Set-Mailbox',
                                  'Get-AcceptedDomain', 'Get-BlockedSenderAddress', 'Get-MessageTraceV2') }
+        'sharedMailboxes'    { @('Get-Mailbox', 'Get-MailboxPermission', 'Get-RecipientPermission') }
         'addToDistributionGroups'      { @('Add-DistributionGroupMember') }
         'removeFromDistributionGroup'  { @('Remove-DistributionGroupMember') }
         'offboard'           { @('Get-Mailbox', 'Get-MailboxStatistics', 'Set-Mailbox', 'Add-MailboxPermission',
@@ -309,6 +310,24 @@ try {
                 }
             }
             Out-Result @{ ok = $true; data = @{ steps = $steps; needsLicense = $needsLicense; sizeText = ($sizeStr -replace ' \(.*','') } }
+        }
+        'sharedMailboxes' {
+            $rows = @(foreach ($mb in @(Get-Mailbox -RecipientTypeDetails SharedMailbox, RoomMailbox, EquipmentMailbox -ResultSize Unlimited)) {
+                @{
+                    name         = "$($mb.DisplayName)"
+                    smtp         = "$($mb.PrimarySmtpAddress)"
+                    type         = "$($mb.RecipientTypeDetails)"
+                    uid          = "$($mb.ExternalDirectoryObjectId)"
+                    hidden       = [bool]$mb.HiddenFromAddressListsEnabled
+                    fullAccess   = @(Get-MailboxPermission -Identity $mb.Guid.ToString() -ErrorAction SilentlyContinue |
+                                     Where-Object { -not $_.IsInherited -and $_.User -notlike 'NT AUTHORITY\*' -and $_.User -notlike 'S-1-5-*' -and "$($_.AccessRights)" -like '*FullAccess*' -and -not $_.Deny } |
+                                     ForEach-Object { "$($_.User)" })
+                    sendAs       = @(Get-RecipientPermission -Identity $mb.Guid.ToString() -AccessRights SendAs -ErrorAction SilentlyContinue |
+                                     Where-Object { $_.Trustee -notlike 'NT AUTHORITY\*' } | ForEach-Object { "$($_.Trustee)" })
+                    sendOnBehalf = @($mb.GrantSendOnBehalfTo | ForEach-Object { "$_" })
+                }
+            })
+            Out-Result @{ ok = $true; data = $rows }
         }
         'addToDistributionGroups' {
             $results = @(foreach ($grp in $a.groups) {

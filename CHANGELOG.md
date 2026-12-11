@@ -2,6 +2,13 @@
 
 The version shows next to "M365 Portal" in the header and at `/healthz`.
 
+## 0.38.0
+- **Groups** (Users → Groups): every group and distribution list with kind tags and search; a group page with
+  owners and members (guests and external contacts tagged), add several people at once, remove members. Distribution
+  lists go through Exchange. Role-assignable groups are admin-only.
+- **Shared mailboxes** (Users → Shared mailboxes): shared, room and equipment mailboxes with Full Access, Send As and
+  Send on behalf in one table; click through to change access. New Exchange action `sharedMailboxes` (untested live).
+
 ## 0.37.0
 - **Service health** (top bar): open Microsoft incidents and advisories and the last 30 days of message center posts
   for every tenant on one page, merged across tenants with the tenants listed. Filters for tenant, category, service,

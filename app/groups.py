@@ -6,7 +6,7 @@ Distribution lists and mail-enabled security groups can only be changed in Excha
 from . import exo
 from .graph import GraphClient, GraphError
 
-GROUP_SELECT = "id,displayName,groupTypes,mailEnabled,securityEnabled,membershipRule,onPremisesSyncEnabled,mail"
+GROUP_SELECT = "id,displayName,groupTypes,mailEnabled,securityEnabled,membershipRule,onPremisesSyncEnabled,mail,description,isAssignableToRole"
 
 
 def kind(grp: dict) -> str:
