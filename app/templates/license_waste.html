@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}License waste · {{ tenant.name }}{% endblock %}
+{% macro money(v) %}{% if v %}${{ "{:,.2f}".format(v) }}{% else %}<span class="muted">—</span>{% endif %}{% endmacro %}
+{% macro userrows(rows, extra_col) %}
+  <table class="es related">
+    <colgroup><col style="width:28%"><col><col style="width:14%"><col style="width:12%"><col style="width:150px"></colgroup>
+    <thead><tr><th>User</th><th>{{ extra_col }}</th><th>Last sign-in</th><th>Cost</th><th></th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr>
+        <td class="small"><a href="/tenants/{{ tenant.id }}/users/{{ r.id }}">{{ r.name }}</a><div class="muted ell">{{ r.upn }}</div></td>
+        <td class="small">{% if r.why %}{{ r.why }}: {% for l in r.extra %}<span class="pill p-medium">{{ l }}</span> {% endfor %}{% else %}{% for l in r.licenses %}<span class="pill p-cleanup">{{ l }}</span> {% endfor %}{% endif %}</td>
+        <td class="small">{% if not d.signins %}<span class="muted">n/a</span>{% elif r.last %}{{ r.last|localdt("%b %-d, %Y") }}{% else %}<span class="muted">Never</span>{% endif %}</td>
+        <td class="small">{{ money(r.cost) }}</td>
+        <td class="nowrap">{% if not r.why %}<form method="post" action="/tenants/{{ tenant.id }}/users/{{ r.id }}/remove-licenses" class="inline">
+            <input type="hidden" name="next" value="/tenants/{{ tenant.id }}/licenses/waste">
+            <button class="btn-sm secondary" data-confirm="Remove all directly assigned licenses from {{ r.upn }}? Convert the mailbox to shared first if someone still needs the mail.">Remove licenses</button></form>
+          {% else %}<a class="btn-sm secondary" href="/tenants/{{ tenant.id }}/users/{{ r.id }}">Open user</a>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+{% endmacro %}
+{% block content %}
+{% include "_tenant_nav.html" %}
+<p class="small"><a href="/tenants/{{ tenant.id }}">← Licenses</a></p>
+<h1>License waste</h1>
+<p class="muted">Seats being paid for that nobody is using. Free and trial-style licenses are left out.</p>
+<div class="toolbar wrap">
+  {% if updated %}<span class="muted small">Last updated {{ updated|localdt("%b %-d, %-I:%M %p") }}</span>{% endif %}
+  <a class="btn-sm secondary" href="?refresh=1" data-busy="Getting live data…">Refresh</a>
+</div>
+{% if d.error %}<p class="flash error">{{ d.error }}</p>{% else %}
+{% if d.pax8_err %}<p class="flash error">Pax8 prices unavailable: {{ d.pax8_err }}</p>{% endif %}
+{% if d.priced and d.totals.all %}
+<section class="card"><p><strong>{{ money(d.totals.all) }}</strong> per billing period could be saved
+  <span class="muted small">(Pax8 cost per seat; most Microsoft subscriptions bill monthly, even on an annual term. Annual-term seats can only be reduced at renewal.)</span></p></section>
+{% elif not d.pax8_on %}<p class="muted small">Connect this tenant to its Pax8 company (Settings → Pax8) to see what the waste costs.</p>{% endif %}
+
+<section class="card">
+  <h2>Unassigned seats{% if d.unassigned %} <span class="muted">({{ d.unassigned|sum(attribute="spare") }})</span>{% endif %}</h2>
+  {% if d.unassigned %}
+  <table class="es related">
+    <thead><tr><th>License</th><th>Assigned</th><th>Paid for</th><th>Spare</th>{% if d.priced %}<th>Per seat</th><th>Spare cost</th>{% endif %}</tr></thead>
+    <tbody>{% for x in d.unassigned %}
+      <tr><td class="small">{{ x.name }}{% if x.pax8_qty is not none and x.pax8_qty != x.total %} <span class="pill p-medium" title="Pax8 shows {{ x.pax8_qty }} seats, Microsoft {{ x.total }}">Pax8: {{ x.pax8_qty }}</span>{% endif %}</td>
+        <td>{{ x.used }}</td><td>{{ x.total }}</td><td><strong>{{ x.spare }}</strong></td>
+        {% if d.priced %}<td class="small">{{ money(x.unit) }}</td><td class="small">{{ money(x.cost) }}</td>{% endif %}</tr>
+    {% endfor %}</tbody>
+  </table>
+  <p class="muted small">Keep a spare seat or two if you onboard often; reduce the rest in Pax8 or the Microsoft admin center.</p>
+  {% else %}<p class="ok">✓ Every paid seat is assigned.</p>{% endif %}
+</section>
+
+<section class="card">
+  <h2>Licensed but blocked{% if d.blocked %} <span class="muted">({{ d.blocked|length }})</span>{% endif %}{% if d.totals.blocked %} · {{ money(d.totals.blocked) }}{% endif %}</h2>
+  {% if d.blocked %}<p class="muted">Sign-in is blocked, so the license does nothing (usually a leaver). Convert to shared first if the mail is needed.</p>{{ userrows(d.blocked, "Licenses") }}
+  {% else %}<p class="ok">✓ No blocked accounts hold paid licenses.</p>{% endif %}
+</section>
+
+<section class="card">
+  <h2>No sign-in for {{ stale_days }}+ days{% if d.stale %} <span class="muted">({{ d.stale|length }})</span>{% endif %}{% if d.totals.stale %} · {{ money(d.totals.stale) }}{% endif %}</h2>
+  {% if not d.signins %}<p class="muted">Needs Entra ID P1 in this tenant to see sign-in times.</p>
+  {% elif d.stale %}<p class="muted">Enabled and licensed, but unused. Check before removing: service accounts and shared logins can look idle.</p>{{ userrows(d.stale, "Licenses") }}
+  {% else %}<p class="ok">✓ Every licensed account has signed in recently.</p>{% endif %}
+</section>
+
+<section class="card">
+  <h2>Overlapping licenses{% if d.overlap %} <span class="muted">({{ d.overlap|length }})</span>{% endif %}{% if d.totals.overlap %} · {{ money(d.totals.overlap) }}{% endif %}</h2>
+  {% if d.overlap %}<p class="muted">The orange license is probably not needed (left over from an upgrade). Remove it on the user page.</p>{{ userrows(d.overlap, "Overlap") }}
+  {% else %}<p class="ok">✓ No users with doubled-up licenses.</p>{% endif %}
+</section>
+{% endif %}
+{% endblock %}

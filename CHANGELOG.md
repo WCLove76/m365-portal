@@ -2,6 +2,12 @@
 
 The version shows next to "M365 Portal" in the header and at `/healthz`.
 
+## 0.36.0
+- **License waste** (Licenses → Find license waste): unassigned seats, licenses on blocked or 90+ day inactive
+  accounts, and overlapping licenses (suite + Exchange Online, or two suites), with Remove licenses. Tenants linked
+  to Pax8 show the Pax8 cost per seat, a total that could be saved, and a tag where Pax8's seat count differs from
+  Microsoft's. No new permissions.
+
 ## 0.35.0
 - **Guest review** (Security → Open guest review): all guests with domain, accepted or not, last sign-in, groups and
   Teams; filters (inactive 90+ days, never accepted, never signed in, in a Team, blocked, domain); block, allow or

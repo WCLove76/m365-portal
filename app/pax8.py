@@ -82,6 +82,20 @@ async def find_subscription(company_id: str, sku_id: str) -> dict | None:
     return max(matches, key=lambda s: int(s.get("quantity") or 0)) if matches else None
 
 
+async def subscriptions_by_sku(company_id: str) -> dict[str, list[dict]]:
+    """Active Pax8 subscriptions for a client, keyed by Microsoft skuId (lower case)."""
+    subs = [s for s in await paged("/subscriptions", {"companyId": company_id}) if (s.get("status") or "").lower() == "active"]
+    out: dict[str, list[dict]] = {}
+    for sub in subs:
+        if sub["id"] not in _sku_cache or not any(k in sub for k in ("price", "partnerCost")):
+            detail = await call("GET", f"/subscriptions/{sub['id']}")
+            _sku_cache[sub["id"]] = (detail.get("vendorSkuId") or "").lower() or None
+            sub.update({k: v for k, v in detail.items() if k not in sub})
+        if _sku_cache[sub["id"]]:
+            out.setdefault(_sku_cache[sub["id"]], []).append(sub)
+    return out
+
+
 @router.post("/pax8/company")
 async def set_company(request: Request, pk: int, company_id: str = Form(""), user=Depends(auth.require_admin)):
     tenant = db.get_tenant(pk)
