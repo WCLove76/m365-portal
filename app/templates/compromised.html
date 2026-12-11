@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Compromised account · {{ target.displayName }}{% endblock %}
+{% block content %}
+{% include "_tenant_nav.html" %}
+<p class="small"><a href="/tenants/{{ tenant.id }}/users/{{ target.id }}">← {{ target.displayName }}</a></p>
+<h1>Compromised account: {{ target.displayName }}</h1>
+<p class="muted">{{ target.userPrincipalName }}</p>
+{% if protected_reason and not can_edit %}<p class="flash error">🔒 Protected account ({{ protected_reason }}). Ask an admin.</p>{% endif %}
+
+{% if not result and can_edit %}
+<form method="post" class="card" data-busy="Locking the account down… (about 30–60 seconds)">
+  <h2>What to do</h2>
+  <label class="check"><input type="checkbox" name="block" checked> Block sign-in</label>
+  <label class="check"><input type="checkbox" name="revoke" checked> Sign out of every session and device</label>
+  <label class="check"><input type="checkbox" name="reset" checked> Reset the password (shown once on the next page; they must change it at next sign-in)</label>
+  <label class="check"><input type="checkbox" name="rules" checked> Remove suspicious inbox rules (forwarding, deleting, or moving mail to RSS / Archive / Deleted Items / Junk, or with odd names)</label>
+  <label class="check"><input type="checkbox" name="forwarding" checked> Remove mailbox forwarding</label>
+  {% if recent %}
+  <h3>MFA methods added in the last {{ days }} days</h3>
+  <p class="muted small">Attackers often add their own phone or app. Tick any the user didn't add themselves.</p>
+  {% for m in recent %}<label class="check"><input type="checkbox" name="mfa" value="{{ m.id }}"> {{ m.name }}{% if m.detail %} · {{ m.detail }}{% endif %} <span class="muted">(added {{ m.created }})</span></label>{% endfor %}
+  {% elif methods_err %}<p class="muted small">Couldn't read MFA methods: {{ methods_err }}</p>
+  {% else %}<p class="muted small">No MFA methods were added in the last {{ days }} days.</p>{% endif %}
+  <label class="check"><input type="checkbox" name="case" checked> Open a case with the results</label>
+  <p class="muted small">The portal also checks whether Microsoft has blocked the account from sending, and lists the mail it sent in the last 48 hours.</p>
+  <button data-confirm="Lock down {{ target.userPrincipalName }} now?">Lock down the account</button>
+</form>
+{% endif %}
+
+{% if result %}
+<section class="card">
+  <h2>{{ "Done" if result.ok else "Done, with problems" }}</h2>
+  <table>
+    <tbody>
+    {% for s in result.steps %}<tr><td>{{ s.name }}</td><td><span class="pill {{ 'p-ok' if s.ok else 'p-critical' }}">{{ "Done" if s.ok else "Failed" }}</span></td><td class="small">{{ s.detail }}</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  {% if result.password %}
+  <p><strong>New password:</strong> <span class="mono">{{ result.password }}</span> <button type="button" class="btn-sm secondary" data-copy="{{ result.password }}">Copy</button>
+    <span class="muted small">Shown once. Give it to the user by phone, not email.</span></p>
+  {% endif %}
+  {% if result.case_id %}<p><a class="button secondary" href="/tenants/{{ tenant.id }}/cases/{{ result.case_id }}">Open the case</a></p>{% endif %}
+</section>
+
+<section class="card">
+  <h2>What the attacker may have done</h2>
+  {% set m = result.mail %}
+  {% if m.blocked %}
+  <p class="flash error">Microsoft has <strong>blocked this account from sending email</strong> (it sent spam). Unblock it once the clean-up is done.
+    <form method="post" action="/tenants/{{ tenant.id }}/users/{{ target.id }}/unblock-sending" class="inline"><button class="btn-sm secondary" data-confirm="Let {{ target.userPrincipalName }} send email again?">Unblock sending</button></form></p>
+  {% endif %}
+  {% if m.rulesRemoved %}<h3>Inbox rules removed</h3><ul>{% for r in m.rulesRemoved %}<li><strong>{{ r.name }}</strong>: {{ r.description }}</li>{% endfor %}</ul>{% endif %}
+  {% if m.forwardingWas %}<p>Mailbox forwarding was set to <strong>{{ m.forwardingWas }}</strong>.</p>{% endif %}
+  {% set s = result.sent %}
+  <h3>Mail sent in the last {{ s.hours }} hours</h3>
+  <p>{{ s.total }} message{{ "s" if s.total != 1 }} to {{ s.recipients }} recipient{{ "s" if s.recipients != 1 }}, {{ s.external }} outside the company.
+    <a href="/tenants/{{ tenant.id }}/messages?run=1&amp;hours=48&amp;sender={{ target.userPrincipalName|urlencode }}">See them in Messages</a></p>
+  {% if s.subjects %}<ul class="small">{% for subj, n in s.subjects %}<li>{{ subj }} <span class="muted">× {{ n }}</span></li>{% endfor %}</ul>{% endif %}
+  {% if result.threats %}<h3>Email threats for this mailbox</h3>
+  <ul class="small">{% for e in result.threats %}<li>{{ e.created|localdt("%b %-d, %-I:%M %p") }} · {{ e.type_label }}: {{ e.subject or e.what }}{% if e.sender %} from {{ e.sender }}{% endif %}</li>{% endfor %}</ul>{% endif %}
+  <h3>Next</h3>
+  <ul>
+    <li>Check sign-ins on <a href="/tenants/{{ tenant.id }}/users/{{ target.id }}/investigate">Investigate</a> for the attacker's location and apps.</li>
+    <li>Use "Who else got it" in Messages if they sent phishing to others.</li>
+    <li>When the user has a new password and their MFA is confirmed, unblock sign-in on their user page.</li>
+  </ul>
+</section>
+{% endif %}
+{% endblock %}

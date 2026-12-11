@@ -9,6 +9,14 @@
     <tbody>{% for t in it.timeline %}<tr><td class="nowrap small">{{ t.at|localdt("%b %-d, %-I:%M:%S %p") if t.at else "" }}</td><td class="small">{{ t.source }}</td><td class="ell small">{{ t.who }}</td><td class="small">{{ t.what }}</td><td class="small">{{ t.detail }}</td></tr>{% endfor %}</tbody></table>
   </details>
   {% endif %}
+{% elif it.kind == "compromise" %}
+  <ul>{% for s in it.steps %}<li>{{ s.name }}: {{ "done" if s.ok else "failed" }}{% if s.detail and (not client or s.ok) %} ({{ s.detail }}){% endif %}</li>{% endfor %}</ul>
+  {% if it.rules_removed %}<p class="small">Inbox rules removed: {% for r in it.rules_removed %}<strong>{{ r.name }}</strong>{% if not client %} ({{ r.description }}){% endif %}{{ ", " if not loop.last }}{% endfor %}</p>{% endif %}
+  {% if it.forwarding_was %}<p class="small">Mail was being forwarded to {{ it.forwarding_was }}.</p>{% endif %}
+  {% if it.blocked_sending %}<p class="small">Microsoft had blocked the account from sending email.</p>{% endif %}
+  <p class="small">Mail sent in the {{ it.sent.hours }} hours before: {{ it.sent.total }} message{{ "s" if it.sent.total != 1 }}, {{ it.sent.external }} to outside addresses.</p>
+  {% if it.sent.subjects and not client %}<ul class="small">{% for subj, n in it.sent.subjects %}<li>{{ subj }} × {{ n }}</li>{% endfor %}</ul>{% endif %}
+  {% if it.threats and not client %}<p class="small muted">{{ it.threats|length }} email-security event{{ "s" if it.threats|length != 1 }} for this mailbox.</p>{% endif %}
 {% elif it.kind == "related" %}
   {% set h = it.here %}
   <p class="small">{{ h.summary.recipients }} recipient{{ "s" if h.summary.recipients != 1 }} · {{ h.summary.in_mailbox }} delivered · {{ h.summary.held }} held by {{ h.provider or "email security" }} · <strong>{{ h.summary.clicked }} clicked a link</strong>{% if it.searched_others %} · {{ it.elsewhere|length }} other client{{ "s" if it.elsewhere|length != 1 }} affected{% endif %}</p>

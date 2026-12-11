@@ -2,6 +2,14 @@
 
 The version shows next to "M365 Portal" in the header and at `/healthz`.
 
+## 0.33.0
+- **Compromised account** button (user page and Investigate): block sign-in, sign out everywhere, new password,
+  remove suspicious inbox rules, forwarding and recently added MFA methods, check whether Microsoft blocked it from
+  sending, list the mail it sent in the last 48 hours and its email-security events, and open a case with all of it.
+- **Blocked from sending** on the Security page with **Unblock**, plus a new alert type (checked every 15 minutes).
+- **Inbox rule scan**: every mailbox's rules checked in the background; suspicious ones flagged, turn off or delete
+  from the results; summary on the Security page.
+
 ## 0.32.0
 - Check Point tenants: the copy Exchange sends out to Check Point for scanning (trace says Delivered, to an outside
   server) is labelled **Sent to Check Point** and folded into the returned copy, so results, outcome tags and "Who

@@ -61,6 +61,38 @@
 </section>
 {% endfor %}
 
+<section class="card finding" id="blocked">
+  <h2>Blocked from sending</h2>
+  <div id="blk"><p class="muted"><span class="spinner"></span> Checking Exchange… (can take 20–30 seconds)</p></div>
+  <script nonce="{{ request.state.csp_nonce }}">
+    function loadBlk(fresh) {
+      const box = document.getElementById("blk");
+      if (fresh) box.innerHTML = '<p class="muted"><span class="spinner"></span> Checking Exchange… (can take 20–30 seconds)</p>';
+      fetch("/tenants/{{ tenant.id }}/security/blocked" + (fresh ? "?refresh=1" : "")).then(r => r.text())
+        .then(h => box.innerHTML = h)
+        .catch(() => box.innerHTML = '<p class="error">Could not check blocked senders.</p>');
+    }
+    loadBlk({{ "true" if request.query_params.get("refresh") else "false" }});
+    document.getElementById("blk").addEventListener("click", e => {
+      if (e.target.closest("[data-refresh-blk]")) { e.preventDefault(); loadBlk(true); }
+    });
+  </script>
+</section>
+
+{% set rs = rule_scan %}
+<section class="card finding">
+  <h2>Inbox rules</h2>
+  {% if rs and rs.status == "done" %}
+    {% set fl = rs.rules|selectattr("flags")|list %}
+    {% if fl %}<p><span class="sev sev-high-inline">High</span> {{ fl|length }} suspicious inbox rule{{ "s" if fl|length != 1 }} across {{ fl|map(attribute="mailbox")|unique|list|length }} mailbox{{ "es" if fl|map(attribute="mailbox")|unique|list|length != 1 }}.</p>
+    {% else %}<p class="ok">✓ No suspicious inbox rules in {{ rs.mailboxes }} mailboxes with rules.</p>{% endif %}
+    <p class="muted small">Scanned {{ rs.finished|localdt("%b %-d, %-I:%M %p") }}. <a href="/tenants/{{ tenant.id }}/security/inbox-rules">Open the scan</a></p>
+  {% else %}
+    <p class="muted">Checks every mailbox for rules that forward mail outside, delete it, or hide it in RSS / Archive / Junk folders.
+      <a href="/tenants/{{ tenant.id }}/security/inbox-rules">Run the inbox rule scan</a></p>
+  {% endif %}
+</section>
+
 <section class="card finding">
   <h2>Mail forwarding</h2>
   <div id="fwd"><p class="muted"><span class="spinner"></span> Checking mailboxes in Exchange… (can take 20–30 seconds)</p></div>

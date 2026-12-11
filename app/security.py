@@ -274,7 +274,8 @@ async def security_page(request: Request, pk: int, refresh: int = 0, user=Depend
     c = None if refresh else cache.get("security", pk)
     if not c:
         c = cache.put("security", pk, await run_checks(tenant))
-    return render(request, "security.html", tenant=tenant, updated=c["at"], **c["data"])
+    from .mailchecks import scan_state
+    return render(request, "security.html", tenant=tenant, updated=c["at"], rule_scan=scan_state(pk), **c["data"])
 
 
 @router.get("/security/forwarding", response_class=HTMLResponse)

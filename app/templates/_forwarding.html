@@ -16,6 +16,6 @@
   {% endfor %}
   </tbody></table>
   {% endif %}
-  <p class="muted">Checks mailbox-level forwarding. Inbox rules that forward mail aren't checked yet.</p>
+  <p class="muted">Checks mailbox-level forwarding. For inbox rules that forward or hide mail, run the <a href="/tenants/{{ tenant.id }}/security/inbox-rules">inbox rule scan</a>.</p>
 {% endif %}
 {% if updated %}<p class="updated"><span class="muted">Forwarding checked {{ updated|localts }}</span> · <a href="#" data-refresh-fwd>Re-check</a></p>{% endif %}

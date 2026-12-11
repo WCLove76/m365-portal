@@ -7,6 +7,7 @@ The portal checks every tenant every 5 minutes and alerts on:
 - **App consent**: someone allowed an app into the tenant
 - **Risky user** (needs Entra ID P2)
 - **New external forwarding** on a mailbox (hourly)
+- **Blocked from sending**: Microsoft blocked an account for sending spam (every 15 minutes)
 - **Portal app used from an unknown IP**: the portal's own app signed in to a client from an address the portal has
   never had. If this fires, treat the certificate key as leaked: remove the certificate from the app registration and make a new one.
 

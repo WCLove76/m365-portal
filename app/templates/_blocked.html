@@ -1,0 +1,13 @@
+{% if error %}<p class="error">{{ error }}</p>
+{% elif not rows %}<p class="ok">✓ No accounts are blocked from sending.</p>
+{% else %}
+  <p><span class="sev sev-critical-inline">Critical</span> Microsoft blocked {{ rows|length }} account{{ "s" if rows|length != 1 }} from sending email for sending spam. That usually means the account is compromised: lock it down first (user page → Compromised account), then unblock.</p>
+  <table><tbody>
+  {% for r in rows %}
+    <tr><td>{{ r.sender }}<br><span class="muted small">{{ r.reason }}{% if r.created %} · since {{ r.created|localdt("%b %-d, %-I:%M %p") }}{% endif %}</span></td>
+      <td><form method="post" action="/tenants/{{ tenant.id }}/security/unblock" class="inline"><input type="hidden" name="sender" value="{{ r.sender }}">
+        <button class="secondary" data-confirm="Let {{ r.sender }} send email again? Only do this after the account is secured.">Unblock</button></form></td></tr>
+  {% endfor %}
+  </tbody></table>
+{% endif %}
+{% if updated %}<p class="updated"><span class="muted">Checked {{ updated|localts }}</span> · <a href="#" data-refresh-blk>Re-check</a></p>{% endif %}

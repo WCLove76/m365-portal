@@ -18,6 +18,10 @@
   {% if case.data.client_summary %}<section class="rp-sec"><h2>What happened</h2><div class="prewrap">{{ case.data.client_summary }}</div></section>{% endif %}
   {% set msgs = case.data["items"]|selectattr("kind", "equalto", "message")|list %}
   {% set rel = case.data["items"]|selectattr("kind", "equalto", "related")|list %}
+  {% set comp = case.data["items"]|selectattr("kind", "equalto", "compromise")|list %}
+  {% if comp %}<section class="rp-sec"><h2>Securing the account</h2>
+    {% for it in comp %}<h3>{{ it.upn }}</h3>{% set client = true %}{% include "_case_item.html" %}{% endfor %}
+  </section>{% endif %}
   {% if msgs %}<section class="rp-sec"><h2>The email{{ "s" if msgs|length > 1 }}</h2>
     {% for it in msgs %}<h3>{{ it.subject or "(no subject)" }}</h3>{% set client = true %}{% include "_case_item.html" %}{% endfor %}
   </section>{% endif %}

@@ -18,6 +18,7 @@
 <section class="card">
   <h2>Actions</h2>
   <div class="toolbar wrap"><a class="button secondary" href="/tenants/{{ tenant.id }}/users/{{ target.id }}/investigate">Investigate / MFA…</a>
+     <a class="button secondary" href="/tenants/{{ tenant.id }}/users/{{ target.id }}/compromised">Compromised account…</a>
      <a class="button secondary" href="/tenants/{{ tenant.id }}/users/{{ target.id }}/offboard">Offboard this user…</a>
      {% if od_target and not (od_job and od_job.status in ("starting", "copying")) %}
      <form method="post" action="/tenants/{{ tenant.id }}/users/{{ target.id }}/onedrive-archive" style="display:inline">

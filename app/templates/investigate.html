@@ -10,11 +10,9 @@
 {% if can_edit %}
 <section class="card sev-critical">
   <h2>Think this account is compromised?</h2>
-  <p>Sign them out everywhere and set a new password now, then check the inbox rules, MFA methods and sign-ins below for anything the attacker left behind.</p>
-  <form method="post" action="/tenants/{{ tenant.id }}/users/{{ target.id }}/reset-password" class="inline">
-    <input type="hidden" name="force_change" value="on"><input type="hidden" name="revoke" value="on">
-    <button class="danger-bg" data-confirm="Sign {{ target.userPrincipalName }} out everywhere and reset the password?">Sign out everywhere + reset password</button>
-  </form>
+  <p>Lock it down in one step: block sign-in, sign out everywhere, new password, remove suspicious inbox rules,
+    forwarding and recently added MFA, then gather what they sent into a case.</p>
+  <a class="button" href="/tenants/{{ tenant.id }}/users/{{ target.id }}/compromised">Compromised account…</a>
 </section>
 {% endif %}
 

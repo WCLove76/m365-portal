@@ -17,6 +17,28 @@ function Get-CalendarId($identity) {
     return "${identity}:\$name"
 }
 
+function Rule-Data($r) {
+    @{
+        id          = "$($r.Identity)"
+        name        = "$($r.Name)"
+        enabled     = [bool]$r.Enabled
+        description = "$($r.Description)".Trim()
+        forwardTo   = @($r.ForwardTo + $r.ForwardAsAttachmentTo + $r.RedirectTo | Where-Object { $_ } | ForEach-Object { "$_" })
+        delete      = [bool]$r.DeleteMessage -or [bool]$r.SoftDeleteMessage
+        moveTo      = "$($r.MoveToFolder)"
+        markRead    = [bool]$r.MarkAsRead
+    }
+}
+
+function Rule-Suspicious($d) {
+    # keep in step with investigate.flag_rule
+    if ($d.forwardTo.Count -gt 0 -or $d.delete) { return $true }
+    $m = $d.moveTo.ToLower()
+    foreach ($f in @('rss', 'archive', 'deleted items', 'conversation history', 'junk')) { if ($m.Contains($f)) { return $true } }
+    if ("$($d.name)".Trim(" .,;'-_").Length -le 2) { return $true }
+    return $false
+}
+
 try {
     $req = [Console]::In.ReadToEnd() | ConvertFrom-Json
     $a = $req.args
@@ -44,6 +66,11 @@ try {
         'enableDkim'         { @('Get-DkimSigningConfig', 'Set-DkimSigningConfig', 'New-DkimSigningConfig') }
         'disableInboxRule'   { @('Disable-InboxRule', 'Remove-InboxRule') }
         'removeForwarding'   { @('Set-Mailbox') }
+        'blockedSenders'     { @('Get-BlockedSenderAddress') }
+        'unblockSender'      { @('Remove-BlockedSenderAddress') }
+        'inboxRuleScan'      { @('Get-Mailbox', 'Get-InboxRule') }
+        'compromiseCleanup'  { @('Get-Mailbox', 'Get-InboxRule', 'Remove-InboxRule', 'Disable-InboxRule', 'Set-Mailbox',
+                                 'Get-AcceptedDomain', 'Get-BlockedSenderAddress', 'Get-MessageTraceV2') }
         'addToDistributionGroups'      { @('Add-DistributionGroupMember') }
         'removeFromDistributionGroup'  { @('Remove-DistributionGroupMember') }
         'offboard'           { @('Get-Mailbox', 'Get-MailboxStatistics', 'Set-Mailbox', 'Add-MailboxPermission',
@@ -336,6 +363,70 @@ try {
         'removeForwarding' {
             Set-Mailbox -Identity $a.identity -ForwardingSmtpAddress $null -ForwardingAddress $null -DeliverToMailboxAndForward $false
             Out-Result @{ ok = $true; data = $null }
+        }
+        'blockedSenders' {
+            $rows = @(Get-BlockedSenderAddress | ForEach-Object {
+                @{ sender = "$($_.SenderAddress)"; reason = "$($_.Reason)"
+                   created = if ($_.CreatedDatetime) { ([datetime]$_.CreatedDatetime).ToUniversalTime().ToString('o') } else { '' } }
+            })
+            Out-Result @{ ok = $true; data = $rows }
+        }
+        'unblockSender' {
+            Remove-BlockedSenderAddress -SenderAddress $a.sender -Reason ($a.reason ?? 'Account cleaned up')
+            Out-Result @{ ok = $true; data = $null }
+        }
+        'inboxRuleScan' {
+            $rows = [System.Collections.Generic.List[object]]::new()
+            $errors = 0
+            foreach ($mb in @(Get-Mailbox -ResultSize Unlimited -RecipientTypeDetails UserMailbox,SharedMailbox)) {
+                try {
+                    foreach ($r in @(Get-InboxRule -Mailbox $mb.UserPrincipalName -IncludeHidden -ErrorAction Stop)) {
+                        $d = Rule-Data $r
+                        $d.mailbox = "$($mb.UserPrincipalName)"; $d.mailboxName = "$($mb.DisplayName)"
+                        $d.mailboxType = "$($mb.RecipientTypeDetails)"
+                        $rows.Add($d)
+                    }
+                } catch { $errors++ }
+            }
+            Out-Result @{ ok = $true; data = @{ rules = $rows; errors = $errors } }
+        }
+        'compromiseCleanup' {
+            $steps = [System.Collections.Generic.List[object]]::new()
+            $out = @{ steps = $steps; rulesRemoved = @(); forwardingWas = ''; blocked = $false; sent = @() }
+            $id = $a.identity
+            try {
+                $removed = @()
+                foreach ($r in @(Get-InboxRule -Mailbox $id -IncludeHidden -ErrorAction Stop)) {
+                    $d = Rule-Data $r
+                    if ($a.removeRules -and (Rule-Suspicious $d)) {
+                        Remove-InboxRule -Mailbox $id -Identity $r.Identity -Confirm:$false -ErrorAction Stop
+                        $removed += $d
+                    }
+                }
+                $out.rulesRemoved = $removed
+                if ($a.removeRules) { $steps.Add(@{ name = 'Suspicious inbox rules'; ok = $true; detail = "$($removed.Count) removed" }) }
+            } catch { $steps.Add(@{ name = 'Suspicious inbox rules'; ok = $false; detail = "$($_.Exception.Message)" }) }
+            try {
+                $mb = Get-Mailbox -Identity $id -ErrorAction Stop
+                $fwd = ("$($mb.ForwardingSmtpAddress)" -replace '^smtp:','')
+                if (-not $fwd) { $fwd = "$($mb.ForwardingAddress)" }
+                $out.forwardingWas = $fwd
+                if ($a.removeForwarding -and $fwd) {
+                    Set-Mailbox -Identity $id -ForwardingSmtpAddress $null -ForwardingAddress $null -DeliverToMailboxAndForward $false -ErrorAction Stop
+                    $steps.Add(@{ name = 'Mailbox forwarding'; ok = $true; detail = "removed (was $fwd)" })
+                } elseif ($a.removeForwarding) { $steps.Add(@{ name = 'Mailbox forwarding'; ok = $true; detail = 'none set' }) }
+            } catch { $steps.Add(@{ name = 'Mailbox forwarding'; ok = $false; detail = "$($_.Exception.Message)" }) }
+            try {
+                $out.blocked = [bool](@(Get-BlockedSenderAddress -SenderAddress $id -ErrorAction Stop).Count)
+            } catch { }
+            try {
+                $end = (Get-Date).ToUniversalTime(); $start = $end.AddHours(-[int]($a.traceHours ?? 48))
+                $out.sent = @(Get-MessageTraceV2 -SenderAddress $id -StartDate $start -EndDate $end -ResultSize 1000 -ErrorAction Stop |
+                    Select-Object @{n='received';e={$_.Received.ToUniversalTime().ToString('o')}},
+                        @{n='recipient';e={"$($_.RecipientAddress)"}}, @{n='subject';e={"$($_.Subject)"}},
+                        @{n='status';e={"$($_.Status)"}}, @{n='messageId';e={"$($_.MessageId)"}})
+            } catch { $steps.Add(@{ name = 'Sent mail lookup'; ok = $false; detail = "$($_.Exception.Message)" }) }
+            Out-Result @{ ok = $true; data = $out }
         }
     }
 }

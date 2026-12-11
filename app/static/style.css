@@ -75,6 +75,7 @@ fieldset[disabled] button { opacity:.4; cursor:not-allowed; }
 .finding h2 .sev, .sev-high-inline { font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.05em; padding:2px 8px; border-radius:999px; margin-right:8px; vertical-align:2px; }
 .sev-critical { border-left:4px solid #b42318; } .sev-critical .sev { background:#fde7e5; color:#b42318; }
 .sev-high { border-left:4px solid #d9480f; } .sev-high .sev, .sev-high-inline { background:#fdebe1; color:#c2410c; }
+.sev-critical-inline { font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.05em; padding:2px 8px; border-radius:999px; margin-right:8px; vertical-align:2px; background:#fde7e5; color:#b42318; }
 .sev-medium { border-left:4px solid #b7791f; } .sev-medium .sev { background:#fdf0d5; color:#8a5a00; }
 .sev-cleanup { border-left:4px solid #667085; } .sev-cleanup .sev { background:#eef0f3; color:#475467; }
 ul.oklist { list-style:none; padding:0; } ul.oklist li { margin:6px 0; }

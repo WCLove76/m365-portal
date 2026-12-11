@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Inbox rule scan · {{ tenant.name }}{% endblock %}
+{% block content %}
+{% include "_tenant_nav.html" %}
+{% if running %}<meta http-equiv="refresh" content="15">{% endif %}
+<p class="small"><a href="/tenants/{{ tenant.id }}/security">← Security</a></p>
+<h1>Inbox rule scan</h1>
+<p class="muted">Checks every user and shared mailbox for rules attackers create: forwarding mail outside, deleting it, or moving it to RSS / Archive / Deleted Items / Junk so the user doesn't see replies.</p>
+<div class="toolbar wrap">
+  <form method="post" action="/tenants/{{ tenant.id }}/security/inbox-rules/scan" class="inline">
+    <button {{ "disabled" if running }}>{{ "Scanning…" if running else ("Scan again" if st else "Scan all mailboxes") }}</button></form>
+  {% if running %}<span class="muted"><span class="spinner"></span> Scanning. This page refreshes every 15 seconds; large tenants take a few minutes.</span>{% endif %}
+</div>
+{% if st and st.status == "failed" %}<p class="flash error">The last scan failed: {{ st.error }}</p>{% endif %}
+{% if st and st.finished %}
+<section class="card">
+  <p class="muted">Scanned {{ st.finished|localdt("%b %-d, %Y %-I:%M %p") }} · {{ total }} rule{{ "s" if total != 1 }} in {{ st.mailboxes }} mailbox{{ "es" if st.mailboxes != 1 }}{% if st.errors %} · {{ st.errors }} mailbox{{ "es" if st.errors != 1 }} couldn't be read{% endif %}
+    · {% if show == "all" %}<a href="?show=flagged">Show only suspicious ({{ flagged }})</a>{% else %}<a href="?show=all">Show all rules ({{ total }})</a>{% endif %}</p>
+  <table class="es related">
+    <colgroup><col style="width:22%"><col style="width:16%"><col><col style="width:190px"></colgroup>
+    <thead><tr><th>Mailbox</th><th>Rule</th><th>What it does</th><th></th></tr></thead>
+    <tbody>
+    {% for r in rules %}
+      <tr>
+        <td class="ell small" title="{{ r.mailbox }}">{{ r.mailboxName or r.mailbox }}<div class="muted ell">{{ r.mailbox }}</div></td>
+        <td class="small">{{ r.name }}{% if not r.enabled %} <span class="muted">(off)</span>{% endif %}
+          <div>{% for f in r.flags %}<span class="pill p-high">{{ f }}</span> {% endfor %}</div></td>
+        <td class="small">{{ r.description }}</td>
+        <td class="nowrap">
+          {% if r.enabled %}<form method="post" action="/tenants/{{ tenant.id }}/security/inbox-rules/change" class="inline"><input type="hidden" name="mailbox" value="{{ r.mailbox }}"><input type="hidden" name="rule" value="{{ r.id }}"><input type="hidden" name="op" value="disable"><button class="btn-sm secondary">Turn off</button></form>{% endif %}
+          <form method="post" action="/tenants/{{ tenant.id }}/security/inbox-rules/change" class="inline"><input type="hidden" name="mailbox" value="{{ r.mailbox }}"><input type="hidden" name="rule" value="{{ r.id }}"><input type="hidden" name="op" value="remove"><button class="btn-sm secondary" data-confirm="Delete the rule &quot;{{ r.name }}&quot; from {{ r.mailbox }}?">Delete</button></form>
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="4" class="ok">✓ No suspicious rules found.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endif %}
+{% endblock %}

@@ -37,6 +37,8 @@ KINDS = {
     "forwarding": ("External forwarding", "A mailbox started forwarding outside the company (checked hourly)."),
     "email_threat": ("Email threats", "Serious threats caught by the tenant's email security product (phishing, malware, "
                      "malicious link clicks, data leaks) and users asking to release quarantined mail. Check Point only for now."),
+    "blocked_sender": ("Blocked from sending", "Microsoft blocked an account from sending email for sending spam, "
+                       "which usually means it's compromised (checked every 15 minutes)."),
     "app_signin": ("Portal app used elsewhere", "The portal's own app signed in to a client tenant from an IP the portal "
                    "has never had. That would mean someone else is using its certificate. Needs Entra ID P1."),
 }
@@ -207,13 +209,19 @@ async def app_signins(g: GraphClient, tenant) -> list:
     return out
 
 
+async def blocked_senders(g, tenant) -> list:
+    from .mailchecks import blocked_alerts
+    return await blocked_alerts(g, tenant)
+
+
 async def email_threats(g, tenant) -> list:
     from . import emailsec
     return await emailsec.alert_events(tenant)
 
 
 COLLECTORS = {"email_threat": email_threats, "admin_signin": admin_signins, "role_added": roles_added, "app_consent": app_consents,
-              "risky_user": risky, "forwarding": forwarding, "app_signin": app_signins}
+              "risky_user": risky, "forwarding": forwarding, "app_signin": app_signins,
+              "blocked_sender": blocked_senders}
 
 
 async def poll_tenant(tenant, kinds: set[str]) -> list[int]:
