@@ -22,10 +22,10 @@ Tenant → **Security** lists problems found in that tenant, worst first, each w
   invite, last sign-in (needs Entra ID P1) and the groups and Teams they're in. Filter by inactive, never accepted,
   never signed in, in a Team, blocked, or by domain; tick guests to **Block sign-in**, **Allow sign-in** or
   **Remove** them (removed guests can be restored from Deleted users in Entra for 30 days).
-- **App registrations** (Security → App registrations): every non-Microsoft app (registered here or third-party)
+- **App registrations** (Security → App registrations): every non-Microsoft app (created in this tenant, or third-party apps added from outside)
   with when it was added, when it was **last used** (for users or as itself; needs Entra ID P1) and whether its
   secrets or certificates have expired. Filter by not used in 90+ days, never used, expired credentials, disabled,
-  registered here or third-party. Admins can **Disable** an app (reversible); delete it in Entra once nothing breaks.
+  created in this tenant or third-party. Admins can **Disable** an app (reversible); delete it in Entra once nothing breaks.
 - Microsoft Secure Score
 
 The tabs under **Security** open each review tool: Overview, App consents, App registrations, Guest review and Inbox

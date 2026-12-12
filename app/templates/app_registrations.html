@@ -3,7 +3,7 @@
 {% block content %}
 {% include "_tenant_nav.html" %}
 <h1>App registrations</h1>
-<p class="muted">Every app in this tenant that isn't Microsoft's: apps registered here and third-party enterprise apps, with when each was last used. Unused apps are a quiet risk (old secrets, forgotten access). Disable first; if nothing breaks after a few weeks, delete it in Entra.</p>
+<p class="muted">Every app in this tenant that isn't Microsoft's: apps someone created in this tenant (scanners, scripts, integrations) and third-party apps added from outside (Zoom, Adobe and so on), with when each was last used. Unused apps are a quiet risk (old secrets, forgotten access). Disable first; if nothing breaks after a few weeks, delete it in Entra.</p>
 <div class="toolbar wrap">
   {% if updated %}<span class="muted small">Last updated {{ updated|localdt("%b %-d, %-I:%M %p") }}</span>{% endif %}
   <a class="button secondary btn-sm" href="?refresh=1&show={{ show }}" data-busy="Getting live data…">Refresh</a>
@@ -11,7 +11,7 @@
 {% if error %}<p class="flash error">{{ error }}</p>{% endif %}
 <form method="get" class="inline">
   <select name="show">
-    {% for v, label in [("all", "All apps (" ~ total ~ ")"), ("stale", "Not used in " ~ stale_days ~ "+ days (" ~ counts.stale ~ ")"), ("never", "Never used (" ~ counts.never ~ ")"), ("expired", "Credentials expired (" ~ counts.expired ~ ")"), ("disabled", "Disabled (" ~ counts.disabled ~ ")"), ("own", "Registered here (" ~ counts.own ~ ")"), ("third", "Third-party (" ~ counts.third ~ ")")] %}
+    {% for v, label in [("all", "All apps (" ~ total ~ ")"), ("stale", "Not used in " ~ stale_days ~ "+ days (" ~ counts.stale ~ ")"), ("never", "Never used (" ~ counts.never ~ ")"), ("expired", "Credentials expired (" ~ counts.expired ~ ")"), ("disabled", "Disabled (" ~ counts.disabled ~ ")"), ("own", "Created in this tenant (" ~ counts.own ~ ")"), ("third", "Third-party, added from outside (" ~ counts.third ~ ")")] %}
     {% if v not in ("stale", "never") or signins %}<option value="{{ v }}" {% if show == v %}selected{% endif %}>{{ label }}</option>{% endif %}
     {% endfor %}
   </select>
@@ -28,7 +28,7 @@
           {% if r.portal %} <span class="pill p-ok">This portal</span>{% endif %}
           {% if r.enabled is sameas false %} <span class="pill p-cleanup">Disabled</span>{% endif %}
           {% if r.stale and r.enabled is not sameas false %} <span class="pill p-high">Unused</span>{% endif %}
-          <div class="muted">{% if r.registered %}<span class="pill p-medium">Registered here</span>{% if r.multi %} multi-tenant{% endif %}{% else %}{{ r.publisher or "Unknown publisher" }}{% if r.verified %} <span class="pill p-ok">Verified</span>{% endif %}{% endif %}</div></td>
+          <div class="muted">{% if r.registered %}<span class="pill p-medium" title="Someone in this tenant created this app (Entra → App registrations), e.g. for a scanner, script or integration">Created in this tenant</span>{% if r.multi %} multi-tenant{% endif %}{% else %}{{ r.publisher or "Unknown publisher" }}{% if r.verified %} <span class="pill p-ok">Verified</span>{% endif %}{% endif %}</div></td>
         <td class="small">{{ r.created|localdt("%b %-d, %Y") if r.created else "—" }}</td>
         <td class="small">{% if not signins %}<span class="muted">n/a</span>{% elif r.last %}{{ r.last|localdt("%b %-d, %Y") }}<div class="muted">{{ r.how|join(", ") }}</div>{% else %}<span class="muted">Never seen</span>{% endif %}</td>
         <td class="small">{% if r.creds and r.creds.count %}

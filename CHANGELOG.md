@@ -2,6 +2,10 @@
 
 The version shows next to "M365 Portal" in the header and at `/healthz`.
 
+## 0.39.2
+- App registrations: "Registered here" is now **Created in this tenant** (with a hover explanation), and the filter
+  says "Third-party, added from outside".
+
 ## 0.39.1
 - Action links are now outlined buttons like the rest: Re-check, Refresh now, Run the inbox rule scan, Open the scan,
   the "Review app consents" / "Open guest review" links on findings, and Find license waste. Also fixes Refresh and
