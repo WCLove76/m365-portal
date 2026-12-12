@@ -30,6 +30,8 @@ Tenant → **Security** lists problems found in that tenant, worst first, each w
   organization setting or overrides it), ActiveSync, EWS and Outlook / web. Filter by protocol or mailbox type, tick
   mailboxes and turn POP / IMAP / SMTP AUTH / ActiveSync off or on (or set SMTP AUTH back to the org setting). A
   scanner that emails scans usually needs SMTP AUTH allowed on its own mailbox only. Re-checked weekly.
+  Bulk changes run in the background in one Exchange session: you can leave the page, and a banner shows progress
+  and which mailboxes (if any) failed.
 - Microsoft Secure Score
 
 The tabs under **Security** open each review tool: Overview, App consents, App registrations, Guest review and Inbox

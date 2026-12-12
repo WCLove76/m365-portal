@@ -1,6 +1,7 @@
 """Mail protocols per mailbox: POP, IMAP, SMTP AUTH (with the organization default), ActiveSync, EWS, MAPI, OWA.
 Read in one Exchange session (Get-CASMailbox) and kept (cache kind "protocols"); turn POP / IMAP / SMTP AUTH /
 ActiveSync off or on for one or many mailboxes."""
+import asyncio
 import json
 import time
 
@@ -58,7 +59,46 @@ async def protocols_list(request: Request, pk: int, refresh: int = 0, show: str 
     shown.sort(key=lambda m: (not m["legacy"], (m.get("name") or "").lower()))
     return templates.TemplateResponse(request, "_protocols.html", dict(
         tenant=tenant, user=user, updated=c["at"], rows=shown, counts=counts, show=show, type=type,
-        org_off=bool(d.get("orgSmtpAuthDisabled")), error=d.get("error"), OPS=OPS, TYPE_LABEL=TYPE_LABEL))
+        org_off=bool(d.get("orgSmtpAuthDisabled")), error=d.get("error"), OPS=OPS, TYPE_LABEL=TYPE_LABEL,
+        job=job_state(pk)))
+
+
+_tasks: set = set()
+
+
+def job_state(pk: int) -> dict | None:
+    raw = db.kv_get(f"protocols:job:{pk}")
+    return json.loads(raw) if raw else None
+
+
+async def _apply(tenant: dict, user_upn: str, label: str, args: dict, upns: list[str]):
+    """One Exchange session for the whole batch, in the background (a page request would time out at Cloudflare)."""
+    pk = tenant["id"]
+    job = {"status": "running", "label": label, "count": len(upns), "started": time.time(), "done": [], "failed": []}
+    db.kv_set(f"protocols:job:{pk}", json.dumps(job))
+    try:
+        results = await exo.run(tenant["tenant_id"], "setMailProtocols", timeout=max(180, 20 * len(upns)),
+                                identities=upns, **args) or []
+    except Exception as e:  # noqa: BLE001 - whole batch failed (connection, permissions)
+        results = [{"identity": u, "ok": False, "detail": str(e)[:200]} for u in upns]
+    for r in results:
+        ok = r.get("ok")
+        (job["done"] if ok else job["failed"]).append(r["identity"] if ok else f"{r['identity']}: {(r.get('detail') or '')[:150]}")
+        db.audit(user_upn, "exchange.protocols", "ok" if ok else "failed", tenant=tenant["domain"],
+                 target=r["identity"], detail=label if ok else (r.get("detail") or "")[:200])
+    raw = db.kv_get(f"cache:protocols:{pk}")
+    if raw and job["done"]:   # keep the saved list in step without another Exchange read
+        store = json.loads(raw)
+        done = {u.lower() for u in job["done"]}
+        for m in store["data"].get("mailboxes") or []:
+            if m["upn"].lower() in done:
+                for k, v in args.items():
+                    m["smtpSetting" if k == "smtp" else k] = v
+        enrich(store["data"])
+        store["at"] = time.time()   # newer than the changes' "stale" mark, so the page uses it
+        db.kv_set(f"cache:protocols:{pk}", json.dumps(store))
+    job.update(status="done", finished=time.time())
+    db.kv_set(f"protocols:job:{pk}", json.dumps(job))
 
 
 @router.post("/security/protocols/change")
@@ -70,33 +110,21 @@ async def protocols_change(request: Request, pk: int, user=Depends(auth.recent_a
     raw = db.kv_get(f"cache:protocols:{pk}")
     store = json.loads(raw) if raw else None
     known = {m["upn"].lower(): m for m in ((store or {}).get("data") or {}).get("mailboxes") or []}
-    targets = [known[w.lower()] for w in wanted if w.lower() in known]   # only mailboxes the last check listed
+    targets = [known[w.lower()]["upn"] for w in wanted if w.lower() in known]   # only mailboxes the last check listed
     if op not in OPS or not targets:
         flash(request, "Tick at least one mailbox and pick an action.", "error")
         return RedirectResponse(back, status_code=303)
+    job = job_state(pk)
+    if job and job.get("status") == "running" and time.time() - job.get("started", 0) < 1800:
+        flash(request, "A change is still running for this tenant. Wait for it to finish, then try again.", "error")
+        return RedirectResponse(back, status_code=303)
+    allowed = [u for u in targets if not await _guard_upn(request, tenant, user, u, "exchange.protocols")]
+    if not allowed:
+        return RedirectResponse(back, status_code=303)
     label, args = OPS[op]
-    done, failed = [], []
-    for m in targets:
-        if await _guard_upn(request, tenant, user, m["upn"], "exchange.protocols"):
-            continue
-        try:
-            await exo.run(tenant["tenant_id"], "setMailProtocols", identity=m["upn"], **args)
-            for k, v in args.items():
-                if k == "smtp":
-                    m["smtpSetting"] = v
-                else:
-                    m[k] = v
-            done.append(m["upn"])
-            db.audit(user["upn"], "exchange.protocols", "ok", tenant=tenant["domain"], target=m["upn"], detail=label)
-        except exo.ExoError as e:
-            failed.append(f"{m['upn']}: {str(e)[:120]}")
-            db.audit(user["upn"], "exchange.protocols", "failed", tenant=tenant["domain"], target=m["upn"], detail=str(e)[:200])
-    if store and done:   # keep the saved list in step without another 30-second Exchange read
-        enrich(store["data"])
-        store["at"] = time.time()   # newer than the change's "stale" mark, so the page uses it
-        db.kv_set(f"cache:protocols:{pk}", json.dumps(store))
-    if done:
-        flash(request, f"{label}: {', '.join(done[:8])}{'…' if len(done) > 8 else ''}.", "ok")
-    if failed:
-        flash(request, "Couldn't change " + "; ".join(failed[:4]), "error")
+    t = asyncio.get_running_loop().create_task(_apply(dict(tenant), user["upn"], label, args, allowed))
+    _tasks.add(t)
+    t.add_done_callback(_tasks.discard)
+    flash(request, f"{label} for {len(allowed)} mailbox{'es' if len(allowed) != 1 else ''}: running in the background "
+                   "(about a minute). You can leave this page; the list updates when it's done.", "ok")
     return RedirectResponse(back, status_code=303)

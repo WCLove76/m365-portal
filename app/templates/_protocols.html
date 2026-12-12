@@ -4,6 +4,11 @@
   <span class="muted small">Organization SMTP AUTH: {% if org_off %}<span class="pill p-ok">Off</span> (mailboxes set to "follow org" are blocked){% else %}<span class="pill p-high">On</span> (every mailbox set to "follow org" can use it){% endif %}</span>
 </div>
 {% if error %}<p class="flash error">{{ error }}</p>{% endif %}
+{% if job and job.status == "running" %}<p class="flash" data-proto-running><span class="spinner"></span> {{ job.label }} for {{ job.count }} mailbox{{ "es" if job.count != 1 }}… This list refreshes on its own when it's done.</p>
+{% elif job and job.finished and job.finished > (updated or 0) - 600 %}
+  {% if job.failed %}<p class="flash error">{{ job.label }}: {{ job.done|length }} done, {{ job.failed|length }} failed: {{ job.failed[:4]|join("; ") }}</p>
+  {% elif job.done %}<p class="flash ok">✓ {{ job.label }}: done for {{ job.done|length }} mailbox{{ "es" if job.done|length != 1 }} ({{ job.finished|localts }}).</p>{% endif %}
+{% endif %}
 <p class="pills">
   {% for v, label in [("legacy", "POP, IMAP or SMTP on"), ("pop", "POP on"), ("imap", "IMAP on"), ("smtp", "SMTP AUTH on"), ("eas", "ActiveSync on"), ("all", "All mailboxes")] %}
   <a href="?show={{ v }}{{ '&type=' ~ type if type }}" class="pill {{ 'p-medium' if show == v else 'p-cleanup' }}">{{ label }} ({{ counts[v] }})</a>

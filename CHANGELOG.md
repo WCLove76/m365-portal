@@ -2,6 +2,12 @@
 
 The version shows next to "M365 Portal" in the header and at `/healthz`.
 
+## 0.42.1
+- Mail protocols: bulk turn off / on no longer times out ("524" from Cloudflare). All ticked mailboxes are changed in
+  one Exchange session, in the background, with a progress banner and a per-mailbox result (failures listed). You can
+  leave the page while it runs. Each mailbox is still audited.
+- Distribution list member adds (Groups page) also use one Exchange session for all picked users.
+
 ## 0.42.0
 - **Mail protocols** (Security → Mail protocols): POP, IMAP, SMTP AUTH (per mailbox and the organization default),
   ActiveSync, EWS and Outlook/web for every mailbox, with filters and bulk turn off / on (SMTP AUTH can also go back

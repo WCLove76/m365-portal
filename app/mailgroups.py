@@ -116,7 +116,7 @@ async def group_add(request: Request, pk: int, gid: str, user=Depends(auth.curre
     if not ids:
         flash(request, "Pick at least one person to add.")
         return RedirectResponse(back, status_code=303)
-    ok, bad = [], []
+    ok, bad, dl_members = [], [], []
     for uid in ids:
         try:
             u = await g.get(f"/users/{uid}", params={"$select": "id,userPrincipalName"})
@@ -125,8 +125,18 @@ async def group_add(request: Request, pk: int, gid: str, user=Depends(auth.curre
             continue
         if await blocked(request, tenant, user, u["id"], u["userPrincipalName"], "group.add"):
             continue
+        if grp["kind"] == "distribution":
+            dl_members.append(u["userPrincipalName"])   # done together below, in one Exchange session
+            continue
         r = (await add_to_groups(tenant, g, uid, u["userPrincipalName"], [grp]))[0]
         (ok if r["ok"] else bad).append(u["userPrincipalName"] if r["ok"] else f"{u['userPrincipalName']} ({r['detail']})")
+    if dl_members:
+        try:
+            for r in await exo.run(tenant["tenant_id"], "addDistributionGroupMembers", timeout=max(180, 10 * len(dl_members)),
+                                   group=grp.get("mail") or gid, members=dl_members) or []:
+                (ok if r["ok"] else bad).append(r["member"] if r["ok"] else f"{r['member']} ({r['detail']})")
+        except exo.ExoError as e:
+            bad.extend(f"{m} ({e})" for m in dl_members)
     db.audit(user["upn"], "group.add", "ok" if not bad else "partial", tenant=tenant["domain"], target=grp["displayName"],
              detail=f"added: {', '.join(ok)}; failed: {'; '.join(bad)}"[:500])
     if ok:

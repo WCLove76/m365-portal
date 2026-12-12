@@ -11,7 +11,7 @@
     const box = document.getElementById("proto");
     if (fresh) { qs.set("refresh", "1"); box.innerHTML = '<p class="muted"><span class="spinner"></span> Reading mailboxes from Exchange… (can take 20–60 seconds)</p>'; }
     fetch("/tenants/{{ tenant.id }}/security/protocols/list?" + qs.toString()).then(r => r.text())
-      .then(h => box.innerHTML = h)
+      .then(h => { box.innerHTML = h; if (box.querySelector("[data-proto-running]")) setTimeout(() => loadProto(false), 10000); })
       .catch(() => box.innerHTML = '<p class="error">Could not read mail protocols.</p>');
     qs.delete("refresh");
   }

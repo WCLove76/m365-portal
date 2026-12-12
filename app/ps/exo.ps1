@@ -75,6 +75,7 @@ try {
         'mailProtocols'      { @('Get-CASMailbox', 'Get-Mailbox', 'Get-TransportConfig') }
         'setMailProtocols'   { @('Set-CASMailbox') }
         'addToDistributionGroups'      { @('Add-DistributionGroupMember') }
+        'addDistributionGroupMembers'  { @('Add-DistributionGroupMember') }
         'removeFromDistributionGroup'  { @('Remove-DistributionGroupMember') }
         'offboard'           { @('Get-Mailbox', 'Get-MailboxStatistics', 'Set-Mailbox', 'Add-MailboxPermission',
                                  'Set-MailboxAutoReplyConfiguration', 'Get-Recipient', 'Remove-DistributionGroupMember') }
@@ -338,16 +339,21 @@ try {
             Out-Result @{ ok = $true; data = @{ orgSmtpAuthDisabled = $orgSmtpOff; mailboxes = $rows } }
         }
         'setMailProtocols' {
-            $p = @{ Identity = $a.identity }
-            if ($null -ne $a.pop)        { $p.PopEnabled = [bool]$a.pop }
-            if ($null -ne $a.imap)       { $p.ImapEnabled = [bool]$a.imap }
-            if ($null -ne $a.activeSync) { $p.ActiveSyncEnabled = [bool]$a.activeSync }
-            if ($null -ne $a.smtp) {
-                # 'org' = follow the organization setting; 'off' = blocked for this mailbox; 'on' = allowed for it
-                $p.SmtpClientAuthenticationDisabled = $(switch ("$($a.smtp)") { 'org' { $null } 'off' { $true } default { $false } })
-            }
-            Set-CASMailbox @p
-            Out-Result @{ ok = $true; data = $null }
+            # one Exchange session for any number of mailboxes; returns a result per mailbox
+            $ids = @($(if ($a.identities) { $a.identities } else { $a.identity }))
+            $results = @(foreach ($id in $ids) {
+                $p = @{ Identity = $id; ErrorAction = 'Stop' }
+                if ($null -ne $a.pop)        { $p.PopEnabled = [bool]$a.pop }
+                if ($null -ne $a.imap)       { $p.ImapEnabled = [bool]$a.imap }
+                if ($null -ne $a.activeSync) { $p.ActiveSyncEnabled = [bool]$a.activeSync }
+                if ($null -ne $a.smtp) {
+                    # 'org' = follow the organization setting; 'off' = blocked for this mailbox; 'on' = allowed for it
+                    $p.SmtpClientAuthenticationDisabled = $(switch ("$($a.smtp)") { 'org' { $null } 'off' { $true } default { $false } })
+                }
+                try { Set-CASMailbox @p; @{ identity = "$id"; ok = $true; detail = '' } }
+                catch { @{ identity = "$id"; ok = $false; detail = "$($_.Exception.Message)" } }
+            })
+            Out-Result @{ ok = $true; data = $results }
         }
         'sharedMailboxes' {
             $rows = @(foreach ($mb in @(Get-Mailbox -RecipientTypeDetails SharedMailbox, RoomMailbox, EquipmentMailbox -ResultSize Unlimited)) {
@@ -366,6 +372,19 @@ try {
                 }
             })
             Out-Result @{ ok = $true; data = $rows }
+        }
+        'addDistributionGroupMembers' {
+            # several people into one list, one Exchange session
+            $results = @(foreach ($m in @($a.members)) {
+                try {
+                    Add-DistributionGroupMember -Identity $a.group -Member $m -BypassSecurityGroupManagerCheck -ErrorAction Stop
+                    @{ member = "$m"; ok = $true; detail = '' }
+                } catch {
+                    $msg = "$($_.Exception.Message)"; $ok = $msg -match 'already a member'
+                    @{ member = "$m"; ok = $ok; detail = $(if ($ok) { 'Already a member' } else { $msg }) }
+                }
+            })
+            Out-Result @{ ok = $true; data = $results }
         }
         'addToDistributionGroups' {
             $results = @(foreach ($grp in $a.groups) {
