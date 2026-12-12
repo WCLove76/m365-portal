@@ -6,7 +6,7 @@
 <p class="muted">Third-party apps that users or admins have let into this tenant, what each one can reach, and who allowed it. Apps from Microsoft and this portal are left out. An app you don't recognise that can read mail or files is a common result of a phishing "consent" link.</p>
 <div class="toolbar wrap">
   {% if updated %}<span class="muted small">Last updated {{ updated|localdt("%b %-d, %-I:%M %p") }}</span>{% endif %}
-  <a class="btn-sm secondary" href="?refresh=1" data-busy="Refreshing…">Refresh</a>
+  <a class="button secondary btn-sm" href="?refresh=1" data-busy="Refreshing…">Refresh</a>
   {% set nrisky = apps|selectattr("risky")|list|length %}
   {% if apps %}<span class="small">{{ apps|length }} app{{ "s" if apps|length != 1 }}{% if nrisky %} · <span class="pill p-high">{{ nrisky }} with mail/file/admin access</span>{% endif %}</span>{% endif %}
 </div>

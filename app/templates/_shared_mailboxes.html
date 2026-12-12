@@ -1,6 +1,6 @@
 <div class="toolbar wrap">
   {% if updated %}<span class="muted small">Last updated {{ updated|localdt("%b %-d, %-I:%M %p") }}</span>{% endif %}
-  <a class="btn-sm secondary" href="#" data-refresh-smb>Refresh</a>
+  <a class="button secondary btn-sm" href="#" data-refresh-smb>Refresh</a>
 </div>
 {% if error %}<p class="flash error">{{ error }}</p>{% endif %}
 <section class="card">

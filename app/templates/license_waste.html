@@ -15,7 +15,7 @@
         <td class="nowrap">{% if not r.why %}<form method="post" action="/tenants/{{ tenant.id }}/users/{{ r.id }}/remove-licenses" class="inline">
             <input type="hidden" name="next" value="/tenants/{{ tenant.id }}/licenses/waste">
             <button class="btn-sm secondary" data-confirm="Remove all directly assigned licenses from {{ r.upn }}? Convert the mailbox to shared first if someone still needs the mail.">Remove licenses</button></form>
-          {% else %}<a class="btn-sm secondary" href="/tenants/{{ tenant.id }}/users/{{ r.id }}">Open user</a>{% endif %}</td>
+          {% else %}<a class="button secondary btn-sm" href="/tenants/{{ tenant.id }}/users/{{ r.id }}">Open user</a>{% endif %}</td>
       </tr>
     {% endfor %}
     </tbody>
@@ -27,7 +27,7 @@
 <p class="muted">Seats being paid for that nobody is using. Free and trial-style licenses are left out.</p>
 <div class="toolbar wrap">
   {% if updated %}<span class="muted small">Last updated {{ updated|localdt("%b %-d, %-I:%M %p") }}</span>{% endif %}
-  <a class="btn-sm secondary" href="?refresh=1" data-busy="Getting live data…">Refresh</a>
+  <a class="button secondary btn-sm" href="?refresh=1" data-busy="Getting live data…">Refresh</a>
 </div>
 {% if d.error %}<p class="flash error">{{ d.error }}</p>{% else %}
 {% if d.pax8_err %}<p class="flash error">Pax8 prices unavailable: {{ d.pax8_err }}</p>{% endif %}

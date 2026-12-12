@@ -24,7 +24,7 @@
       </div></div>
     <p class="muted">{{ desc }}</p>
     {% if updated %}<p class="updated"><span class="muted">Data from {{ updated|localts }}</span>
-      <span class="noprint"> · <a href="?refresh=1" data-loading>Refresh now</a></span></p>{% endif %}
+      <span class="noprint"> · <a href="?refresh=1" class="button secondary btn-sm" data-loading>Refresh now</a></span></p>{% endif %}
     {% if notes %}<details class="card notes"><summary>{{ notes|length }} tenant{{ "s" if notes|length != 1 }} couldn't be fully checked</summary>
       <ul>{% for n in notes %}<li class="small">{{ n }}</li>{% endfor %}</ul></details>{% endif %}
 

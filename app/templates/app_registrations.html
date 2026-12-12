@@ -6,7 +6,7 @@
 <p class="muted">Every app in this tenant that isn't Microsoft's: apps registered here and third-party enterprise apps, with when each was last used. Unused apps are a quiet risk (old secrets, forgotten access). Disable first; if nothing breaks after a few weeks, delete it in Entra.</p>
 <div class="toolbar wrap">
   {% if updated %}<span class="muted small">Last updated {{ updated|localdt("%b %-d, %-I:%M %p") }}</span>{% endif %}
-  <a class="btn-sm secondary" href="?refresh=1&show={{ show }}" data-busy="Getting live data…">Refresh</a>
+  <a class="button secondary btn-sm" href="?refresh=1&show={{ show }}" data-busy="Getting live data…">Refresh</a>
 </div>
 {% if error %}<p class="flash error">{{ error }}</p>{% endif %}
 <form method="get" class="inline">

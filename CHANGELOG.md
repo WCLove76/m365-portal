@@ -2,6 +2,12 @@
 
 The version shows next to "M365 Portal" in the header and at `/healthz`.
 
+## 0.39.1
+- Action links are now outlined buttons like the rest: Re-check, Refresh now, Run the inbox rule scan, Open the scan,
+  the "Review app consents" / "Open guest review" links on findings, and Find license waste. Also fixes Refresh and
+  Open user links on the newer pages (App consents, Guest review, License waste, App registrations, Service health,
+  Shared mailboxes) that showed as plain text links.
+
 ## 0.39.0
 - **App registrations** (Security → App registrations): every non-Microsoft app with added date, **last used**
   (Graph sign-in activity report; Entra ID P1), expired secrets/certificates, filters (unused 90+ days, never used,

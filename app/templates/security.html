@@ -33,7 +33,7 @@
 {% for f in problems %}
 <section class="card finding sev-{{ f.severity }}" id="f-{{ loop.index }}">
   <h2><span class="sev">{{ f.severity|capitalize }}</span> {{ f.title }}{% if f["items"] %} <span class="muted">({{ f["items"]|length }})</span>{% endif %}</h2>
-  <p class="muted">{{ f.detail }}{% if f.link %} <a href="/tenants/{{ tenant.id }}/{{ f.link[1] }}">{{ f.link[0] }}</a>{% endif %}</p>
+  <p class="muted">{{ f.detail }}{% if f.link %} <a class="button secondary btn-sm" href="/tenants/{{ tenant.id }}/{{ f.link[1] }}">{{ f.link[0] }}</a>{% endif %}</p>
   {% if f.action == "dismiss_risk" and f["items"]|length > 1 %}
   <form method="post" action="/tenants/{{ tenant.id }}/security/dismiss-risk" class="bulk">
     {% for i in f["items"] if i.uid %}<input type="hidden" name="uids" value="{{ i.uid }}">{% endfor %}
@@ -106,10 +106,10 @@
     {% set fl = rs.rules|selectattr("flags")|list %}
     {% if fl %}<p><span class="sev sev-high-inline">High</span> {{ fl|length }} suspicious inbox rule{{ "s" if fl|length != 1 }} across {{ fl|map(attribute="mailbox")|unique|list|length }} mailbox{{ "es" if fl|map(attribute="mailbox")|unique|list|length != 1 }}.</p>
     {% else %}<p class="ok">✓ No suspicious inbox rules in {{ rs.mailboxes }} mailboxes with rules.</p>{% endif %}
-    <p class="muted small">Scanned {{ rs.finished|localdt("%b %-d, %-I:%M %p") }}. <a href="/tenants/{{ tenant.id }}/security/inbox-rules">Open the scan</a></p>
+    <p class="muted small">Scanned {{ rs.finished|localdt("%b %-d, %-I:%M %p") }}. <a class="button secondary btn-sm" href="/tenants/{{ tenant.id }}/security/inbox-rules">Open the scan</a></p>
   {% else %}
-    <p class="muted">Checks every mailbox for rules that forward mail outside, delete it, or hide it in RSS / Archive / Junk folders.
-      <a href="/tenants/{{ tenant.id }}/security/inbox-rules">Run the inbox rule scan</a></p>
+    <p class="muted">Checks every mailbox for rules that forward mail outside, delete it, or hide it in RSS / Archive / Junk folders.</p>
+    <p><a class="button secondary btn-sm" href="/tenants/{{ tenant.id }}/security/inbox-rules">Run the inbox rule scan</a></p>
   {% endif %}
 </section>
 
@@ -134,12 +134,12 @@
 <section class="card" id="looks-good">
   <h2>Looks good</h2>
   <ul class="oklist">
-  {% for f in findings if f.severity == "ok" %}<li><span class="ok">✓</span> <strong>{{ f.title }}:</strong> {{ f.detail }}{% if f.link %} <a href="/tenants/{{ tenant.id }}/{{ f.link[1] }}">{{ f.link[0] }}</a>{% endif %}</li>
+  {% for f in findings if f.severity == "ok" %}<li><span class="ok">✓</span> <strong>{{ f.title }}:</strong> {{ f.detail }}{% if f.link %} <a class="button secondary btn-sm" href="/tenants/{{ tenant.id }}/{{ f.link[1] }}">{{ f.link[0] }}</a>{% endif %}</li>
   {% else %}<li class="muted">Nothing yet.</li>{% endfor %}
   </ul>
   {% if na %}
   <h2 id="couldnt-check">Couldn't check</h2>
-  <ul class="oklist">{% for f in na %}<li><span class="muted">–</span> <strong>{{ f.title }}:</strong> {{ f.detail }}{% if f.link %} <a href="/tenants/{{ tenant.id }}/{{ f.link[1] }}">{{ f.link[0] }}</a>{% endif %}</li>{% endfor %}</ul>
+  <ul class="oklist">{% for f in na %}<li><span class="muted">–</span> <strong>{{ f.title }}:</strong> {{ f.detail }}{% if f.link %} <a class="button secondary btn-sm" href="/tenants/{{ tenant.id }}/{{ f.link[1] }}">{{ f.link[0] }}</a>{% endif %}</li>{% endfor %}</ul>
   {% endif %}
 </section>
 </div>

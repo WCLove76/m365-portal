@@ -3,7 +3,7 @@
 {% block content %}
 <div class="pagehead"><h1>Microsoft service health</h1>
   <div class="toolbar">{% if updated %}<span class="muted small">Last updated {{ updated|localdt("%b %-d, %-I:%M %p") }}</span>{% endif %}
-    <a class="btn-sm secondary" href="?view={{ view }}&tenant={{ tenant }}&refresh=1" data-busy="Getting live data…">Refresh</a></div></div>
+    <a class="button secondary btn-sm" href="?view={{ view }}&tenant={{ tenant }}&refresh=1" data-busy="Getting live data…">Refresh</a></div></div>
 <p class="muted">Open Microsoft 365 incidents and advisories, and message center posts from the last {{ msg_days }} days, from {{ "all " ~ count ~ " connected tenants" if not tenant else "one tenant" }}. Posts that appear in several tenants are shown once, with the tenants listed.</p>
 <nav class="tabs subtabs">
   <a href="?view=issues&tenant={{ tenant }}" class="{{ 'active' if view != 'messages' }}">Issues ({{ issues|length }})</a>

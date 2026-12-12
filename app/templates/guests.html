@@ -6,7 +6,7 @@
 <p class="muted">Outside people with an account in this tenant (shared files, Teams, groups). Remove the ones who no longer need access; guests who never accepted or haven't signed in for {{ stale_days }} days are the usual candidates.</p>
 <div class="toolbar wrap">
   {% if updated %}<span class="muted small">Last updated {{ updated|localdt("%b %-d, %-I:%M %p") }}</span>{% endif %}
-  <a class="btn-sm secondary" href="?refresh=1" data-busy="Refreshing…">Refresh</a>
+  <a class="button secondary btn-sm" href="?refresh=1" data-busy="Refreshing…">Refresh</a>
 </div>
 {% if error %}<p class="flash error">{{ error }}</p>{% endif %}
 {% if not signins and not error %}<p class="muted small">Last sign-in times need Entra ID P1 in this tenant, so "inactive" can't be worked out here.</p>{% endif %}
