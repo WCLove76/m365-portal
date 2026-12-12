@@ -2,6 +2,13 @@
 
 The version shows next to "M365 Portal" in the header and at `/healthz`.
 
+## 0.43.0
+- Email domains: DKIM setup from the portal. **Get DNS records** creates the signing keys in Exchange (signing stays
+  off) and shows the two CNAME records (host and target, with Copy buttons, and whether each is in DNS yet). Then
+  **Turn on DKIM signing**. New Exchange action `prepareDkim` (untested live).
+- Copy buttons now copy their own text everywhere (they silently did nothing on the compromised-account password and
+  Message-ID).
+
 ## 0.42.1
 - Mail protocols: bulk turn off / on no longer times out ("524" from Cloudflare). All ticked mailboxes are changed in
   one Exchange session, in the background, with a progress banner and a per-mailbox result (failures listed). You can

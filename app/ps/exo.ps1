@@ -64,6 +64,7 @@ try {
         'baselineFix'        { @('Set-AdminAuditLogConfig', 'Set-HostedOutboundSpamFilterPolicy', 'Set-OrganizationConfig',
                                  'Set-TransportConfig', 'Set-ExternalInOutlook') }
         'enableDkim'         { @('Get-DkimSigningConfig', 'Set-DkimSigningConfig', 'New-DkimSigningConfig') }
+        'prepareDkim'        { @('Get-DkimSigningConfig', 'New-DkimSigningConfig') }
         'disableInboxRule'   { @('Disable-InboxRule', 'Remove-InboxRule') }
         'removeForwarding'   { @('Set-Mailbox') }
         'blockedSenders'     { @('Get-BlockedSenderAddress') }
@@ -240,6 +241,11 @@ try {
             if ($existing) { Set-DkimSigningConfig -Identity $a.domain -Enabled $true | Out-Null }
             else { New-DkimSigningConfig -DomainName $a.domain -Enabled $true | Out-Null }
             Out-Result @{ ok = $true; data = $null }
+        }
+        'prepareDkim' {
+            $cfg = Get-DkimSigningConfig -Identity $a.domain -ErrorAction SilentlyContinue
+            if (-not $cfg) { $cfg = New-DkimSigningConfig -DomainName $a.domain -Enabled $false }
+            Out-Result @{ ok = $true; data = @{ selector1 = "$($cfg.Selector1CNAME)"; selector2 = "$($cfg.Selector2CNAME)" } }
         }
         'forwarding' {
             $domains = @(Get-AcceptedDomain | ForEach-Object { "$($_.DomainName)".ToLower() })

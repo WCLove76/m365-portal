@@ -138,11 +138,23 @@ async def check_domain(domain: str, dkim_cfg: dict | None) -> dict:
                           "Turn on DKIM signing in Defender → Email authentication."))
         checks[-1]["fix"] = "enable_dkim"
     else:
-        need = ""
         if cfg and cfg.get("selector1"):
-            need = f" Publish CNAME selector1._domainkey → {cfg['selector1']} and selector2._domainkey → {cfg['selector2']}, then enable."
-        checks.append(chk("DKIM", "warn", "Not set up",
-                          "Unsigned mail is more likely to land in junk and DMARC relies on SPF alone." + need))
+            checks.append(chk("DKIM", "warn", "Not set up: DNS records needed",
+                              "Add these two CNAME records at the domain's DNS host. Once they show up (usually "
+                              "minutes, up to a day), click Turn on DKIM signing."))
+            checks[-1]["dkim_records"] = [
+                {"host": "selector1._domainkey", "fqdn": f"selector1._domainkey.{domain}", "target": cfg["selector1"],
+                 "found": bool(s1)},
+                {"host": "selector2._domainkey", "fqdn": f"selector2._domainkey.{domain}", "target": cfg["selector2"],
+                 "found": bool(s2)}]
+            checks[-1]["fix"] = "enable_dkim"
+        else:
+            checks.append(chk("DKIM", "warn", "Not set up",
+                              "Unsigned mail is more likely to land in junk and DMARC relies on SPF alone."
+                              + (" Click Get DNS records: Exchange creates the signing keys (signing stays off) and "
+                                 "shows the two CNAME records to add." if dkim_cfg is not None else "")))
+            if dkim_cfg is not None:
+                checks[-1]["fix"] = "prepare_dkim"
 
     # DMARC
     dm = [r for r in (dmarc_r or []) if r.lower().startswith("v=dmarc1")]
@@ -250,7 +262,24 @@ async def enable_dkim(request: Request, pk: int, domain: str = Form(...), user=D
         await exo.run(tenant["tenant_id"], "enableDkim", domain=domain)
         db.audit(user["upn"], "domains.enable_dkim", "ok", tenant=tenant["domain"], target=domain)
         flash(request, f"DKIM signing turned on for {domain}.", "ok")
+        return RedirectResponse(f"/tenants/{pk}/domains?refresh=1#d-{domain}", status_code=303)
     except exo.ExoError as e:
         db.audit(user["upn"], "domains.enable_dkim", "failed", tenant=tenant["domain"], target=domain, detail=str(e))
         flash(request, f"Couldn't turn on DKIM for {domain}: {e}", "error")
     return RedirectResponse(f"/tenants/{pk}/domains", status_code=303)
+
+
+@router.post("/domains/prepare-dkim")
+async def prepare_dkim(request: Request, pk: int, domain: str = Form(...), user=Depends(auth.require_admin)):
+    """Create the DKIM keys with signing off, so Exchange hands out the two CNAME targets."""
+    tenant = connected_tenant(pk, user)
+    try:
+        await exo.run(tenant["tenant_id"], "prepareDkim", domain=domain)
+        db.audit(user["upn"], "domains.prepare_dkim", "ok", tenant=tenant["domain"], target=domain)
+        flash(request, f"DKIM keys created for {domain}. Add the two CNAME records shown below, then turn signing on.",
+              "ok")
+    except exo.ExoError as e:
+        db.audit(user["upn"], "domains.prepare_dkim", "failed", tenant=tenant["domain"], target=domain, detail=str(e))
+        flash(request, f"Couldn't create DKIM keys for {domain}: {e}", "error")
+        return RedirectResponse(f"/tenants/{pk}/domains", status_code=303)
+    return RedirectResponse(f"/tenants/{pk}/domains?refresh=1#d-{domain}", status_code=303)

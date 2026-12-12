@@ -32,8 +32,10 @@ document.addEventListener("click", e => {
   if (b && !confirm(b.dataset.confirm)) { e.preventDefault(); e.stopImmediatePropagation(); return; }
   const c = e.target.closest("[data-copy]");
   if (c) {
+    // data-copy names an element id to copy from, or is itself the text to copy
     const el = document.getElementById(c.dataset.copy);
-    if (el) navigator.clipboard.writeText(el.textContent).then(() => { c.textContent = "Copied"; });
+    const text = el ? el.textContent : c.dataset.copy;
+    navigator.clipboard.writeText(text).then(() => { c.textContent = "Copied"; });
   }
 }, true);
 document.addEventListener("submit", e => {

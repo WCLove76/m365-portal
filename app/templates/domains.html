@@ -11,7 +11,7 @@
 
 {% for d in domains %}
 {% set up = uriports.get(d.domain) if uriports and not uriports._error else none %}
-<section class="card domain">
+<section class="card domain" id="d-{{ d.domain }}">
   <h2>{{ d.domain }}
     {% if d.worst == "bad" %}<span class="pill p-critical">needs fixing</span>{% elif d.worst == "warn" %}<span class="pill p-medium">could be better</span>{% else %}<span class="pill p-ok">✓ healthy</span>{% endif %}</h2>
   <table class="dns">
@@ -21,10 +21,27 @@
         <td class="st"><span class="dot d-{{ c.status }}" title="{{ c.status }}"></span><strong>{{ c.name }}</strong></td>
         <td><span class="mono val">{{ c.value }}</span>
           {% if c.advice %}<div class="advice">{{ c.advice }}</div>{% endif %}
+          {% if c.dkim_records %}
+          <table class="small dkimrec">
+            <thead><tr><th>Type</th><th>Host / name</th><th>Points to</th><th>In DNS now</th></tr></thead>
+            <tbody>{% for r in c.dkim_records %}
+            <tr><td>CNAME</td>
+              <td><span class="mono">{{ r.host }}</span> <button type="button" class="btn-sm secondary" data-copy="{{ r.host }}">Copy</button></td>
+              <td><span class="mono">{{ r.target }}</span> <button type="button" class="btn-sm secondary" data-copy="{{ r.target }}">Copy</button></td>
+              <td>{% if r.found %}<span class="pill p-ok">✓ found</span>{% else %}<span class="pill p-medium">not yet</span>{% endif %}</td></tr>
+            {% endfor %}</tbody>
+          </table>
+          <p class="muted small">Some DNS hosts want the full name (<span class="mono">{{ c.dkim_records[0].fqdn }}</span>). Use Refresh at the top to re-check DNS.</p>
+          {% endif %}
+          {% if c.fix == "prepare_dkim" and user.is_admin %}
+          <form method="post" action="/tenants/{{ tenant.id }}/domains/prepare-dkim" class="fixbtn" data-busy="Creating keys…">
+            <input type="hidden" name="domain" value="{{ d.domain }}">
+            <button class="button secondary btn-sm">Get DNS records</button>
+          </form>{% endif %}
           {% if c.fix == "enable_dkim" and user.is_admin %}
           <form method="post" action="/tenants/{{ tenant.id }}/domains/enable-dkim" class="fixbtn">
             <input type="hidden" name="domain" value="{{ d.domain }}">
-            <button class="btn-sm secondary" data-confirm="Turn on DKIM signing for {{ d.domain }}?">Turn on DKIM signing</button>
+            <button class="button secondary btn-sm" data-confirm="Turn on DKIM signing for {{ d.domain }}?">Turn on DKIM signing</button>
           </form>{% endif %}
         </td>
       </tr>
