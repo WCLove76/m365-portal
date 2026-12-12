@@ -166,7 +166,8 @@ password will **stop sending**. Ask the client what scans to email; check sign-i
 
 **Manually** (Exchange Online PowerShell):
 `Set-TransportConfig -SmtpClientAuthenticationDisabled $true`.
-To keep one scanner working, turn it back on just for its mailbox:
+To keep one scanner working, turn it back on just for its mailbox (or use **Security → Mail protocols** → tick
+the scanner → *Allow SMTP AUTH*):
 `Set-CASMailbox -Identity scanner@client.com -SmtpClientAuthenticationDisabled $false`.
 Better long term: move the device to direct send or an SMTP relay connector. If a scanner must keep it, add a baseline
 **Exception** with a note instead.

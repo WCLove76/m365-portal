@@ -29,6 +29,7 @@ JOBS = {
     "appregs": ("App registrations", "All non-Microsoft apps with last-used dates.", "daily"),
     "guests": ("Guest review", "Guests, last sign-in, groups and Teams.", "daily"),
     "licwaste": ("License waste", "Unused seats, blocked/inactive users, overlaps, Pax8 cost.", "daily"),
+    "protocols": ("Mail protocols", "POP, IMAP and SMTP AUTH per mailbox.", "weekly"),
     "sharedmb": ("Shared mailboxes", "Who can open or send as each shared mailbox.", "weekly"),
 }
 FREQS = {"daily": "Daily", "weekly": "Weekly (Sundays)", "off": "Off"}
@@ -101,6 +102,9 @@ async def run_job(job: str, t: dict):
         if d["error"]:
             raise RuntimeError(d["error"])
         cache.put("licwaste", pk, d)
+    elif job == "protocols":
+        from .protocols import enrich
+        cache.put("protocols", pk, enrich(await exo.run(t["tenant_id"], "mailProtocols", timeout=300) or {}))
     elif job == "sharedmb":
         rows = await exo.run(t["tenant_id"], "sharedMailboxes", timeout=300) or []
         rows.sort(key=lambda r: (r.get("type") != "SharedMailbox", (r.get("name") or "").lower()))

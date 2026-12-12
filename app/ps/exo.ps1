@@ -72,6 +72,8 @@ try {
         'compromiseCleanup'  { @('Get-Mailbox', 'Get-InboxRule', 'Remove-InboxRule', 'Disable-InboxRule', 'Set-Mailbox',
                                  'Get-AcceptedDomain', 'Get-BlockedSenderAddress', 'Get-MessageTraceV2') }
         'sharedMailboxes'    { @('Get-Mailbox', 'Get-MailboxPermission', 'Get-RecipientPermission') }
+        'mailProtocols'      { @('Get-CASMailbox', 'Get-Mailbox', 'Get-TransportConfig') }
+        'setMailProtocols'   { @('Set-CASMailbox') }
         'addToDistributionGroups'      { @('Add-DistributionGroupMember') }
         'removeFromDistributionGroup'  { @('Remove-DistributionGroupMember') }
         'offboard'           { @('Get-Mailbox', 'Get-MailboxStatistics', 'Set-Mailbox', 'Add-MailboxPermission',
@@ -310,6 +312,42 @@ try {
                 }
             }
             Out-Result @{ ok = $true; data = @{ steps = $steps; needsLicense = $needsLicense; sizeText = ($sizeStr -replace ' \(.*','') } }
+        }
+        'mailProtocols' {
+            $orgSmtpOff = [bool](Get-TransportConfig).SmtpClientAuthenticationDisabled
+            $types = @{}
+            foreach ($mb in @(Get-Mailbox -ResultSize Unlimited)) {
+                $types["$($mb.ExchangeGuid)"] = @{ type = "$($mb.RecipientTypeDetails)"; name = "$($mb.DisplayName)"; uid = "$($mb.ExternalDirectoryObjectId)" }
+            }
+            $rows = @(foreach ($c in @(Get-CASMailbox -ResultSize Unlimited)) {
+                $t = $types["$($c.ExchangeGuid)"]
+                @{
+                    upn        = "$($c.PrimarySmtpAddress)"
+                    name       = $(if ($t) { $t.name } else { "$($c.DisplayName)" })
+                    type       = $(if ($t) { $t.type } else { '' })
+                    uid        = $(if ($t) { $t.uid } else { '' })
+                    pop        = [bool]$c.PopEnabled
+                    imap       = [bool]$c.ImapEnabled
+                    smtpSetting = $(if ($null -eq $c.SmtpClientAuthenticationDisabled) { 'org' } elseif ($c.SmtpClientAuthenticationDisabled) { 'off' } else { 'on' })
+                    activeSync = [bool]$c.ActiveSyncEnabled
+                    ews        = $(if ($null -eq $c.EwsEnabled) { $true } else { [bool]$c.EwsEnabled })
+                    mapi       = [bool]$c.MAPIEnabled
+                    owa        = [bool]$c.OWAEnabled
+                }
+            })
+            Out-Result @{ ok = $true; data = @{ orgSmtpAuthDisabled = $orgSmtpOff; mailboxes = $rows } }
+        }
+        'setMailProtocols' {
+            $p = @{ Identity = $a.identity }
+            if ($null -ne $a.pop)        { $p.PopEnabled = [bool]$a.pop }
+            if ($null -ne $a.imap)       { $p.ImapEnabled = [bool]$a.imap }
+            if ($null -ne $a.activeSync) { $p.ActiveSyncEnabled = [bool]$a.activeSync }
+            if ($null -ne $a.smtp) {
+                # 'org' = follow the organization setting; 'off' = blocked for this mailbox; 'on' = allowed for it
+                $p.SmtpClientAuthenticationDisabled = $(switch ("$($a.smtp)") { 'org' { $null } 'off' { $true } default { $false } })
+            }
+            Set-CASMailbox @p
+            Out-Result @{ ok = $true; data = $null }
         }
         'sharedMailboxes' {
             $rows = @(foreach ($mb in @(Get-Mailbox -RecipientTypeDetails SharedMailbox, RoomMailbox, EquipmentMailbox -ResultSize Unlimited)) {

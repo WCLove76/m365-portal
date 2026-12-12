@@ -2,6 +2,12 @@
 
 The version shows next to "M365 Portal" in the header and at `/healthz`.
 
+## 0.42.0
+- **Mail protocols** (Security → Mail protocols): POP, IMAP, SMTP AUTH (per mailbox and the organization default),
+  ActiveSync, EWS and Outlook/web for every mailbox, with filters and bulk turn off / on (SMTP AUTH can also go back
+  to "follow org"). Technicians can't change protected accounts; every change is audited. Re-checked weekly by
+  Scheduled checks. New Exchange actions `mailProtocols` / `setMailProtocols` (untested live).
+
 ## 0.41.2
 - New baseline check: **Users can't register agent identity blueprints** (Microsoft Entra Agent ID; on for all users
   by default since Nov 4, 2026). Read from Microsoft's beta API; shows "not reported yet" where Microsoft hasn't rolled

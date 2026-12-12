@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Mail protocols · {{ tenant.name }}{% endblock %}
+{% block content %}
+{% include "_tenant_nav.html" %}
+<h1>Mail protocols</h1>
+<p class="muted">Which ways each mailbox can be reached. POP, IMAP and SMTP AUTH are the ones attackers and old devices use; turn them off for anyone who doesn't need them (a scanner that emails scans usually needs SMTP AUTH on its own mailbox only). Outlook, Outlook on the web and phones don't need POP or IMAP.</p>
+<div id="proto"><p class="muted"><span class="spinner"></span> Reading mailboxes from Exchange… (can take 20–60 seconds)</p></div>
+<script nonce="{{ request.state.csp_nonce }}">
+  const qs = new URLSearchParams(location.search);
+  function loadProto(fresh) {
+    const box = document.getElementById("proto");
+    if (fresh) { qs.set("refresh", "1"); box.innerHTML = '<p class="muted"><span class="spinner"></span> Reading mailboxes from Exchange… (can take 20–60 seconds)</p>'; }
+    fetch("/tenants/{{ tenant.id }}/security/protocols/list?" + qs.toString()).then(r => r.text())
+      .then(h => box.innerHTML = h)
+      .catch(() => box.innerHTML = '<p class="error">Could not read mail protocols.</p>');
+    qs.delete("refresh");
+  }
+  loadProto(false);
+  document.getElementById("proto").addEventListener("click", e => {
+    if (e.target.closest("[data-refresh-proto]")) { e.preventDefault(); loadProto(true); }
+    const all = e.target.closest("[data-check-all]");
+    if (all) document.querySelectorAll("#proto input[name=mailboxes]").forEach(c => c.checked = all.checked);
+  });
+</script>
+<div class="floatnav"><a href="#top">⤒ Top</a></div>
+{% endblock %}

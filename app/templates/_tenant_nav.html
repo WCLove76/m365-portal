@@ -42,7 +42,8 @@
                ("App consents", base ~ "/security/apps", p.startswith(base ~ "/security/apps"), "Third-party apps with access and their permissions"),
                ("App registrations", base ~ "/security/app-registrations", p.startswith(base ~ "/security/app-registrations"), "All non-Microsoft apps with last-used dates"),
                ("Guest review", base ~ "/security/guests", p.startswith(base ~ "/security/guests"), "Outside people with accounts here"),
-               ("Inbox rule scan", base ~ "/security/inbox-rules", p.startswith(base ~ "/security/inbox-rules"), "Suspicious inbox rules in every mailbox")],
+               ("Inbox rule scan", base ~ "/security/inbox-rules", p.startswith(base ~ "/security/inbox-rules"), "Suspicious inbox rules in every mailbox"),
+               ("Mail protocols", base ~ "/security/protocols", p.startswith(base ~ "/security/protocols"), "POP, IMAP and SMTP AUTH per mailbox")],
 } %}
 {% set active = (tabs|reject("none")|selectattr("2")|map(attribute="0")|first) if tabs else none %}
 {% if active in subs %}

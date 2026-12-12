@@ -26,6 +26,10 @@ Tenant → **Security** lists problems found in that tenant, worst first, each w
   with when it was added, when it was **last used** (for users or as itself; needs Entra ID P1) and whether its
   secrets or certificates have expired. Filter by not used in 90+ days, never used, expired credentials, disabled,
   created in this tenant or third-party. Admins can **Disable** an app (reversible); delete it in Entra once nothing breaks.
+- **Mail protocols** (Security → Mail protocols): every mailbox with POP, IMAP, SMTP AUTH (and whether it follows the
+  organization setting or overrides it), ActiveSync, EWS and Outlook / web. Filter by protocol or mailbox type, tick
+  mailboxes and turn POP / IMAP / SMTP AUTH / ActiveSync off or on (or set SMTP AUTH back to the org setting). A
+  scanner that emails scans usually needs SMTP AUTH allowed on its own mailbox only. Re-checked weekly.
 - Microsoft Secure Score
 
 The tabs under **Security** open each review tool: Overview, App consents, App registrations, Guest review and Inbox

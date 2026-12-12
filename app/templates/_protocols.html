@@ -1,0 +1,46 @@
+<div class="toolbar wrap">
+  {% if updated %}<span class="muted small">Checked {{ updated|localts }}</span>{% endif %}
+  <a class="button secondary btn-sm" href="#" data-refresh-proto>Re-check</a>
+  <span class="muted small">Organization SMTP AUTH: {% if org_off %}<span class="pill p-ok">Off</span> (mailboxes set to "follow org" are blocked){% else %}<span class="pill p-high">On</span> (every mailbox set to "follow org" can use it){% endif %}</span>
+</div>
+{% if error %}<p class="flash error">{{ error }}</p>{% endif %}
+<p class="pills">
+  {% for v, label in [("legacy", "POP, IMAP or SMTP on"), ("pop", "POP on"), ("imap", "IMAP on"), ("smtp", "SMTP AUTH on"), ("eas", "ActiveSync on"), ("all", "All mailboxes")] %}
+  <a href="?show={{ v }}{{ '&type=' ~ type if type }}" class="pill {{ 'p-medium' if show == v else 'p-cleanup' }}">{{ label }} ({{ counts[v] }})</a>
+  {% endfor %}
+  <span class="jumpsep"></span>
+  {% for v, label in [("", "All types"), ("UserMailbox", "Users"), ("SharedMailbox", "Shared")] %}
+  <a href="?show={{ show }}{{ '&type=' ~ v if v }}" class="pill {{ 'p-medium' if type == v else 'p-cleanup' }}">{{ label }}</a>
+  {% endfor %}
+</p>
+<section class="card">
+  <form method="post" action="/tenants/{{ tenant.id }}/security/protocols/change" class="toolbar wrap">
+    <input type="hidden" name="show" value="{{ show }}">
+    <span class="muted small">Ticked mailboxes:</span>
+    <select name="op">{% for k, o in OPS.items() %}<option value="{{ k }}">{{ o[0] }}</option>{% endfor %}</select>
+    <button class="btn-sm secondary" data-confirm="Apply this to the ticked mailboxes?">Apply</button>
+    <span class="muted small">{{ rows|length }} shown</span>
+  {% if rows %}
+  <table class="es related">
+    <colgroup><col style="width:32px"><col style="width:30%"><col><col><col><col><col><col></colgroup>
+    <thead><tr><th><input type="checkbox" data-check-all aria-label="Tick all"></th><th>Mailbox</th><th>POP</th><th>IMAP</th><th>SMTP AUTH</th><th>ActiveSync</th><th>EWS</th><th>Outlook / web</th></tr></thead>
+    <tbody>
+    {% for m in rows %}
+      <tr><td><input type="checkbox" name="mailboxes" value="{{ m.upn }}" aria-label="Tick {{ m.upn }}"></td>
+        <td class="small">{% if m.uid %}<a href="/tenants/{{ tenant.id }}/users/{{ m.uid }}">{{ m.name }}</a>{% else %}{{ m.name }}{% endif %}
+          {% if m.type and m.type != "UserMailbox" %} <span class="pill p-cleanup">{{ TYPE_LABEL.get(m.type, m.type) }}</span>{% endif %}
+          <div class="muted ell">{{ m.upn }}</div></td>
+        <td>{% if m["pop"] %}<span class="pill p-high">On</span>{% else %}<span class="muted small">Off</span>{% endif %}</td>
+        <td>{% if m["imap"] %}<span class="pill p-high">On</span>{% else %}<span class="muted small">Off</span>{% endif %}</td>
+        <td>{% if m["smtp"] %}<span class="pill p-high">On</span>{% else %}<span class="muted small">Off</span>{% endif %}
+          <div class="muted small">{{ {"org": "follows org", "on": "allowed here", "off": "blocked here"}[m["smtpSetting"]] }}</div></td>
+        <td>{% if m["activeSync"] %}<span class="pill p-cleanup">On</span>{% else %}<span class="muted small">Off</span>{% endif %}</td>
+        <td>{% if m["ews"] %}<span class="pill p-cleanup">On</span>{% else %}<span class="muted small">Off</span>{% endif %}</td>
+        <td class="small">{{ "Outlook" if m["mapi"] }}{{ " · " if m["mapi"] and m["owa"] }}{{ "Web" if m["owa"] }}{% if not m["mapi"] and not m["owa"] %}<span class="muted">Off</span>{% endif %}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% elif not error %}<p class="ok">✓ No mailboxes match.</p>{% endif %}
+  </form>
+  <p class="muted small">Orange = a protocol attackers and old devices use. ActiveSync is the mail app on many phones (the Outlook mobile app doesn't need it). Changes take effect within about an hour.</p>
+</section>
