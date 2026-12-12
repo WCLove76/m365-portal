@@ -32,6 +32,10 @@ CHECKS = {
                                "Entra → Enterprise apps → Admin consent settings → Users can request admin consent: Yes.", None, None),
     "app_registration": ("Users can't register apps", "App registrations by users are a common persistence trick.",
                          "Entra → Users → User settings → 'Users can register applications': No.", None, None),
+    "agent_blueprints": ("Users can't register agent identity blueprints",
+                         "Blueprints are app-registration-like templates for AI agents; whoever creates one owns its "
+                         "credentials and can create agent identities. On for all users by default since Nov 4, 2026.",
+                         "Entra → Users → User settings → 'Users can register agent identity blueprints': No.", None, None),
     "tenant_creation": ("Users can't create tenants", "Stops shadow tenants outside your control.",
                         "Entra → Users → User settings → 'Restrict non-admin users from creating tenants': Yes.", None, None),
     "guest_invites": ("Only admins invite guests", "Keeps outside access deliberate.",
@@ -54,11 +58,18 @@ CHECKS = {
                     "Set-OrganizationConfig -OAuth2ClientProfileEnabled $true", "modernAuth", None),
 }
 DEFAULT_ON = list(CHECKS)
+ADDED_LATER = {"agent_blueprints"}   # checks added after "baseline:known" tracking began (0.41.2)
 
 
 def standard() -> list[str]:
     raw = db.kv_get("baseline:standard")
-    return json.loads(raw) if raw else DEFAULT_ON
+    if not raw:
+        return DEFAULT_ON
+    chosen = json.loads(raw)
+    # checks added since the standard was last saved start on (like new alert types)
+    raw_known = db.kv_get("baseline:known")
+    known = set(json.loads(raw_known)) if raw_known else set(CHECKS) - ADDED_LATER
+    return [k for k in CHECKS if k in chosen or k not in known]
 
 
 def exceptions(pk: int) -> dict:
@@ -86,11 +97,12 @@ def _err(e: GraphError) -> str:
 
 async def evaluate(tenant) -> dict:
     g = GraphClient(tenant["tenant_id"])
-    (sd, sd_e), (ca, ca_e), (authz, az_e), (acr, acr_e), holders, exo_r = await asyncio.gather(
+    (sd, sd_e), (ca, ca_e), (authz, az_e), (acr, acr_e), (authz_b, azb_e), holders, exo_r = await asyncio.gather(
         _get(g.get("/policies/identitySecurityDefaultsEnforcementPolicy")),
         _get(g.get_all("/identity/conditionalAccess/policies")),
         _get(g.get("/policies/authorizationPolicy")),
         _get(g.get("/policies/adminConsentRequestPolicy")),
+        _get(g.get("https://graph.microsoft.com/beta/policies/authorizationPolicy")),
         role_holders(tenant["tenant_id"]),
         _exo(tenant),
     )
@@ -141,6 +153,15 @@ async def evaluate(tenant) -> dict:
         gr = authz.get("guestUserRoleId", "")
         r["guest_access"] = res("pass" if gr == RESTRICTED_GUEST else "fail",
                                 "Most restrictive" if gr == RESTRICTED_GUEST else "Guests can see directory objects")
+
+    # agent identity blueprints: only on the beta policy so far, and the property name may still change
+    if azb_e:
+        r["agent_blueprints"] = res("unknown", _err(azb_e))
+    else:
+        pol = (authz_b.get("value") or [authz_b])[0] if isinstance(authz_b, dict) else {}
+        bp = (pol.get("defaultUserRolePermissions") or {}).get("allowedToCreateAgentIdentityBlueprints")
+        r["agent_blueprints"] = res("unknown", "Microsoft doesn't report this setting for this tenant yet") if bp is None \
+            else res("fail", "Users can register blueprints") if bp else res("pass", "Blocked")
 
     r["admin_consent_workflow"] = res("unknown", _err(acr_e)) if acr_e else \
         res("pass" if acr.get("isEnabled") else "fail", "On" if acr.get("isEnabled") else "Off")
@@ -214,6 +235,7 @@ async def baseline_page(request: Request, user=Depends(auth.current_user)):
 async def save_standard(request: Request, items: list[str] = Form(default=[]), user=Depends(auth.require_admin)):
     chosen = [k for k in CHECKS if k in items]
     db.kv_set("baseline:standard", json.dumps(chosen))
+    db.kv_set("baseline:known", json.dumps(list(CHECKS)))
     db.audit(user["upn"], "baseline.standard", "ok", detail=", ".join(chosen))
     flash(request, "Baseline saved.", "ok")
     return RedirectResponse("/baseline", status_code=303)

@@ -80,6 +80,23 @@ create apps, give them the **Application Developer** role instead.
 
 Microsoft: [Default user permissions](https://learn.microsoft.com/entra/fundamentals/users-default-permissions)
 
+<a id="agent_blueprints"></a>
+## Users can't register agent identity blueprints
+An **agent identity blueprint** is Microsoft Entra Agent ID's template for AI agents: like an app registration, but for
+agents. It holds the credentials, and the agents created from it sign in through it. Whoever creates one becomes its
+owner and can manage its secrets and create agent identities without any admin role. Since **November 4, 2026**
+ordinary users can create them unless an admin turns it off. A blueprint doesn't get company data on its own (that
+still needs consent, see *Users can't consent to risky apps*), but it's the same kind of foothold as a user-registered
+app.
+
+**Before you change it:** turning it off doesn't remove blueprints people already made; look for them in Entra →
+**Agent ID** (or App registrations). Someone who genuinely builds agents can be given the **Agent ID Developer** role.
+1. entra.microsoft.com → **Entra ID → Users → User settings** (Default user role permissions).
+2. **Users can register agent identity blueprints: No** → Save.
+
+The portal reads this from Microsoft's beta API (the setting is new and not fully documented yet), so a tenant may show
+"Microsoft doesn't report this setting for this tenant yet" until Microsoft rolls it out there.
+
 <a id="tenant_creation"></a>
 ## Users can't create tenants
 1. entra.microsoft.com → **Identity → Users → User settings**.

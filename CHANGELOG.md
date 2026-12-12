@@ -2,6 +2,11 @@
 
 The version shows next to "M365 Portal" in the header and at `/healthz`.
 
+## 0.41.2
+- New baseline check: **Users can't register agent identity blueprints** (Microsoft Entra Agent ID; on for all users
+  by default since Nov 4, 2026). Read from Microsoft's beta API; shows "not reported yet" where Microsoft hasn't rolled
+  it out. Added to your standard automatically (checks you unticked stay off). How-to-fix steps included.
+
 ## 0.41.1 (bug and security review)
 - Groups used by Conditional Access (who must use MFA, or who's exempt) are now admin-only to change, on the Groups
   pages and the user page, like role-assignable groups. Denied attempts are audited.
