@@ -2,6 +2,16 @@
 
 The version shows next to "M365 Portal" in the header and at `/healthz`.
 
+## 0.41.1 (bug and security review)
+- Groups used by Conditional Access (who must use MFA, or who's exempt) are now admin-only to change, on the Groups
+  pages and the user page, like role-assignable groups. Denied attempts are audited.
+- Error page shows the reason only to signed-in users, with a reference number to find it in the container log.
+- Investigate uses Microsoft's own user id in its sign-in lookup.
+- License waste: no crash if the fallback user list is refused; Pax8 prices sent as text are used.
+- Service health: works even if Microsoft rejects its filters. App registrations: clearer error when last-used dates
+  can't be read for a reason other than licensing.
+- docs/SECURITY.md: review notes for everything since 0.27.1.
+
 ## 0.41.0
 - **Scheduled checks** (⚙ Admin → Scheduled checks): inbox rule scan, sharing activity, app consents, app
   registrations, guest review and license waste re-run nightly for every tenant (shared mailboxes weekly), one tenant

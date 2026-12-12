@@ -9,7 +9,8 @@
   {% if grp.isAssignableToRole %} <span class="tag role">🔒 Can hold admin roles</span>{% endif %}</p>
 {% if grp.description %}<p class="muted">{{ grp.description }}</p>{% endif %}
 {% if grp.kind == "readonly" %}<p class="muted">{{ "Dynamic group: members come from its rule (" ~ grp.membershipRule ~ ")." if grp.membershipRule else "Synced from on-premises Active Directory: change members there." }}</p>{% endif %}
-{% if locked %}<p class="muted">This group can hold admin roles, so only an admin can change its members.</p>{% endif %}
+{% if ca %}<p><span class="tag role">🔒 Used by Conditional Access</span> <span class="muted small">Its members decide who must use MFA or is exempt; only admins can change them.</span></p>{% endif %}
+{% if locked and not ca %}<p class="muted">This group can hold admin roles, so only an admin can change its members.</p>{% endif %}
 
 {% if owners %}<p class="small"><strong>Owners:</strong> {% for o in owners %}{{ o.name }}{{ ", " if not loop.last }}{% endfor %}</p>{% endif %}
 

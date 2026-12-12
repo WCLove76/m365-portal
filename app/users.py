@@ -13,7 +13,7 @@ from .fields import (
 )
 from .graph import GraphClient, GraphError
 from . import onedrive
-from .groups import KIND_LABEL, add_to_groups, kind as group_kind, tenant_groups
+from .groups import KIND_LABEL, add_to_groups, ca_group_ids, kind as group_kind, tenant_groups
 from .skus import friendly
 from .protection import admin_accounts, guard, protected_ids, protection_reason, role_holders, short_role
 from .web import connected_tenant, flash, render
@@ -627,6 +627,15 @@ async def user_groups_add(request: Request, pk: int, uid: str, user=Depends(auth
     target = await g.get(f"/users/{uid}", params={"$select": "userPrincipalName"})
     all_groups = {x["id"]: x for x in await tenant_groups(g)}
     chosen = [all_groups[i] for i in form.getlist("groups") if i in all_groups]
+    if not user["is_admin"]:
+        ca, locked = await ca_group_ids(g), []
+        locked = [x["displayName"] for x in chosen if x["id"] in ca or x.get("isAssignableToRole")]
+        chosen = [x for x in chosen if x["id"] not in ca and not x.get("isAssignableToRole")]
+        if locked:
+            db.audit(user["upn"], "user.groups_add", "denied", tenant=tenant["domain"],
+                     target=target["userPrincipalName"], detail=f"admin-only groups: {', '.join(locked)}")
+            flash(request, "Only an admin can add people to " + ", ".join(locked) +
+                  " (used by Conditional Access or can hold admin roles).", "error")
     if not chosen:
         flash(request, "Pick at least one group.")
         return back_to_user(pk, uid)
@@ -651,9 +660,15 @@ async def user_groups_remove(request: Request, pk: int, uid: str, group_id: str 
     if (denied := await guard(request, tenant, user, g, uid, "user.groups_remove")):
         return denied
     target = await g.get(f"/users/{uid}", params={"$select": "userPrincipalName"})
-    grp = await g.get(f"/groups/{group_id}", params={"$select": "id,displayName,groupTypes,mailEnabled,membershipRule,onPremisesSyncEnabled,mail"})
+    grp = await g.get(f"/groups/{group_id}", params={"$select": "id,displayName,groupTypes,mailEnabled,membershipRule,onPremisesSyncEnabled,mail,isAssignableToRole"})
     k = group_kind(grp)
     upn = target["userPrincipalName"]
+    if not user["is_admin"] and (grp.get("isAssignableToRole") or group_id in await ca_group_ids(g)):
+        db.audit(user["upn"], "user.groups_remove", "denied", tenant=tenant["domain"], target=upn,
+                 detail=f"{grp['displayName']}: admin-only group")
+        flash(request, f"Only an admin can remove people from {grp['displayName']} (used by Conditional Access or "
+                       "can hold admin roles).", "error")
+        return back_to_user(pk, uid)
     try:
         if k == "readonly":
             raise GraphError(400, "Dynamic or synced group; membership is managed elsewhere")

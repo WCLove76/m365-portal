@@ -109,15 +109,22 @@ async def _graph_error(request: Request, exc: GraphError):
 
 @app.exception_handler(Exception)
 async def _unexpected(request: Request, exc: Exception):
-    logging.getLogger("app").exception("Unhandled error on %s", request.url.path)
+    """Log the full error with a short reference; show the reason only to signed-in portal users."""
+    ref = secrets.token_hex(3)
+    logging.getLogger("app").exception("Unhandled error [ref %s] on %s", ref, request.url.path)
     from html import escape
+    try:
+        signed_in = bool(request.session.get("user"))
+    except Exception:  # session not available this early
+        signed_in = False
+    reason = f"<p>{escape(type(exc).__name__)}: {escape(str(exc))[:300]}</p>" if signed_in else ""
     return HTMLResponse(
         "<!doctype html><meta charset=utf-8><title>Something went wrong</title>"
         "<body style='font-family:Segoe UI,Arial,sans-serif;max-width:640px;margin:60px auto;color:#1d2939'>"
-        "<h1 style='font-size:20px'>Something went wrong loading this page</h1>"
-        f"<p>{escape(type(exc).__name__)}: {escape(str(exc))[:300]}</p>"
+        "<h1 style='font-size:20px'>Something went wrong loading this page</h1>" + reason +
         f"<p><a href='{escape(request.url.path)}'>Try again</a> · <a href='/'>Dashboard</a></p>"
-        "<p style='color:#667085;font-size:13px'>The full details are in the portal's container log.</p>", status_code=500)
+        f"<p style='color:#667085;font-size:13px'>Reference {ref}: the full details are in the portal's container log.</p>",
+        status_code=500)
 
 
 @app.exception_handler(auth.AdminRequired)

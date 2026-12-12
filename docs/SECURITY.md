@@ -39,6 +39,22 @@ Held up: access control (0 bypasses), CSRF, XSS (0 of 33 pages), CSV export, hea
 | Low | UPNs with `#` or `?` broke some links. | Fully encoded. |
 | Info | Bandit: SHA-1 certificate thumbprint. | Required by Microsoft (x5t); not a weakness. |
 
+## Review 2026-12-12 (v0.41.1)
+Covered everything added since 0.27.1: email security (Check Point, Proofpoint), Messages, Cases, compromised account,
+blocked senders, inbox rule scan, app consents, app registrations, guest review, license waste, service health,
+groups, shared mailboxes, scheduled checks and the new error pages. All 140+ routes were re-tested as anonymous,
+technician and admin (technician blocked from admin-only tenants and admin actions). Changes go through the
+existing origin check, PowerShell gets its arguments as JSON (never as script text), Microsoft's HTML (message center)
+is turned into plain text, and provider URLs come from fixed lists, so keys only go to Check Point / Proofpoint.
+
+| Severity | Finding | Fix |
+|---|---|---|
+| Medium | Technicians could add or remove members of groups used by **Conditional Access** (e.g. an MFA-exemption group), which changes who must use MFA. | Admin-only on the Groups pages and the user page; denied attempts are audited. Role-assignable groups were already admin-only. |
+| Low | The new "Something went wrong" page showed the error text to anyone who triggered it. | Text only for signed-in portal users; everyone gets a reference to match the container log. |
+| Low | Investigate used the user id from the address bar in a sign-in log filter. | Uses the id Microsoft returns for that user. |
+| Bug | License waste could fail with a 500 if Microsoft refused the fallback user list; Pax8 prices sent as text were ignored. | Shown as an error on the page; text prices accepted. |
+| Bug | Service health could fail if Microsoft rejects the issue/message filters; App registrations called any refusal "needs P1". | Falls back to filtering in the portal; real error shown unless it's a license refusal. |
+
 ## Accepted / remaining
 - Email security API keys (Check Point, per tenant) are stored in the portal database encrypted with a key derived from SESSION_SECRET. Someone with both the database and the stack's SESSION_SECRET can read them. Limit each key to Email & Collaboration in the client's Infinity Portal.
 - **The certificate's private key is the master key** to every connected tenant (app sign-ins skip MFA/CA). Protect the server: key `chmod 600`, SSH keys only, Portainer not exposed, disk encryption, encrypted backups. Rotate yearly. The "Portal app used elsewhere" alert catches use from other IPs (needs P1).
@@ -46,4 +62,6 @@ Held up: access control (0 bypasses), CSRF, XSS (0 of 33 pages), CSV export, hea
 - The audit log lives in the portal's SQLite file; someone with server access could edit it.
 - Technicians can import users in bulk. (Adding Pax8 seats is admin-only since 0.27.2.)
 - `style-src 'unsafe-inline'` remains (inline style attributes); low risk.
-- Exchange PowerShell actions haven't been run against a real tenant yet.
+- Several Exchange PowerShell actions haven't been run against a real tenant yet (inbox rule scan, blocked senders, compromise cleanup, shared mailboxes, message timeline).
+- Technicians can remove guests and change group members (except Conditional Access and role-assignable groups and protected accounts); every change is audited.
+- Technicians can see the Tenants list page (read-only); changes there are admin-only.

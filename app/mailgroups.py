@@ -11,7 +11,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 
 from . import auth, cache, db, exo
 from .graph import GraphClient, GraphError
-from .groups import KIND_LABEL, add_to_groups, kind as group_kind, tenant_groups, GROUP_SELECT
+from .groups import KIND_LABEL, add_to_groups, ca_group_ids, kind as group_kind, tenant_groups, GROUP_SELECT
 from .protection import blocked
 from .web import connected_tenant, flash, render, templates
 
@@ -77,12 +77,13 @@ async def group_page(request: Request, pk: int, gid: str, user=Depends(auth.curr
                                                   "$top": "999"})
         candidates = sorted((u for u in users if u["id"] not in have and u.get("accountEnabled", True)),
                             key=lambda u: (u.get("userType") == "Guest", (u.get("displayName") or "").lower()))
-    locked = bool(grp.get("isAssignableToRole")) and not user["is_admin"]
+    ca = grp["id"] in await ca_group_ids(g)
+    locked = (bool(grp.get("isAssignableToRole")) or ca) and not user["is_admin"]
     return render(request, "group.html", tenant=tenant, grp=grp, members=members, owners=owners,
-                  candidates=candidates, locked=locked)
+                  candidates=candidates, locked=locked, ca=ca)
 
 
-async def _may_change(request, tenant, user, grp: dict) -> bool:
+async def _may_change(request, tenant, user, grp: dict, g: GraphClient | None = None) -> bool:
     if grp["kind"] == "readonly":
         flash(request, f"{grp['displayName']} is a dynamic or synced group; its members are managed elsewhere.", "error")
         return False
@@ -90,6 +91,12 @@ async def _may_change(request, tenant, user, grp: dict) -> bool:
         db.audit(user["upn"], "group.members", "denied", tenant=tenant["domain"], target=grp["displayName"],
                  detail="role-assignable group")
         flash(request, f"{grp['displayName']} can hold admin roles, so only an admin can change its members.", "error")
+        return False
+    if g and not user["is_admin"] and grp["id"] in await ca_group_ids(g):
+        db.audit(user["upn"], "group.members", "denied", tenant=tenant["domain"], target=grp["displayName"],
+                 detail="used by Conditional Access")
+        flash(request, f"{grp['displayName']} is used by a Conditional Access policy (it decides who must use MFA "
+                       "or is exempt), so only an admin can change its members.", "error")
         return False
     return True
 
@@ -102,7 +109,7 @@ async def group_add(request: Request, pk: int, gid: str, user=Depends(auth.curre
         return RedirectResponse(f"/tenants/{pk}/groups", status_code=303)
     g = GraphClient(tenant["tenant_id"])
     grp = await _group(g, gid)
-    if not await _may_change(request, tenant, user, grp):
+    if not await _may_change(request, tenant, user, grp, g):
         return RedirectResponse(back, status_code=303)
     form = await request.form()
     ids = [i for i in form.getlist("users") if GUID.match(i)][:50]
@@ -137,7 +144,7 @@ async def group_remove(request: Request, pk: int, gid: str, member: str = Form(.
         return RedirectResponse(f"/tenants/{pk}/groups", status_code=303)
     g = GraphClient(tenant["tenant_id"])
     grp = await _group(g, gid)
-    if not await _may_change(request, tenant, user, grp):
+    if not await _may_change(request, tenant, user, grp, g):
         return RedirectResponse(back, status_code=303)
     try:
         m = await g.get(f"/directoryObjects/{member}")

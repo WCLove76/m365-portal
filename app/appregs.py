@@ -47,11 +47,12 @@ async def collect(g: GraphClient) -> dict:
         return {"rows": [], "error": e.message, "signins": False}
     activity, signins = {}, True
     try:
-        for a in await g.get_all(REPORT, params={"$top": "999"}):
+        for a in await g.get_all(REPORT):
             activity[(a.get("appId") or "").lower()] = a
     except GraphError as e:
         signins = False
-        errors.append("Last-used dates need Entra ID P1 in this tenant." if e.status in (400, 403) else e.message)
+        errors.append("Last-used dates need Entra ID P1 in this tenant." if e.status == 403 or "licen" in e.message.lower()
+                      else f"Couldn't read last-used dates: {e.message}")
     own = get_settings().client_id.lower()
     by_app = {a["appId"].lower(): a for a in apps}
     rows = {}

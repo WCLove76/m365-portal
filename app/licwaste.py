@@ -34,9 +34,12 @@ def _unit(subs: list[dict]) -> float | None:
     """Pax8 cost per seat: partner cost if Pax8 gives it, else price. Largest subscription wins."""
     for s in sorted(subs, key=lambda s: -int(s.get("quantity") or 0)):
         for k in ("partnerCost", "price"):
-            v = s.get(k)
-            if isinstance(v, (int, float)) and v > 0:
-                return float(v)
+            try:
+                v = float(s.get(k))
+            except (TypeError, ValueError):
+                continue
+            if v > 0:
+                return v
     return None
 
 
@@ -53,7 +56,10 @@ async def collect(g: GraphClient, tenant: dict) -> dict:
         if e.status not in (400, 403):
             return {"error": e.message}
         signins = False
-        users = await g.get_all("/users", params={"$select": sel, "$top": "999"})
+        try:
+            users = await g.get_all("/users", params={"$select": sel, "$top": "999"})
+        except GraphError as e2:
+            return {"error": e2.message}
 
     prices, pax8_err, pax8_qty = {}, None, {}
     if pax8.configured() and tenant.get("pax8_company_id"):

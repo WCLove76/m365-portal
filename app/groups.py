@@ -24,6 +24,27 @@ KIND_LABEL = {"m365": "Microsoft 365 / Teams", "security": "Security", "distribu
               "readonly": "Dynamic or synced (read-only)"}
 
 
+_ca_cache: dict[str, tuple[float, set]] = {}
+
+
+async def ca_group_ids(g: GraphClient) -> set[str]:
+    """Groups that Conditional Access policies include or exclude. Changing their members changes who gets MFA (or
+    who skips it), so only admins may. Empty if the tenant has no CA (no P1) or the policies can't be read."""
+    import time
+    hit = _ca_cache.get(g.tenant_id)
+    if hit and time.time() - hit[0] < 900:
+        return hit[1]
+    ids: set[str] = set()
+    try:
+        for p in await g.get_all("/identity/conditionalAccess/policies", params={"$select": "id,conditions"}):
+            users = (p.get("conditions") or {}).get("users") or {}
+            ids |= set(users.get("includeGroups") or []) | set(users.get("excludeGroups") or [])
+    except GraphError:
+        pass
+    _ca_cache[g.tenant_id] = (time.time(), ids)
+    return ids
+
+
 async def tenant_groups(g: GraphClient) -> list[dict]:
     groups = await g.get_all("/groups", params={"$select": GROUP_SELECT, "$top": "999"})
     for grp in groups:

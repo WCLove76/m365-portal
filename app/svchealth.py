@@ -47,7 +47,12 @@ def _hint(e: GraphError, perm: str) -> str:
 async def collect(g: GraphClient) -> dict:
     out = {"issues": [], "messages": [], "overview": [], "errors": []}
     try:
-        rows = await g.get_all(f"{BASE}/issues", params={"$filter": "isResolved eq false"})
+        try:
+            rows = await g.get_all(f"{BASE}/issues", params={"$filter": "isResolved eq false"})
+        except GraphError as e:
+            if e.status != 400:
+                raise
+            rows = await g.get_all(f"{BASE}/issues")   # filter not accepted: filter here instead
         out["issues"] = [{"id": r["id"], "title": r.get("title"), "service": r.get("service"), "feature": r.get("feature"),
                           "classification": r.get("classification"), "status": r.get("status"),
                           "impact": r.get("impactDescription"), "start": r.get("startDateTime"),
@@ -61,7 +66,12 @@ async def collect(g: GraphClient) -> dict:
         out["errors"].append(_hint(e, "ServiceHealth.Read.All"))
     since = (datetime.now(timezone.utc) - timedelta(days=MSG_DAYS)).strftime("%Y-%m-%dT%H:%M:%SZ")
     try:
-        rows = await g.get_all(f"{BASE}/messages", params={"$filter": f"lastModifiedDateTime ge {since}"})
+        try:
+            rows = await g.get_all(f"{BASE}/messages", params={"$filter": f"lastModifiedDateTime ge {since}"})
+        except GraphError as e:
+            if e.status != 400:
+                raise
+            rows = [m for m in await g.get_all(f"{BASE}/messages") if (m.get("lastModifiedDateTime") or "") >= since]
         out["messages"] = [{"id": m["id"], "title": m.get("title"), "category": m.get("category"),
                             "severity": m.get("severity"), "major": bool(m.get("isMajorChange")),
                             "action_by": m.get("actionRequiredByDateTime"), "services": m.get("services") or [],

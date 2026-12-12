@@ -75,7 +75,7 @@ async def investigate(request: Request, pk: int, uid: str, user=Depends(auth.rec
     g = GraphClient(tenant["tenant_id"])
     target = await g.get(f"/users/{uid}", params={
         "$select": "id,displayName,userPrincipalName,accountEnabled,usageLocation,country"})
-    (signins, signin_err), (methods, methods_err) = await asyncio.gather(_signins(g, uid), _methods(g, uid))
+    (signins, signin_err), (methods, methods_err) = await asyncio.gather(_signins(g, target["id"]), _methods(g, target["id"]))
     home = (target.get("usageLocation") or "US").upper()
     rows = []
     for s in signins or []:
