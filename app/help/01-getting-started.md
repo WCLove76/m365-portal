@@ -26,3 +26,8 @@ you make in a tenant marks its saved results out of date so you never see stale 
 ## Buttons
 Grey outlined buttons are normal actions. Red outlined buttons change or remove something and always ask you to confirm.
 The solid red button (Delete user) is the only one that can't be undone.
+
+## Finding your way around
+Hover over any tab for a one-line description. Tabs with more than one page (Users, Licenses, Messages,
+Security) show a second row with those pages, so everything in a section is one click away. The **?** at the
+right of the tab bar opens help for the page you're on.

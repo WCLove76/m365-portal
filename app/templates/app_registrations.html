@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}App registrations · {{ tenant.name }}{% endblock %}
+{% block content %}
+{% include "_tenant_nav.html" %}
+<h1>App registrations</h1>
+<p class="muted">Every app in this tenant that isn't Microsoft's: apps registered here and third-party enterprise apps, with when each was last used. Unused apps are a quiet risk (old secrets, forgotten access). Disable first; if nothing breaks after a few weeks, delete it in Entra.</p>
+<div class="toolbar wrap">
+  {% if updated %}<span class="muted small">Last updated {{ updated|localdt("%b %-d, %-I:%M %p") }}</span>{% endif %}
+  <a class="btn-sm secondary" href="?refresh=1&show={{ show }}" data-busy="Getting live data…">Refresh</a>
+</div>
+{% if error %}<p class="flash error">{{ error }}</p>{% endif %}
+<form method="get" class="inline">
+  <select name="show">
+    {% for v, label in [("all", "All apps (" ~ total ~ ")"), ("stale", "Not used in " ~ stale_days ~ "+ days (" ~ counts.stale ~ ")"), ("never", "Never used (" ~ counts.never ~ ")"), ("expired", "Credentials expired (" ~ counts.expired ~ ")"), ("disabled", "Disabled (" ~ counts.disabled ~ ")"), ("own", "Registered here (" ~ counts.own ~ ")"), ("third", "Third-party (" ~ counts.third ~ ")")] %}
+    {% if v not in ("stale", "never") or signins %}<option value="{{ v }}" {% if show == v %}selected{% endif %}>{{ label }}</option>{% endif %}
+    {% endfor %}
+  </select>
+  <button>Filter</button>
+</form>
+<section class="card">
+  <table class="es related">
+    <colgroup><col style="width:30%"><col style="width:13%"><col style="width:17%"><col><col style="width:110px"></colgroup>
+    <thead><tr><th>App</th><th>Added</th><th>Last used</th><th>Secrets / certificates</th><th></th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr>
+        <td class="small"><strong>{{ r.name }}</strong>
+          {% if r.portal %} <span class="pill p-ok">This portal</span>{% endif %}
+          {% if r.enabled is sameas false %} <span class="pill p-cleanup">Disabled</span>{% endif %}
+          {% if r.stale and r.enabled is not sameas false %} <span class="pill p-high">Unused</span>{% endif %}
+          <div class="muted">{% if r.registered %}<span class="pill p-medium">Registered here</span>{% if r.multi %} multi-tenant{% endif %}{% else %}{{ r.publisher or "Unknown publisher" }}{% if r.verified %} <span class="pill p-ok">Verified</span>{% endif %}{% endif %}</div></td>
+        <td class="small">{{ r.created|localdt("%b %-d, %Y") if r.created else "—" }}</td>
+        <td class="small">{% if not signins %}<span class="muted">n/a</span>{% elif r.last %}{{ r.last|localdt("%b %-d, %Y") }}<div class="muted">{{ r.how|join(", ") }}</div>{% else %}<span class="muted">Never seen</span>{% endif %}</td>
+        <td class="small">{% if r.creds and r.creds.count %}
+            {% if r.creds.next %}Next expires {{ r.creds.next|localdt("%b %-d, %Y") }}{% endif %}
+            {% if r.creds.expired %} <span class="pill {{ 'p-high' if not r.creds.next else 'p-cleanup' }}">{{ r.creds.expired }} expired</span>{% endif %}
+          {% elif r.registered %}<span class="muted">None</span>{% else %}<span class="muted">Managed by publisher</span>{% endif %}</td>
+        <td class="nowrap">{% if user.is_admin and r.sp_id and not r.portal %}
+          <form method="post" action="/tenants/{{ tenant.id }}/security/app-registrations/change" class="inline"><input type="hidden" name="sp" value="{{ r.sp_id }}">
+          {% if r.enabled is sameas false %}<input type="hidden" name="op" value="enable"><button class="btn-sm secondary">Enable</button>
+          {% else %}<input type="hidden" name="op" value="disable"><button class="btn-sm secondary" data-confirm="Disable {{ r.name }}? Nothing can sign in to it until you enable it again.">Disable</button>{% endif %}</form>
+          {% endif %}</td>
+      </tr>
+    {% else %}
+      {% if not error %}<tr><td colspan="5" class="muted">No apps match.</td></tr>{% endif %}
+    {% endfor %}
+    </tbody>
+  </table>
+  <p class="muted small">"Never seen" means no sign-in since Microsoft started recording these dates (around 2023). "For users" = people signed in to it; "as itself" = it ran on its own with a secret or certificate.</p>
+</section>
+<div class="floatnav"><a href="#top">⤒ Top</a></div>
+{% endblock %}

@@ -339,4 +339,27 @@ select.wide { width:100%; max-width:640px; }
 .jumpbar a.pill:hover { filter:brightness(.95); }
 .jumpsep { width:1px; height:18px; background:var(--line); margin:0 4px; }
 .finding[id], #looks-good, #couldnt-check { scroll-margin-top:70px; }
-.totop { position:fixed; right:24px; bottom:24px; background:#fff; border:1px solid var(--line); border-radius:999px; padding:6px 14px; font-size:13px; box-shadow:var(--shadow); text-decoration:none; z-index:5; }
+.floatnav { position:fixed; right:24px; bottom:24px; display:flex; flex-direction:column; gap:6px; z-index:5; }
+.floatnav a { background:#fff; border:1px solid var(--line); border-radius:999px; padding:6px 14px; font-size:13px; box-shadow:var(--shadow); text-decoration:none; text-align:center; }
+.toolsrow { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:4px 0 10px; }
+.menu-desc { display:block; font-size:12px; color:var(--muted); font-weight:400; }
+
+/* Security page: contents list on the left (sticky), stacks on top on narrow screens */
+main:has(.sec-layout) { max-width:1340px; }
+.sec-layout { display:grid; grid-template-columns:240px minmax(0,1fr); gap:24px; align-items:start; }
+.toc { position:sticky; top:72px; max-height:calc(100vh - 90px); overflow:auto; background:var(--card); border:1px solid var(--line); border-radius:10px; padding:10px 8px; font-size:13px; }
+.toc-head { font-weight:600; padding:2px 8px 6px; }
+.toc-group { color:var(--muted); font-size:11px; text-transform:uppercase; letter-spacing:.05em; padding:10px 8px 4px; }
+.toc a { display:flex; align-items:center; gap:8px; padding:5px 8px; border-radius:6px; color:var(--fg); text-decoration:none; line-height:1.3; }
+.toc a:hover { background:var(--accent-soft); }
+.toc-t { flex:1; }
+.toc-n { color:var(--muted); font-size:12px; }
+.toc .toc-top { color:var(--accent); margin-top:8px; border-top:1px solid var(--line); border-radius:0; padding-top:8px; }
+.dot { width:8px; height:8px; border-radius:50%; flex:none; background:#98a2b3; }
+.dot-critical { background:#b42318; } .dot-high { background:#d9480f; } .dot-medium { background:#d69e2e; } .dot-ok { background:#147a3d; }
+.floatnav .only-narrow { display:none; }
+@media (max-width: 1000px) {
+  .sec-layout { grid-template-columns:1fr; }
+  .toc { position:static; max-height:none; }
+  .floatnav .only-narrow { display:block; }
+}

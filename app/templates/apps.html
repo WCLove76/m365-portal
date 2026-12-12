@@ -2,7 +2,6 @@
 {% block title %}App consents · {{ tenant.name }}{% endblock %}
 {% block content %}
 {% include "_tenant_nav.html" %}
-<p class="small"><a href="/tenants/{{ tenant.id }}/security">← Security</a></p>
 <h1>App consents</h1>
 <p class="muted">Third-party apps that users or admins have let into this tenant, what each one can reach, and who allowed it. Apps from Microsoft and this portal are left out. An app you don't recognise that can read mail or files is a common result of a phishing "consent" link.</p>
 <div class="toolbar wrap">

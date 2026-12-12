@@ -2,26 +2,26 @@
 {% set p = request.url.path %}
 {# Grouped: people · email · security · reporting/admin. A None entry draws a divider. #}
 {% set tabs = [
-  ("Users", base ~ "/users", p.startswith((base ~ "/users", base ~ "/data-check", base ~ "/groups", base ~ "/shared-mailboxes"))),
-  ("Licenses", base, p == base or p.startswith(base ~ "/licenses")),
+  ("Users", base ~ "/users", p.startswith((base ~ "/users", base ~ "/data-check", base ~ "/groups", base ~ "/shared-mailboxes")), "People, groups and shared mailboxes"),
+  ("Licenses", base, p == base or p.startswith(base ~ "/licenses"), "Seats per license and license waste"),
 ] %}
 {% set tabs = tabs + [None] %}
-{% if emailsec_on(tenant.id) or (user and user.is_admin) %}{% set tabs = tabs + [("Email security", base ~ "/email-security", p.startswith(base ~ "/email-security"))] %}{% endif %}
+{% if emailsec_on(tenant.id) or (user and user.is_admin) %}{% set tabs = tabs + [("Email security", base ~ "/email-security", p.startswith(base ~ "/email-security"), "Threats from Check Point / Proofpoint")] %}{% endif %}
 {% set tabs = tabs + [
-  ("Messages", base ~ "/messages", p.startswith((base ~ "/messages", base ~ "/message-trace", base ~ "/cases"))),
-  ("Email domains", base ~ "/domains", p.startswith(base ~ "/domains")),
+  ("Messages", base ~ "/messages", p.startswith((base ~ "/messages", base ~ "/message-trace", base ~ "/cases")), "Find a message and what happened to it; incident cases"),
+  ("Email domains", base ~ "/domains", p.startswith(base ~ "/domains"), "SPF, DKIM and DMARC for each domain"),
   None,
-  ("Security", base ~ "/security", p.startswith(base ~ "/security")),
-  ("Baseline", base ~ "/baseline", p.startswith(base ~ "/baseline")),
-  ("Sharing", base ~ "/sharing", p.startswith(base ~ "/sharing")),
+  ("Security", base ~ "/security", p.startswith(base ~ "/security"), "Problems found, apps, guests and inbox rules"),
+  ("Baseline", base ~ "/baseline", p.startswith(base ~ "/baseline"), "Recommended tenant settings"),
+  ("Sharing", base ~ "/sharing", p.startswith(base ~ "/sharing"), "External sharing settings and activity"),
   None,
-  ("Report", base ~ "/report", p.startswith(base ~ "/report")),
+  ("Report", base ~ "/report", p.startswith(base ~ "/report"), "Monthly report for the client"),
 ] %}
-{% if user and user.is_admin %}{% set tabs = tabs + [("Settings", base ~ "/settings", p.startswith(base ~ "/settings"))] %}{% endif %}
+{% if user and user.is_admin %}{% set tabs = tabs + [("Settings", base ~ "/settings", p.startswith(base ~ "/settings"), "This tenant's portal settings")] %}{% endif %}
 <div class="tenantbar">
   <a class="tenant-name" href="{{ base }}/users">{{ tenant.name }}</a>
   <nav class="tabs">
-    {% for t in tabs %}{% if t is none %}<span class="tabsep" aria-hidden="true"></span>{% else %}<a href="{{ t[1] }}" class="{{ 'active' if t[2] }}">{{ t[0] }}</a>{% endif %}{% endfor %}
+    {% for t in tabs %}{% if t is none %}<span class="tabsep" aria-hidden="true"></span>{% else %}<a href="{{ t[1] }}" class="{{ 'active' if t[2] }}" title="{{ t[3] }}">{{ t[0] }}</a>{% endif %}{% endfor %}
   </nav>
   {% set parts = p[(base|length) + 1:].split("/") %}
   {% if "offboard" in parts %}{% set sec = "offboard" %}{% elif "investigate" in parts %}{% set sec = "investigate" %}
@@ -29,3 +29,24 @@
   {% else %}{% set sec = parts[0] %}{% endif %}
   <a class="tabhelp" href="/help/{{ help_article(sec) }}" title="Help for this page">?</a>
 </div>
+{# Second row: the pages inside the active tab, so every page in a section is one click away. #}
+{% set subs = {
+  "Users": [("Users", base ~ "/users", p.startswith(base ~ "/users") or p.startswith(base ~ "/data-check"), "Everyone in the tenant"),
+            ("Groups", base ~ "/groups", p.startswith(base ~ "/groups"), "Teams, security groups and distribution lists"),
+            ("Shared mailboxes", base ~ "/shared-mailboxes", p.startswith(base ~ "/shared-mailboxes"), "Shared, room and equipment mailboxes and who can use them")],
+  "Licenses": [("Overview", base, p == base, "Seats bought and assigned"),
+               ("License waste", base ~ "/licenses/waste", p.startswith(base ~ "/licenses/waste"), "Unused seats, blocked or inactive users, overlaps")],
+  "Messages": [("Search", base ~ "/messages", p.startswith((base ~ "/messages", base ~ "/message-trace")), "Message trace + email security together"),
+               ("Cases", base ~ "/cases", p.startswith(base ~ "/cases"), "Saved investigations and client incident summaries")],
+  "Security": [("Overview", base ~ "/security", p == base ~ "/security", "Everything the security checks found"),
+               ("App consents", base ~ "/security/apps", p.startswith(base ~ "/security/apps"), "Third-party apps with access and their permissions"),
+               ("App registrations", base ~ "/security/app-registrations", p.startswith(base ~ "/security/app-registrations"), "All non-Microsoft apps with last-used dates"),
+               ("Guest review", base ~ "/security/guests", p.startswith(base ~ "/security/guests"), "Outside people with accounts here"),
+               ("Inbox rule scan", base ~ "/security/inbox-rules", p.startswith(base ~ "/security/inbox-rules"), "Suspicious inbox rules in every mailbox")],
+} %}
+{% set active = (tabs|reject("none")|selectattr("2")|map(attribute="0")|first) if tabs else none %}
+{% if active in subs %}
+<nav class="tabs subtabs" aria-label="{{ active }} pages">
+  {% for s in subs[active] %}<a href="{{ s[1] }}" class="{{ 'active' if s[2] }}" title="{{ s[3] }}">{{ s[0] }}</a>{% endfor %}
+</nav>
+{% endif %}

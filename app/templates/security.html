@@ -1,5 +1,7 @@
 {% extends "base.html" %}
-{% block title %}Security · {{ tenant.name }}<a href="#jump" class="totop">↑ Sections</a>
+{% block title %}Security · {{ tenant.name }}</div>
+</div>
+<div class="floatnav"><a href="#jump" class="only-narrow">↑ Sections</a><a href="#top">⤒ Top</a></div>
 {% endblock %}
 {% block content %}
 {% include "_tenant_nav.html" %}
@@ -13,18 +15,21 @@
 {% set here = "/tenants/" ~ tenant.id ~ "/security" %}
 {% set problems = findings|rejectattr("severity", "in", ["ok", "unavailable"])|list %}
 {% set na = findings|selectattr("severity", "equalto", "unavailable")|list %}
-<nav class="jumpbar" id="jump" aria-label="Jump to a section">
-  <span class="muted small">Jump to:</span>
-  {% for f in problems %}<a href="#f-{{ loop.index }}" class="pill p-{{ f.severity }}">{{ f.title }}{% if f["items"] %} ({{ f["items"]|length }}){% endif %}</a>{% endfor %}
-  <span class="jumpsep"></span>
-  <a href="#blocked" class="pill p-cleanup">Blocked from sending</a>
-  <a href="#inbox-rules" class="pill p-cleanup">Inbox rules</a>
-  <a href="#forwarding" class="pill p-cleanup">Mail forwarding</a>
-  <a href="#looks-good" class="pill p-ok">Looks good ({{ findings|selectattr("severity", "equalto", "ok")|list|length }})</a>
-  {% if na %}<a href="#couldnt-check" class="pill p-cleanup">Couldn't check ({{ na|length }})</a>{% endif %}
-  <span class="jumpsep"></span>
-  <a href="{{ here }}/apps" class="small">App consents</a> · <a href="{{ here }}/guests" class="small">Guest review</a> · <a href="{{ here }}/inbox-rules" class="small">Inbox rule scan</a>
-</nav>
+<div class="sec-layout">
+<aside class="toc" id="jump" aria-label="On this page">
+  <div class="toc-head">On this page</div>
+  {% if problems %}<div class="toc-group">Needs attention</div>{% endif %}
+  {% for f in problems %}<a href="#f-{{ loop.index }}"><span class="dot dot-{{ f.severity }}" title="{{ f.severity|capitalize }}"></span><span class="toc-t">{{ f.title }}</span>{% if f["items"] %}<span class="toc-n">{{ f["items"]|length }}</span>{% endif %}</a>{% endfor %}
+  <div class="toc-group">Exchange checks</div>
+  <a href="#blocked"><span class="dot dot-cleanup"></span><span class="toc-t">Blocked from sending</span></a>
+  <a href="#inbox-rules"><span class="dot dot-cleanup"></span><span class="toc-t">Inbox rules</span></a>
+  <a href="#forwarding"><span class="dot dot-cleanup"></span><span class="toc-t">Mail forwarding</span></a>
+  <div class="toc-group">Results</div>
+  <a href="#looks-good"><span class="dot dot-ok"></span><span class="toc-t">Looks good</span><span class="toc-n">{{ findings|selectattr("severity", "equalto", "ok")|list|length }}</span></a>
+  {% if na %}<a href="#couldnt-check"><span class="dot dot-cleanup"></span><span class="toc-t">Couldn't check</span><span class="toc-n">{{ na|length }}</span></a>{% endif %}
+  <a href="#top" class="toc-top">⤒ Back to top</a>
+</aside>
+<div class="sec-main">
 {% for f in problems %}
 <section class="card finding sev-{{ f.severity }}" id="f-{{ loop.index }}">
   <h2><span class="sev">{{ f.severity|capitalize }}</span> {{ f.title }}{% if f["items"] %} <span class="muted">({{ f["items"]|length }})</span>{% endif %}</h2>
@@ -137,5 +142,7 @@
   <ul class="oklist">{% for f in na %}<li><span class="muted">–</span> <strong>{{ f.title }}:</strong> {{ f.detail }}{% if f.link %} <a href="/tenants/{{ tenant.id }}/{{ f.link[1] }}">{{ f.link[0] }}</a>{% endif %}</li>{% endfor %}</ul>
   {% endif %}
 </section>
-<a href="#jump" class="totop">↑ Sections</a>
+</div>
+</div>
+<div class="floatnav"><a href="#jump" class="only-narrow">↑ Sections</a><a href="#top">⤒ Top</a></div>
 {% endblock %}

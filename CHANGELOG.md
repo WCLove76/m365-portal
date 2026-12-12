@@ -2,6 +2,16 @@
 
 The version shows next to "M365 Portal" in the header and at `/healthz`.
 
+## 0.39.0
+- **App registrations** (Security → App registrations): every non-Microsoft app with added date, **last used**
+  (Graph sign-in activity report; Entra ID P1), expired secrets/certificates, filters (unused 90+ days, never used,
+  expired, disabled, registered here, third-party) and admin Disable/Enable. Disabling needs `Application.ReadWrite.All`.
+- **Easier navigation**: Users, Licenses, Messages and Security now have a second row of tabs for their pages
+  (e.g. Security → Overview, App consents, App registrations, Guest review, Inbox rule scan); every tab has a hover
+  description; the Admin menu explains each item.
+- **Security overview**: the Jump to row is now an **On this page** list on the left that stays in view while you
+  scroll, grouped (Needs attention / Exchange checks / Results) with severity dots and counts, plus **Back to top**.
+
 ## 0.38.2
 - Security page: **Jump to** row at the top with a colored tag per finding (by severity, with counts), the Exchange
   checks, Looks good and Couldn't check, plus links to App consents, Guest review and the inbox rule scan. A floating
