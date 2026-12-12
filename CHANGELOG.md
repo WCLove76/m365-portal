@@ -2,6 +2,11 @@
 
 The version shows next to "M365 Portal" in the header and at `/healthz`.
 
+## 0.40.0
+- **How to fix** for every baseline check: a button on each failing check (tenant Baseline tab) and a link per setting
+  on the all-tenants Baseline grid, opening a new help article, **How to fix baseline items**, at that check: what to
+  check first (what could break), where to click in the admin center, the PowerShell, and Microsoft's own page.
+
 ## 0.39.2
 - App registrations: "Registered here" is now **Created in this tenant** (with a hover explanation), and the filter
   says "Third-party, added from outside".

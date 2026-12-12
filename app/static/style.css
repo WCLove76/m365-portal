@@ -363,3 +363,7 @@ main:has(.sec-layout) { max-width:1340px; }
   .toc { position:static; max-height:none; }
   .floatnav .only-narrow { display:block; }
 }
+a.howto { font-size:12px; font-weight:400; margin-left:6px; white-space:nowrap; }
+td.actions .button { margin-right:4px; }
+.helpbody a[id] { display:block; scroll-margin-top:80px; }
+.helpbody a[id]:target + h2 { background:#fff6d6; border-radius:6px; padding:2px 6px; margin-left:-6px; }

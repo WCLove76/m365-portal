@@ -21,6 +21,7 @@
           {% elif v and v.status == "fail" %}<div class="advice"><strong>Fix:</strong> {{ ch[2] }}</div>{% endif %}
         </td>
         <td class="actions right">
+          {% if v and v.status != "pass" and k not in ex %}<a class="button secondary btn-sm" href="/help/baseline-fixes#{{ k }}" target="_blank" rel="noopener" title="Step-by-step instructions (opens in a new tab)">How to fix</a>{% endif %}
           {% if user.is_admin %}
             {% if v and v.status == "fail" and ch[3] and k not in ex %}
             <form method="post" action="/tenants/{{ tenant.id }}/baseline/fix"><input type="hidden" name="item" value="{{ k }}">
