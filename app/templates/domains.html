@@ -53,8 +53,27 @@
             DMARC pass <strong>{{ up.dmarc }}%</strong> · DKIM aligned {{ up.dkim }}% · SPF aligned {{ up.spf }}%
             · {{ up.count }} messages reported{% if up.testing == "y" %} · <span class="warn">testing mode</span>{% endif %}
             {% if up.dmarc|float < 95 %}<div class="advice">Some mail from this domain fails DMARC. Check URIports for which senders, before tightening the policy.</div>{% endif %}
+          {% elif d.domain in uriports_added %}<span class="pill p-ok">added to URIports</span>
+            <span class="muted small">Stats show here once reports arrive (usually within a day or two of the DMARC record pointing at URIports).</span>
           {% else %}<span class="muted">Not monitored in URIports.</span>
-            <div class="advice">Add the domain in URIports and point the DMARC rua= at your URIports address.</div>{% endif %}
+            {% if user.is_admin %}
+            <form method="post" action="/tenants/{{ tenant.id }}/domains/uriports-add" class="fixbtn" data-busy="Adding…">
+              <input type="hidden" name="domain" value="{{ d.domain }}">
+              <button class="button secondary btn-sm" data-confirm="Add {{ d.domain }} to your URIports account? (Counts toward your plan's domain limit.)">Add to URIports</button>
+            </form>{% endif %}
+          {% endif %}
+          {% if dmarc_fix.get(d.domain) %}
+          {% set fx = dmarc_fix[d.domain] %}
+          <div class="advice">{% if fx.new %}This domain has no DMARC record. Add this one (monitor-only to start, reports go to URIports):{% else %}DMARC reports don't go to URIports yet. Replace the domain's DMARC record with this (keeps your current policy, adds the URIports address):{% endif %}</div>
+          <table class="small dkimrec">
+            <thead><tr><th>Type</th><th>Host / name</th><th>Value</th></tr></thead>
+            <tbody><tr><td>TXT</td>
+              <td><span class="mono">_dmarc</span> <button type="button" class="btn-sm secondary" data-copy="_dmarc">Copy</button></td>
+              <td><span class="mono">{{ fx.record }}</span> <button type="button" class="btn-sm secondary" data-copy="{{ fx.record }}">Copy</button></td></tr></tbody>
+          </table>
+          {% elif not uriports_rua and not up %}
+          <div class="advice">Point the DMARC rua= at your URIports address. (Set URIPORTS_RUA in the stack, or publish it on one domain, and the portal will suggest the record for the rest.)</div>
+          {% endif %}
         </td>
       </tr>
     {% endif %}

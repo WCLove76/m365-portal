@@ -6,6 +6,9 @@ The version shows next to "M365 Portal" in the header and at `/healthz`.
 - Email domains: DKIM setup from the portal. **Get DNS records** creates the signing keys in Exchange (signing stays
   off) and shows the two CNAME records (host and target, with Copy buttons, and whether each is in DNS yet). Then
   **Turn on DKIM signing**. New Exchange action `prepareDkim` (untested live).
+- Email domains: **Add to URIports** (admin) adds the domain to your URIports account, and the page shows the DMARC
+  TXT record to publish with your URIports address added to rua= (current policy kept). Address found from existing
+  records, or set `URIPORTS_RUA`.
 - Copy buttons now copy their own text everywhere (they silently did nothing on the compromised-account password and
   Message-ID).
 

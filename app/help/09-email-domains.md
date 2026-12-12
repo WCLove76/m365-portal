@@ -14,3 +14,11 @@ Green is healthy, amber could be better, red needs fixing. Each line says what t
 ## URIports
 If `URIPORTS_API_KEY` is set, each domain also shows DMARC report results from URIports (how much mail passed and
 failed in the last days), so you can see whether it's safe to move DMARC to quarantine or reject.
+
+## URIports
+
+With `URIPORTS_API_KEY` set, admins see **Add to URIports** on any domain URIports doesn't monitor yet (it counts
+toward your plan's domain limit). The portal also shows the DMARC TXT record to publish at `_dmarc`, with a Copy
+button: it keeps the domain's current policy and adds your URIports report address to `rua=` (or starts a new
+monitor-only record if there's none). Your report address is read from any domain that already reports to URIports;
+set `URIPORTS_RUA` in the stack to choose it yourself.

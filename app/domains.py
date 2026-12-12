@@ -235,6 +235,63 @@ async def uriports_dmarc() -> dict | None:
         return {"_error": str(e)[:200]}
 
 
+RUA_RE = re.compile(r"mailto:([^,;\s!]+@[^,;\s!]*uriports\.com)", re.I)
+
+
+def uriports_rua() -> str:
+    """Your URIports report address: the setting, else the first one seen in any tenant's DMARC record."""
+    if get_settings().uriports_rua:
+        return get_settings().uriports_rua.removeprefix("mailto:")
+    for t in db.list_tenants():
+        raw = db.kv_get(f"cache:domains:{t['id']}")
+        for d in (json.loads(raw)["data"].get("domains", []) if raw else []):
+            for c in d.get("checks", []):
+                m = RUA_RE.search(c["value"]) if c.get("name") == "DMARC" else None
+                if m:
+                    return m.group(1)
+    return ""
+
+
+def suggested_dmarc(current: str | None, rua: str) -> str:
+    """DMARC record that keeps the current policy and adds the URIports address to rua=."""
+    if not current or not current.lower().startswith("v=dmarc1"):
+        return f"v=DMARC1; p=none; rua=mailto:{rua}"
+    parts = [p.strip() for p in current.split(";") if p.strip()]
+    out, done = [], False
+    for p in parts:
+        k, _, v = p.partition("=")
+        if k.strip().lower() == "rua":
+            addrs = [a.strip() for a in v.split(",") if a.strip()]
+            if f"mailto:{rua}".lower() not in (a.lower() for a in addrs):
+                addrs.append(f"mailto:{rua}")
+            out.append("rua=" + ",".join(addrs))
+            done = True
+        else:
+            out.append(p)
+    if not done:
+        out.append(f"rua=mailto:{rua}")
+    return "; ".join(out)
+
+
+async def uriports_add(domain: str) -> str | None:
+    """Add a domain to URIports monitoring. Returns an error message, or None when it worked."""
+    try:
+        async with httpx.AsyncClient(timeout=20) as h:
+            r = await h.post(f"{URIPORTS}/domains", json={"domains": [domain]},
+                             headers={"Authorization": f"Bearer {get_settings().uriports_api_key}"})
+        body = r.json()
+    except (httpx.HTTPError, ValueError) as e:
+        return str(e)[:200]
+    if body.get("success"):
+        return None
+    err = body.get("error") or {}
+    return err.get("message") or err.get("code") or f"HTTP {r.status_code}"
+
+
+def uriports_added() -> set[str]:
+    return set(json.loads(db.kv_get("uriports:added") or "[]"))
+
+
 # ---------- pages ----------
 
 @router.get("/domains")
@@ -251,8 +308,39 @@ async def domains_page(request: Request, pk: int, refresh: int = 0, user=Depends
         except GraphError as e:
             error = e.message
     up = await uriports_dmarc()
+    rua = uriports_rua() if get_settings().uriports_api_key else ""
+    dmarc_fix = {}
+    for d in result.get("domains", []):
+        dm = next((c for c in d["checks"] if c["name"] == "DMARC"), None)
+        if rua and dm and not dm.get("uriports") and dm["status"] != "unknown":
+            new = dm["value"] == "Missing"
+            dmarc_fix[d["domain"]] = {"record": suggested_dmarc(None if new else dm["value"], rua), "new": new}
     return render(request, "domains.html", tenant=tenant, error=error, uriports=up, updated=updated,
-                  uriports_on=bool(get_settings().uriports_api_key), **result)
+                  uriports_on=bool(get_settings().uriports_api_key), uriports_rua=rua, dmarc_fix=dmarc_fix,
+                  uriports_added=uriports_added(), **result)
+
+
+@router.post("/domains/uriports-add")
+async def uriports_add_route(request: Request, pk: int, domain: str = Form(...), user=Depends(auth.require_admin)):
+    tenant = connected_tenant(pk, user)
+    if not get_settings().uriports_api_key:
+        flash(request, "URIports isn't set up (URIPORTS_API_KEY).", "error")
+        return RedirectResponse(f"/tenants/{pk}/domains", status_code=303)
+    c = cache.get("domains", pk) or {}
+    if domain not in [d["domain"] for d in (c.get("data") or {}).get("domains", [])]:
+        flash(request, "That domain isn't one of this tenant's domains.", "error")
+        return RedirectResponse(f"/tenants/{pk}/domains", status_code=303)
+    err = await uriports_add(domain)
+    if err:
+        db.audit(user["upn"], "domains.uriports_add", "failed", tenant=tenant["domain"], target=domain, detail=err)
+        flash(request, f"URIports didn't add {domain}: {err}", "error")
+    else:
+        added = uriports_added() | {domain}
+        db.kv_set("uriports:added", json.dumps(sorted(added)))
+        db.audit(user["upn"], "domains.uriports_add", "ok", tenant=tenant["domain"], target=domain)
+        flash(request, f"{domain} added to URIports. Publish the DMARC record shown below so reports start arriving.",
+              "ok")
+    return RedirectResponse(f"/tenants/{pk}/domains#d-{domain}", status_code=303)
 
 
 @router.post("/domains/enable-dkim")

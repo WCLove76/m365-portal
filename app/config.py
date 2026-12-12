@@ -32,6 +32,7 @@ class Settings(BaseSettings):
     pax8_client_id: str = ""
     pax8_client_secret: str = ""
     uriports_api_key: str = ""
+    uriports_rua: str = ""          # your URIports DMARC report address; found from existing records if blank
     # Client reports: your company name and contact line in the report header/footer
     msp_name: str = ""
     msp_contact: str = ""
