@@ -31,3 +31,9 @@ The solid red button (Delete user) is the only one that can't be undone.
 Hover over any tab for a one-line description. Tabs with more than one page (Users, Licenses, Messages,
 Security) show a second row with those pages, so everything in a section is one click away. The **?** at the
 right of the tab bar opens help for the page you're on.
+
+## Scheduled checks
+Security findings, email domains, email security and the baseline refresh every 4 hours. Slower checks re-run
+overnight for every tenant: inbox rule scan, sharing activity, app consents, app registrations, guest review and license
+waste daily, shared mailboxes weekly. Admins change what runs, how often and the start time in **⚙ Admin → Scheduled
+checks**, which also shows each tenant's last run (and why one failed) and has **Run now**.

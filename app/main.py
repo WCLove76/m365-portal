@@ -13,7 +13,7 @@ import re
 
 from . import alerts, auth, baseline, bulk, cache, db, onedrive, digest, domains, exchange, investigate, offboard, overview, pax8, security, sharing, users
 from . import help as helpdocs
-from . import backup, client_report, emailsec, reports, research, cases, compromise, mailchecks, apps, guests, licwaste, svchealth, mailgroups, appregs
+from . import backup, client_report, emailsec, reports, research, cases, compromise, mailchecks, apps, guests, licwaste, svchealth, mailgroups, appregs, schedule
 from .hardening import HardeningMiddleware
 from .config import get_settings
 from .credentials import certificate_expiry, key_file_warning
@@ -46,6 +46,7 @@ app.include_router(licwaste.router)
 app.include_router(svchealth.router)
 app.include_router(mailgroups.router)
 app.include_router(appregs.router)
+app.include_router(schedule.router)
 app.include_router(security.router)
 app.include_router(offboard.router)
 app.include_router(investigate.router)
@@ -71,6 +72,7 @@ async def _startup():
     app.state.overview_task = asyncio.create_task(overview.scheduler())
     app.state.alerts_task = asyncio.create_task(alerts.scheduler())
     app.state.backup_task = asyncio.create_task(backup.scheduler())
+    app.state.schedule_task = asyncio.create_task(schedule.scheduler())
     from . import skus
     app.state.skus_task = asyncio.create_task(skus.scheduler())
 

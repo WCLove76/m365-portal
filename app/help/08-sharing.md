@@ -19,3 +19,6 @@ Use the **All / Anyone links / Guests** filter above the list.
 ## Permissions needed
 `SharePointTenantSettings.Read.All`, `AuditLogsQuery-SharePoint.Read.All` and `AuditLogsQuery-OneDrive.Read.All`
 (Microsoft Graph, Application). The audit log must be on in the tenant (it is by default; the Baseline checks it).
+
+The sharing activity search also runs every night (⚙ Admin → Scheduled checks), using the period of your last
+manual search (30 days if you haven't run one), so the tab opens with recent results.

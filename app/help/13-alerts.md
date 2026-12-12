@@ -11,6 +11,9 @@ The portal checks every tenant every 5 minutes and alerts on:
 - **Portal app used from an unknown IP**: the portal's own app signed in to a client from an address the portal has
   never had. If this fires, treat the certificate key as leaked: remove the certificate from the app registration and make a new one.
 
+**Suspicious inbox rules**: the inbox rule scan (nightly by default) found a new rule that forwards, deletes or hides
+mail. Alerts once per rule.
+
 **Microsoft incidents** (off by default): a new Microsoft 365 service incident affecting a client tenant, once per
 incident. See Help → Service health.
 

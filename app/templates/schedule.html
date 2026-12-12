@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Scheduled checks{% endblock %}
+{% block content %}
+<h1>Scheduled checks</h1>
+<p class="muted">Slow checks re-run overnight for every connected tenant, so their pages open with fresh results. Security findings, email domains, email security and the baseline already refresh every 4 hours with the dashboard.</p>
+<form method="post" action="/schedule">
+<section class="card">
+  <p><label>Start at <select name="hour">{% for h in range(24) %}<option value="{{ h }}" {% if cfg.hour == h %}selected{% endif %}>{{ "%d:00 %s"|format(12 if h % 12 == 0 else h % 12, "AM" if h < 12 else "PM") }}</option>{% endfor %}</select></label>
+    <span class="muted small">({{ tz }}). Tenants run one at a time, so the last ones finish a little later.</span></p>
+  <table class="es related">
+    <colgroup><col style="width:24%"><col><col style="width:190px"><col style="width:110px"></colgroup>
+    <thead><tr><th>Check</th><th>What it refreshes</th><th>How often</th><th></th></tr></thead>
+    <tbody>
+    {% for k, j in jobs.items() %}
+      <tr><td><strong>{{ j[0] }}</strong></td><td class="small muted">{{ j[1] }}</td>
+        <td><select name="job_{{ k }}">{% for f, label in freqs.items() %}<option value="{{ f }}" {% if cfg.jobs[k] == f %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></td>
+        <td><button class="btn-sm secondary" formaction="/schedule/run" name="job" value="{{ k }}" data-confirm="Run {{ j[0] }} now for every tenant?">Run now</button></td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <p><button>Save schedule</button></p>
+</section>
+</form>
+
+<section class="card scroll-x">
+  <h2>Last runs</h2>
+  <table class="es related">
+    <thead><tr><th>Tenant</th>{% for k, j in jobs.items() %}<th class="small">{{ j[0] }}</th>{% endfor %}</tr></thead>
+    <tbody>
+    {% for t in tenants %}
+      <tr><td class="small"><a href="/tenants/{{ t.id }}/security">{{ t.name }}</a></td>
+      {% for k in jobs %}{% set r = grid[(k, t.id)] %}
+        <td class="small">{% if (k, t.id) in running %}<span class="spinner"></span> running
+          {% elif not r %}<span class="muted">not yet</span>
+          {% elif r.ok %}<span class="ok" title="took {{ r.secs }}s">✓</span> {{ r.at|localts }}
+          {% else %}<span class="pill p-high" title="{{ r.error }}">Failed</span> <span class="muted">{{ r.at|localts }}</span>{% endif %}</td>
+      {% endfor %}</tr>
+    {% else %}
+      <tr><td colspan="8" class="muted">No connected tenants.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <p class="muted small">Hover over Failed for the reason (usually a missing permission or Entra ID P1).</p>
+</section>
+{% endblock %}

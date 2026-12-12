@@ -33,11 +33,12 @@
     <div class="right">
       {% if user.is_admin %}
       <details class="menu">
-        <summary title="Admin" class="{{ 'active' if path.startswith(('/tenants', '/portal-users', '/digest', '/audit', '/backups')) and not current_tenant_id }}">⚙ Admin</summary>
+        <summary title="Admin" class="{{ 'active' if path.startswith(('/tenants', '/portal-users', '/digest', '/audit', '/backups', '/schedule')) and not current_tenant_id }}">⚙ Admin</summary>
         <div class="menu-list">
           <a href="/tenants">Tenants<span class="menu-desc">Add, connect and re-consent clients</span></a>
           <a href="/portal-users">Portal users<span class="menu-desc">Who can sign in, and their role</span></a>
           <a href="/digest">Weekly digest<span class="menu-desc">Summary email: preview and send</span></a>
+          <a href="/schedule">Scheduled checks<span class="menu-desc">What re-runs overnight, and when</span></a>
           <a href="/audit">Audit log<span class="menu-desc">Every change made in the portal</span></a>
           <a href="/backups">Backups<span class="menu-desc">Nightly database backups and NAS copy</span></a>
         </div>

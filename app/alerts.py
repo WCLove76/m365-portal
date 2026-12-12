@@ -39,6 +39,8 @@ KINDS = {
                      "malicious link clicks, data leaks) and users asking to release quarantined mail. Check Point only for now."),
     "blocked_sender": ("Blocked from sending", "Microsoft blocked an account from sending email for sending spam, "
                        "which usually means it's compromised (checked every 15 minutes)."),
+    "suspicious_rule": ("Suspicious inbox rules", "The inbox rule scan (scheduled nightly, or run by hand) found a new "
+                        "rule that forwards, deletes or hides mail, or has an odd name."),
     "service_incident": ("Microsoft incidents", "A new Microsoft 365 service incident (outage or degradation, not "
                          "advisories) affecting a client tenant. Each incident alerts once. Off by default; needs "
                          "ServiceHealth.Read.All."),
@@ -221,6 +223,17 @@ async def blocked_senders(g, tenant) -> list:
     return await blocked_alerts(g, tenant)
 
 
+async def suspicious_rules(g, tenant) -> list:
+    from .mailchecks import scan_state
+    st = scan_state(tenant["id"]) or {}
+    if st.get("status") != "done":
+        return []
+    return [(f"rule:{r.get('mailbox')}:{r.get('id')}".lower(), f"Suspicious inbox rule in {r.get('mailbox')}",
+             f"\"{r.get('name')}\": {', '.join(r['flags'])}. {(r.get('description') or '')[:250]} "
+             "Check it on Security → Inbox rule scan; if the user didn't make it, use Compromised account.")
+            for r in st.get("rules") or [] if r.get("flags") and r.get("enabled", True)]
+
+
 async def service_incidents(g, tenant) -> list:
     from .svchealth import incident_alerts
     return await incident_alerts(g, tenant)
@@ -233,7 +246,8 @@ async def email_threats(g, tenant) -> list:
 
 COLLECTORS = {"email_threat": email_threats, "admin_signin": admin_signins, "role_added": roles_added, "app_consent": app_consents,
               "risky_user": risky, "forwarding": forwarding, "app_signin": app_signins,
-              "blocked_sender": blocked_senders, "service_incident": service_incidents}
+              "blocked_sender": blocked_senders, "service_incident": service_incidents,
+              "suspicious_rule": suspicious_rules}
 
 
 async def poll_tenant(tenant, kinds: set[str]) -> list[int]:

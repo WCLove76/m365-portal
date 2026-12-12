@@ -2,6 +2,13 @@
 
 The version shows next to "M365 Portal" in the header and at `/healthz`.
 
+## 0.41.0
+- **Scheduled checks** (⚙ Admin → Scheduled checks): inbox rule scan, sharing activity, app consents, app
+  registrations, guest review and license waste re-run nightly for every tenant (shared mailboxes weekly), one tenant
+  at a time from 2 AM. Choose Daily / Weekly / Off per check and the start hour; see each tenant's last run and
+  failures; **Run now** for all tenants.
+- New alert: **Suspicious inbox rules**, raised when a scan finds a new forwarding / deleting / hiding rule.
+
 ## 0.40.0
 - **How to fix** for every baseline check: a button on each failing check (tenant Baseline tab) and a link per setting
   on the all-tenants Baseline grid, opening a new help article, **How to fix baseline items**, at that check: what to
